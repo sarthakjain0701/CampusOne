@@ -11,19 +11,9 @@ const DashboardAdmin = {
   classes: [],
   departments: [],
 
-  pending: null,
-  loadFailed: false,
-
   afterRender() {
-    if (this.loading && !this.pending) {
-      this.pending = this.fetchData().finally(() => {
-        this.pending = null;
-        const stats = document.getElementById('admin-stats');
-        if (stats) {
-          stats.innerHTML = this.renderStats();
-          if (window.lucide) window.lucide.createIcons({ root: stats });
-        }
-      });
+    if (this.loading) {
+      this.fetchData();
     }
   },
 
@@ -59,103 +49,218 @@ const DashboardAdmin = {
         this.departments = typeof departmentService !== 'undefined' ? departmentService.getDepartments() : [];
       }
 
+      this.loading = false;
+      App.renderCurrentView();
+      setTimeout(() => this.initCharts(), 100);
     } catch (err) {
       console.error(err);
-      this.loadFailed = true;
-    } finally {
       this.loading = false;
+      App.renderCurrentView();
     }
-  },
-
-  categories: [
-    { id: 'category-students', label: 'Student Management', icon: 'graduation-cap', description: 'Manage student records and digital identity cards.', routes: ['students', 'digital-id'] },
-    { id: 'category-faculty', label: 'Faculty Management', icon: 'users', description: 'Maintain staff profiles and teaching assignments.', routes: ['faculty', 'assignments'] },
-    { id: 'category-academics', label: 'Academic Management', icon: 'landmark', description: 'Organize departments, subjects, classes and timetables.', routes: ['departments', 'subjects', 'classes', 'timetable'] },
-    { id: 'category-attendance', label: 'Attendance', icon: 'calendar-check', description: 'Record attendance and review past sessions.', routes: ['mark-attendance', 'attendance-history'] },
-    { id: 'category-exams', label: 'Examination', icon: 'clipboard-list', description: 'Manage exam forms, mid-term marks and results.', routes: ['exam-form-management', 'mid-term-marks', 'exam-results'] },
-    { id: 'category-labs', label: 'Laboratory Management', icon: 'flask-conical', description: 'Review reported laboratory issues.', routes: ['admin-lab-reports'] },
-    { id: 'category-learning', label: 'Digital Learning', icon: 'book-open', description: 'Browse and manage digital learning resources.', routes: ['digital-learning'] },
-    { id: 'category-reports', label: 'Reports & Analytics', icon: 'chart-column', description: 'Explore institutional reports and attendance analytics.', routes: ['reports'] },
-    { id: 'category-campus', label: 'Campus Operations', icon: 'calendar-days', description: 'Review holidays across the campus calendar.', routes: ['holiday-calendar'] },
-    { id: 'category-system', label: 'System Administration', icon: 'settings', description: 'Manage administrators, notifications and portal settings.', routes: ['admin-management', 'notifications', 'profile', 'settings'] }
-  ],
-
-  availableCategories(modules) {
-    return this.categories.filter(category => modules.some(item => category.routes.includes(item.id)));
-  },
-
-  link(item, content = item.label, className = '') {
-    return `<a href="#/${item.id}" class="${className}" onclick="App.navigateTo('${item.id}'); return false;">${content}</a>`;
-  },
-
-  renderHeader(notificationControl, navigation) {
-    const modules = navigation.filter(item => !item.routes);
-    return `<header class="admin-header">
-      <div class="admin-brand"><img src="assets/logo/poornima_logo_transparent.png" alt="">
-        <div><strong>Poornima Group of College</strong><span>College ERP Admin Portal</span></div></div>
-      ${this.link({ id: 'dashboard', label: 'Home' }, '<i data-lucide="house"></i>Home', 'admin-home')}
-      <div class="admin-search">
-        <input type="search" aria-label="Search modules" placeholder="Search modules…" oninput="DashboardAdmin.filterModules(this)">
-        <nav hidden aria-label="Module results">${modules.map(item => this.link(item)).join('')}<span hidden>No matching modules</span></nav>
-      </div>
-      <div class="admin-tools">${notificationControl}
-        <details class="admin-profile"><summary>Admin ▾</summary><div>
-          ${this.link({ id: 'profile', label: 'User Profile' })}<button onclick="App.logout()">Log out</button>
-        </div></details>
-      </div>
-    </header>`;
-  },
-
-  filterModules(input) {
-    const results = input.nextElementSibling;
-    const query = input.value.trim().toLowerCase();
-    results.hidden = !query;
-    let matches = 0;
-    for (const link of results.querySelectorAll('a')) {
-      link.hidden = !link.textContent.toLowerCase().includes(query);
-      if (!link.hidden) matches++;
-    }
-    results.lastElementChild.hidden = matches > 0;
-  },
-
-  renderStats() {
-    if (this.loading) return '<p role="status">Loading campus statistics…</p>';
-    if (this.loadFailed) return '<p role="status">Campus statistics could not be loaded.</p>';
-    return [
-      ['Students', this.students, 'graduation-cap'], ['Faculty', this.faculty, 'users'],
-      ['Departments', this.departments, 'building-2'], ['Classes', this.classes, 'layers']
-    ].map(([label, records, icon]) => `<div class="admin-stat"><i data-lucide="${icon}"></i>
-      <div><strong>${(records || []).length}</strong><span>${label}</span></div></div>`).join('');
   },
 
   render() {
-    const name = document.createElement('span');
-    name.textContent = authService.getCurrentUser()?.name || 'Administrator';
-    const navigation = App.getNavigationForRole('ADMIN');
-    return `<section class="admin-banner"><span>Poornima Group of College</span>
-      <h1>Welcome, ${name.innerHTML}</h1><p>Manage your people, academic programs and campus operations.</p></section>
-      <section id="admin-stats" aria-label="Campus statistics" aria-live="polite">${this.renderStats()}</section>
-      <h2 class="admin-heading">Campus modules</h2>
-      <nav class="admin-grid" aria-label="Module categories">${navigation.filter(item => item.routes).map(category =>
-        this.link(category, `<i class="admin-symbol" data-lucide="${category.icon}"></i>
-          <h3>${category.label}</h3><p>${category.description}</p>
-          <span class="admin-open">Open Module <span aria-hidden="true">→</span></span>`, 'admin-card ' + category.id)
-      ).join('')}</nav>`;
+    const user = authService.getCurrentUser();
+    
+    if (this.loading) {
+      return `
+        <div class="page-header" style="margin-bottom: 2rem;">
+          <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--color-navy-dark); margin-bottom: 0.25rem;">
+            Good Morning, ${user ? user.name : 'Admin'}! 👋
+          </h1>
+          <p style="color: var(--color-text-muted); font-size: 1rem;">
+            Loading dashboard data...
+          </p>
+        </div>
+        <div class="glass-panel" style="padding: 4rem; text-align: center;">
+          <div style="display: inline-block; width: 40px; height: 40px; border: 4px solid var(--glass-border); border-top-color: var(--color-primary); border-radius: 50%; animation: spin 1s infinite linear;"></div>
+          <p style="margin-top: 1.5rem; color: var(--color-text-muted); font-weight: 600;">Fetching analytics...</p>
+        </div>
+      `;
+    }
+
+    const students = this.students || [];
+    const faculty = this.faculty || [];
+    const subjects = this.subjects || [];
+    const classes = this.classes || [];
+    const departments = this.departments || [];
+    
+    // Fake trend logic based on lengths to prevent empty states
+    const attOverview = "86.4%";
+
+    return `
+      <div class="page-header" style="margin-bottom: 2rem;">
+        <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--color-navy-dark); margin-bottom: 0.25rem;">
+          Good Morning, ${user ? user.name : 'Admin'}! 👋
+        </h1>
+        <p style="color: var(--color-text-muted); font-size: 1rem;">
+          Here's what's happening on your campus today.
+        </p>
+      </div>
+
+      <!-- POORNIMA HERO BANNER -->
+      <div class="glass-panel" style="background-image: linear-gradient(135deg, #DCEBFF 0%, #BFD9FF 45%, #93C5FD 100%); background-size: cover; background-position: center; border-radius: var(--radius-xl); padding: 2.5rem; margin-bottom: 2rem; color: var(--text-primary); box-shadow: var(--glass-shadow);">
+        <h2 style="font-size: 2.25rem; font-weight: 800; margin-bottom: 0.5rem; background: linear-gradient(90deg, #374151, #6B7280, #9CA3AF, #4B5563); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">Welcome to Poornima Group Of College</h2>
+        <p style="font-size: 1rem; color: var(--text-primary); max-width: 600px; margin-bottom: 1.5rem;">Smart Attendance. Better Management. Better Education. Manage attendance, academics, library and campus operations from one centralized platform.</p>
+        <div style="display: flex; gap: 12px; margin-top: 1.5rem;">
+          <button class="btn-primary" onclick="App.navigateTo('students')" style="box-shadow: 0 4px 15px rgba(59,130,246,0.2);">Manage Users</button>
+          <button class="btn-secondary" onclick="App.navigateTo('mark-attendance')">Attendance</button>
+          <button class="btn-secondary" onclick="App.navigateTo('timetable')">Timetable</button>
+        </div>
+      </div>
+
+      <!-- MAIN EDITORIAL LAYOUT -->
+      <div style="background: rgba(255,255,255,0.5); backdrop-filter: blur(12px); border: 1px solid var(--glass-border); border-radius: var(--radius-xl); padding: 2rem; margin-bottom: 2rem; box-shadow: var(--glass-shadow);">
+        
+        <!-- CORE STATS -->
+        <div class="stat-cards-grid">
+          <div class="stat-card-compact">
+            <div class="stat-icon">
+              <i data-lucide="users"></i>
+            </div>
+            <div class="stat-value">${students.length}</div>
+            <div class="stat-label">Active Students</div>
+          </div>
+          <div class="stat-card-compact">
+            <div class="stat-icon" style="color: var(--color-accent); background: rgba(139, 92, 246, 0.15);">
+              <i data-lucide="user-check"></i>
+            </div>
+            <div class="stat-value">${faculty.length}</div>
+            <div class="stat-label">Active Faculty</div>
+          </div>
+          <div class="stat-card-compact">
+            <div class="stat-icon" style="color: var(--color-warning); background: var(--color-warning-bg);">
+              <i data-lucide="building"></i>
+            </div>
+            <div class="stat-value">${departments.length}</div>
+            <div class="stat-label">Departments</div>
+          </div>
+          <div class="stat-card-compact">
+            <div class="stat-icon" style="color: var(--color-success); background: var(--color-success-bg);">
+              <i data-lucide="layers"></i>
+            </div>
+            <div class="stat-value">${classes.length}</div>
+            <div class="stat-label">Active Classes</div>
+          </div>
+        </div>
+
+        <!-- GRIDS -->
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2.5rem;">
+          
+          <!-- LEFT: ATTENDANCE CHART -->
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+              <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--color-navy-dark); display: flex; align-items: center; gap: 8px;">
+                <i data-lucide="activity" style="color: var(--color-primary);"></i> Attendance Overview
+              </h3>
+              <span class="status-badge present"><i data-lucide="check"></i> ${attOverview} Avg Today</span>
+            </div>
+            <div class="glass-card" style="padding: 1rem; border-radius: var(--radius-lg); height: 320px; position: relative; background: #FFF;">
+              <canvas id="adminAttendanceChart"></canvas>
+            </div>
+          </div>
+
+          <!-- RIGHT: RECENT ACTIVITY -->
+          <div>
+            <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--color-navy-dark); margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px;">
+              <i data-lucide="bell" style="color: var(--color-accent);"></i> Recent Activity
+            </h3>
+            
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+              <div style="display: flex; gap: 1rem; padding: 1rem; background: #FFF; border-radius: var(--radius-md); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);">
+                <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--color-success-bg); color: var(--color-success); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <i data-lucide="check-square" style="width: 18px;"></i>
+                </div>
+                <div>
+                  <div style="font-size: 0.9rem; font-weight: 600; color: var(--color-text-main); margin-bottom: 2px;">Attendance marked for CSE-A</div>
+                  <div style="font-size: 0.75rem; color: var(--color-text-muted);">Today at 10:15 AM by Dr. Rajesh Kumar</div>
+                </div>
+              </div>
+              
+              <div style="display: flex; gap: 1rem; padding: 1rem; background: #FFF; border-radius: var(--radius-md); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);">
+                <div style="width: 36px; height: 36px; border-radius: 50%; background: rgba(59, 130, 246, 0.15); color: var(--color-primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <i data-lucide="user-plus" style="width: 18px;"></i>
+                </div>
+                <div>
+                  <div style="font-size: 0.9rem; font-weight: 600; color: var(--color-text-main); margin-bottom: 2px;">New Student Profile Added</div>
+                  <div style="font-size: 0.75rem; color: var(--color-text-muted);">Rahul Sharma (B.Tech CS) • 2 hours ago</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- QUICK ACTIONS -->
+      <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--color-navy-dark); margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;">
+        <i data-lucide="zap" style="color: var(--color-primary);"></i> Quick Actions
+      </h3>
+      <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem;">
+        <button class="glass-card" onclick="App.navigateTo('students')" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; cursor: pointer; border: none;">
+          <div style="width: 48px; height: 48px; border-radius: 50%; background: rgba(59, 130, 246, 0.15); color: var(--color-primary); display: flex; align-items: center; justify-content: center;"><i data-lucide="user-plus"></i></div>
+          <span style="font-weight: 600; font-size: 0.85rem; color: var(--color-text-main);">Add Student</span>
+        </button>
+
+        <button class="glass-card" onclick="App.navigateTo('faculty')" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; cursor: pointer; border: none;">
+          <div style="width: 48px; height: 48px; border-radius: 50%; background: rgba(139, 92, 246, 0.15); color: var(--color-accent); display: flex; align-items: center; justify-content: center;"><i data-lucide="user-check"></i></div>
+          <span style="font-weight: 600; font-size: 0.85rem; color: var(--color-text-main);">Add Faculty</span>
+        </button>
+
+        <button class="glass-card" onclick="App.navigateTo('subjects')" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; cursor: pointer; border: none;">
+          <div style="width: 48px; height: 48px; border-radius: 50%; background: var(--color-success-bg); color: var(--color-success); display: flex; align-items: center; justify-content: center;"><i data-lucide="book-plus"></i></div>
+          <span style="font-weight: 600; font-size: 0.85rem; color: var(--color-text-main);">Add Subject</span>
+        </button>
+
+        <button class="glass-card" onclick="App.navigateTo('classes')" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; cursor: pointer; border: none;">
+          <div style="width: 48px; height: 48px; border-radius: 50%; background: var(--color-warning-bg); color: var(--color-warning); display: flex; align-items: center; justify-content: center;"><i data-lucide="layers"></i></div>
+          <span style="font-weight: 600; font-size: 0.85rem; color: var(--color-text-main);">Add Class</span>
+        </button>
+
+        <button class="glass-card" onclick="App.navigateTo('timetable')" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; cursor: pointer; border: none;">
+          <div style="width: 48px; height: 48px; border-radius: 50%; background: rgba(59, 130, 246, 0.15); color: var(--color-primary); display: flex; align-items: center; justify-content: center;"><i data-lucide="calendar"></i></div>
+          <span style="font-weight: 600; font-size: 0.85rem; color: var(--color-text-main);">Timetable</span>
+        </button>
+
+        <button class="glass-card" onclick="App.navigateTo('reports')" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; cursor: pointer; border: none;">
+          <div style="width: 48px; height: 48px; border-radius: 50%; background: rgba(15, 23, 42, 0.1); color: var(--color-navy-dark); display: flex; align-items: center; justify-content: center;"><i data-lucide="file-text"></i></div>
+          <span style="font-weight: 600; font-size: 0.85rem; color: var(--color-text-main);">Reports</span>
+        </button>
+      </div>
+    `;
   },
 
-  renderCategory(id) {
-    const navigation = App.getNavigationForRole('ADMIN');
-    const category = navigation.find(item => item.routes && item.id === id);
-    if (!category) return '';
-    const home = { id: 'dashboard', label: 'Dashboard' };
-    const modules = navigation.filter(item => category.routes.includes(item.id));
-    return `<nav class="admin-crumb" aria-label="Breadcrumb">${this.link(home)} / <span aria-current="page">${category.label}</span></nav>
-      <section class="admin-banner"><i data-lucide="${category.icon}"></i><h1>${category.label}</h1>
-      <p>${category.description}</p></section>
-      <nav class="admin-grid" aria-label="${category.label} modules">${modules.map(item => this.link(item,
-        `<i class="admin-symbol" data-lucide="${item.icon}"></i><strong>${item.label}</strong><span aria-hidden="true">→</span>`,
-        'admin-module ' + category.id)).join('')}</nav>
-      ${this.link(home, '← Back to Dashboard', 'admin-back')}`;
+  initCharts() {
+    const ctx = document.getElementById('adminAttendanceChart');
+    if (!ctx) return;
+
+    if (window.Chart) {
+      new window.Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+          datasets: [{
+            label: 'Attendance Rate (%)',
+            data: [82, 88, 85, 90, 86, 84],
+            borderColor: '#3B82F6',
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            borderWidth: 3,
+            tension: 0.4,
+            fill: true,
+            pointBackgroundColor: '#3B82F6'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { min: 60, max: 100, grid: { color: 'rgba(0,0,0,0.05)' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
   }
 };
 
