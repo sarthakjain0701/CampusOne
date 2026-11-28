@@ -21,9 +21,9 @@ const LoginView = {
           <div class="login-branding">
 
             <!-- Logo -->
-            <div class="login-brand-header">
-              <!-- Using a generic asset path for the provided logo -->
-              <img src="assets/logo/CampusOne_Logo.png" alt="CampusOne Logo" class="login-brand-logo" onerror="this.src='https://www.poornima.org/img/emblem.png'">
+            <div class="login-brand-header" style="display:flex; flex-direction:column; align-items:flex-start; gap:0.45rem;">
+              <img src="assets/logo/CampusOne_Wordmark.png" alt="CampusOne Logo" class="login-brand-logo" style="object-fit: contain;" onerror="this.src='assets/logo/poornima_logo_transparent.png'">
+              <p style="margin:0; font-size:0.9rem; font-weight:700; color:#1E40AF; letter-spacing:0.04em; text-transform:uppercase;">One Campus, One Platform &bull; Poornima Group of College</p>
             </div>
 
             <!-- Main Headline -->
@@ -77,8 +77,9 @@ const LoginView = {
 
               <!-- Card Header -->
               <div class="login-header" style="text-align: left;">
-                <div style="display: flex; justify-content: center; margin-bottom: 2rem;">
-                  <img src="assets/logo/CampusOne_Logo.png" alt="CampusOne Logo" style="height: 60px; width: auto; object-fit: contain;" onerror="this.src='https://www.poornima.org/img/emblem.png'">
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 0.35rem; margin-bottom: 1.75rem;">
+                  <img src="assets/logo/CampusOne_Wordmark.png" alt="CampusOne Logo" style="height: 64px; width: auto; max-width: 100%; object-fit: contain;" onerror="this.src='assets/logo/poornima_logo_transparent.png'">
+                  <span style="font-size: 0.72rem; font-weight: 700; color: #1E40AF; letter-spacing: 0.05em; text-transform: uppercase;">One Campus, One Platform &bull; Poornima Group of College</span>
                 </div>
                 <h1 style="text-align: left; margin-bottom: 0.5rem; color: #1E3A8A; font-size: 1.75rem;">Welcome Back!</h1>
                 <p style="text-align: left; color: #64748B; font-size: 0.9rem; line-height: 1.4; margin-bottom: 2rem;">Sign in to access your dashboard and continue your learning journey.</p>

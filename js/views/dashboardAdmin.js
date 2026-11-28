@@ -374,11 +374,12 @@ const DashboardAdmin = {
         <div class="admin-welcome-copy">
           <div class="admin-welcome-eyebrow">
             <i data-lucide="award" style="width:14px; height:14px;" aria-hidden="true"></i>
-            <span>Poornima Group of College</span>
+            <span>CampusOne &bull; One Campus, One Platform</span>
           </div>
+          <div class="admin-welcome-institution">Poornima Group of College</div>
           <h1 id="admin-welcome-heading" class="admin-welcome-title">Welcome, ${adminName}</h1>
           <p class="admin-welcome-desc">
-            Manage students, faculty, academics, attendance, examinations, digital learning, and campus operations from one unified College ERP workspace.
+            Manage students, faculty, academics, attendance, examinations, digital learning, and campus operations from one unified CampusOne workspace.
           </p>
         </div>
 
@@ -388,7 +389,7 @@ const DashboardAdmin = {
             <div class="admin-welcome-date">${this._escapeHtml(dateLabel)}</div>
           </div>
           <div class="admin-welcome-crest">
-            <img src="assets/logo/poornima_logo_transparent.png" alt="Poornima Group of College Crest" onerror="this.src='https://www.poornima.org/img/emblem.png'">
+            <img src="assets/logo/CampusOne_Emblem.png" alt="CampusOne Emblem" onerror="this.src='assets/logo/poornima_logo_transparent.png'">
           </div>
         </div>
       </section>

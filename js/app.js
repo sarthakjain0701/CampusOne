@@ -115,7 +115,7 @@ const App = {
   },
 
   logout() {
-    UIService.showConfirm("Confirm Logout", "Are you sure you want to log out of Poornima Attendance System?", async () => {
+    UIService.showConfirm("Confirm Logout", "Are you sure you want to log out of CampusOne?", async () => {
       await authService.logout();
       window.location.hash = '';
       UIService.showToast("Logged out successfully.", "info");
@@ -124,6 +124,7 @@ const App = {
   },
 
   renderLogin() {
+    document.title = 'Sign In | CampusOne — Poornima Group of College';
     const appEl = document.getElementById('app');
     appEl.innerHTML = window.LoginView.render();
     if (window.lucide) window.lucide.createIcons();
@@ -163,7 +164,7 @@ const App = {
     const viewHtml = await this.getViewHtml();
 
     if (user.role === 'ADMIN') {
-      document.title = `${this.getPageTitle()} | Poornima Group of College`;
+      document.title = `${this.getPageTitle()} | CampusOne — Poornima Group of College`;
       appEl.innerHTML = `
         <div class="main-layout admin-shell">
           <div class="main-wrapper admin-main-wrapper">
@@ -180,6 +181,7 @@ const App = {
       return;
     }
 
+    document.title = `${this.getPageTitle()} | CampusOne — Poornima Group of College`;
     appEl.innerHTML = `
       <div class="main-layout">
         <!-- SIDEBAR DRAWER OVERLAY -->
@@ -189,11 +191,12 @@ const App = {
         <aside class="sidebar ${this.mobileSidebarOpen ? 'mobile-open' : ''}" id="sidebar">
           <div class="sidebar-header" style="padding: 1.25rem 1.5rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; height: auto;">
             <div style="width: 100%; display: flex; justify-content: center; margin-bottom: 0.25rem;">
-              <img src="assets/logo/CampusOne_Logo.png" alt="CampusOne Logo" style="height: 65px; width: auto; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));" onerror="this.src='https://www.poornima.org/img/emblem.png'">
+              <img src="assets/logo/CampusOne_Emblem.png" alt="CampusOne Logo" style="height: 62px; width: auto; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));" onerror="this.src='assets/logo/poornima_logo_transparent.png'">
             </div>
             <div style="display: flex; flex-direction: column; align-items: center; width: 100%;">
-              <span style="font-size: 1.15rem; font-weight: 800; letter-spacing: 0.5px; color: #FFF; line-height: 1.2; text-align: center; text-transform: uppercase;">CampusOne</span>
-              <span style="font-size: 0.75rem; font-weight: 700; color: rgba(255,255,255,0.75); text-transform: uppercase; margin-top: 2px; letter-spacing: 0.2px; text-align: center;">The All-in-One<br>Education Portal</span>
+              <span style="font-size: 1.15rem; font-weight: 800; letter-spacing: 0.5px; color: #FFF; line-height: 1.2; text-align: center;">CampusOne</span>
+              <span style="font-size: 0.7rem; font-weight: 700; color: rgba(253,230,138,0.92); text-transform: uppercase; margin-top: 3px; letter-spacing: 0.4px; text-align: center;">One Campus, One Platform</span>
+              <span style="font-size: 0.68rem; font-weight: 600; color: rgba(255,255,255,0.72); margin-top: 2px; text-align: center;">Poornima Group of College</span>
             </div>
             <div style="display: flex; justify-content: center; width: 100%; margin-top: 0.25rem;">
               <span class="role-badge ${user.role.toLowerCase().replace('_', '-')}">${roleDisplayName}</span>
@@ -468,7 +471,7 @@ const App = {
       'my-lab-reports': 'My Problem Reports',
       'admin-lab-reports': 'Manage Lab Problem Reports'
     };
-    return titles[this.currentView] || 'Poornima Attendance System';
+    return titles[this.currentView] || 'CampusOne';
   },
 
   getViewHtml() {
@@ -693,15 +696,19 @@ const App = {
           <a href="#/dashboard" class="admin-brand" onclick="App.navigateTo('dashboard'); return false;">
             <span class="admin-brand-logo-wrap">
               <img
-                src="assets/logo/poornima_logo_transparent.png"
-                alt="Poornima Group of College Logo"
+                src="assets/logo/CampusOne_Emblem.png"
+                alt="CampusOne Logo"
                 class="admin-brand-logo"
-                onerror="this.src='https://www.poornima.org/img/emblem.png'"
+                onerror="this.src='assets/logo/poornima_logo_transparent.png'"
               >
             </span>
             <span class="admin-brand-text">
-              <span class="admin-brand-name">Poornima Group of College</span>
-              <span class="admin-brand-subtitle">College ERP Admin Portal</span>
+              <span class="admin-brand-title-row">
+                <span class="admin-brand-name">CampusOne</span>
+                <span class="admin-brand-pill">Admin Portal</span>
+              </span>
+              <span class="admin-brand-tagline">One Campus, One Platform</span>
+              <span class="admin-brand-institution">Poornima Group of College</span>
             </span>
           </a>
 

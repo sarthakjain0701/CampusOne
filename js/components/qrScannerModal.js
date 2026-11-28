@@ -200,7 +200,7 @@ const QRScannerModal = {
           </h3>
 
           <p style="font-size:0.9rem; color:var(--color-text-muted); line-height:1.5; margin-bottom:1.75rem;">
-            ${errorMsg || 'This QR code is not recognized by Poornima Attendance System.'}
+            ${errorMsg || 'This QR code is not recognized by CampusOne.'}
           </p>
 
           <div style="display:flex; justify-content:center; gap:0.75rem;">

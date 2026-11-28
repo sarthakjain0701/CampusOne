@@ -3,11 +3,11 @@
    ========================================================================== */
 
 window.PAMS_CONFIG = {
-  INSTITUTE_NAME: "POORNIMA ATTENDANCE SYSTEM",
-  APP_NAME: "POORNIMA ATTENDANCE SYSTEM",
-  APP_SHORT_NAME: "PAS",
-  APP_FULL_NAME: "Poornima Attendance System",
-  TAGLINE: "Smart Attendance. Better Management. Better Education.",
+  INSTITUTE_NAME: "Poornima Group of College",
+  APP_NAME: "CampusOne",
+  APP_SHORT_NAME: "CampusOne",
+  APP_FULL_NAME: "CampusOne — One Campus, One Platform",
+  TAGLINE: "One Campus, One Platform",
   ACADEMIC_YEAR: "2025–26",
 
   ROLES: {
