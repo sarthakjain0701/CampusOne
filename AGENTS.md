@@ -67,3 +67,8 @@ Roles: `ADMIN`, `FACULTY`, `LAB_ASSISTANT`, `LIBRARIAN`, `STUDENT`.
 - Stay Spark-plan compatible (no Cloud Functions).
 - Don't break existing auth, RBAC, roles, routes, or collection schemas; extend them.
 - Doc IDs for role collections = lowercase email.
+
+## Modern Web Guidance (For New Code)
+- Target Baseline Widely Available web features.
+- Before writing any new HTML, CSS, or JS UI code, check `modern-web-guidance` and use native web platform APIs instead of legacy JS workarounds.
+- After making new frontend changes, run `modern-web-guidance legacy-scan .` to ensure no new legacy patterns were introduced.
