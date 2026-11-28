@@ -309,7 +309,7 @@ const StudentsView = {
               <label class="form-label">Department *</label>
               <select id="m-stu-dept" class="form-select">
                 <option value="" disabled selected>Select Department ▼</option>
-                ${depts.map(d => `<option value="${d.code}">${d.name} (${d.code})</option>`).join('')}
+                ${depts.map(d => `<option value="${d.name}">${d.name} (${d.code})</option>`).join('')}
               </select>
             </div>
             <div class="form-group">
