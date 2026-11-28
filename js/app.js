@@ -92,7 +92,11 @@ const App = {
     
     // Role-specific exceptions not in sidebar
     if (viewId === 'mark-attendance' && role === 'STUDENT') return true;
-    
+
+    if (role === 'ADMIN' && window.DashboardAdmin && window.DashboardAdmin.isValidCategoryRoute && window.DashboardAdmin.isValidCategoryRoute(viewId)) {
+      return true;
+    }
+
     const allowed = this.getNavigationForRole(role);
     return allowed.some(item => item.id === viewId);
   },
@@ -157,6 +161,24 @@ const App = {
     const badgeText = notificationService.getBadgeText(user);
 
     const viewHtml = await this.getViewHtml();
+
+    if (user.role === 'ADMIN') {
+      document.title = `${this.getPageTitle()} | Poornima Group of College`;
+      appEl.innerHTML = `
+        <div class="main-layout admin-shell">
+          <div class="main-wrapper admin-main-wrapper">
+            ${this.renderAdminHeader(user, unreadCount, badgeText)}
+            ${this.renderAdminModuleBreadcrumb()}
+            <main class="content-area admin-content-area" id="view-container">
+              ${viewHtml}
+            </main>
+          </div>
+        </div>
+      `;
+      if (window.lucide) window.lucide.createIcons();
+      this.postRenderView();
+      return;
+    }
 
     appEl.innerHTML = `
       <div class="main-layout">
@@ -291,7 +313,11 @@ const App = {
 
     // Role Protection Check
     const allowedNavigation = this.getNavigationForRole(user.role);
-    let isAllowed = viewId === 'change-password' || allowedNavigation.some(item => item.id === viewId);
+    const isAdminCategory = user.role === 'ADMIN' && window.DashboardAdmin && window.DashboardAdmin.isValidCategoryRoute && window.DashboardAdmin.isValidCategoryRoute(viewId);
+    let isAllowed = viewId === 'change-password' || isAdminCategory || allowedNavigation.some(item => item.id === viewId);
+
+    this.closeAdminSearchResults();
+    this.closeAdminProfileMenu();
 
     if (!isAllowed) {
       if (viewId === 'settings') {
@@ -393,6 +419,9 @@ const App = {
 
   getPageTitle() {
     const user = authService.getCurrentUser();
+    if (this.currentView && this.currentView.startsWith('admin-category/') && window.DashboardAdmin && window.DashboardAdmin.getCategoryTitle) {
+      return window.DashboardAdmin.getCategoryTitle(this.currentView);
+    }
     if (this.currentView === 'dashboard') {
       return `${this.getRoleDisplayName(user.role)} Dashboard`;
     }
@@ -477,6 +506,10 @@ const App = {
     
     if (this.currentView === 'library-dashboard') {
       return window.DashboardLibrarian.render();
+    }
+
+    if (user.role === 'ADMIN' && this.currentView && this.currentView.startsWith('admin-category/') && window.DashboardAdmin && window.DashboardAdmin.renderCategoryView) {
+      return window.DashboardAdmin.renderCategoryView(this.currentView);
     }
 
     const views = {
@@ -638,6 +671,303 @@ const App = {
     console.log("Global search query:", query);
   },
 
+  _escapeAdminHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  },
+
+  renderAdminHeader(user, unreadCount, badgeText) {
+    const displayName = this._escapeAdminHtml(user && user.name ? user.name : 'Administrator');
+    const displayEmail = this._escapeAdminHtml(user && user.email ? user.email : '');
+    const initial = this._escapeAdminHtml(user && user.name ? user.name.trim().charAt(0).toUpperCase() : 'A');
+    const isHome = this.currentView === 'dashboard';
+
+    return `
+      <header class="admin-header">
+        <a href="#view-container" class="admin-sr-only">Skip to main content</a>
+        <div class="admin-header-inner">
+          <a href="#/dashboard" class="admin-brand" onclick="App.navigateTo('dashboard'); return false;">
+            <span class="admin-brand-logo-wrap">
+              <img
+                src="assets/logo/poornima_logo_transparent.png"
+                alt="Poornima Group of College Logo"
+                class="admin-brand-logo"
+                onerror="this.src='https://www.poornima.org/img/emblem.png'"
+              >
+            </span>
+            <span class="admin-brand-text">
+              <span class="admin-brand-name">Poornima Group of College</span>
+              <span class="admin-brand-subtitle">College ERP Admin Portal</span>
+            </span>
+          </a>
+
+          <div class="admin-header-controls">
+            <nav class="admin-header-nav" aria-label="Admin primary">
+              <a
+                href="#/dashboard"
+                class="admin-home-btn"
+                ${isHome ? 'aria-current="page"' : ''}
+                onclick="App.navigateTo('dashboard'); return false;"
+              >
+                <i data-lucide="home" style="width:16px; height:16px;" aria-hidden="true"></i>
+                <span>Home</span>
+              </a>
+            </nav>
+
+            <div class="admin-module-search" role="search">
+              <label for="admin-module-search-input" class="admin-sr-only">Search Admin modules</label>
+              <i data-lucide="search" class="admin-search-icon" aria-hidden="true"></i>
+              <input
+                type="search"
+                id="admin-module-search-input"
+                class="admin-search-input"
+                placeholder="Search modules..."
+                autocomplete="off"
+                aria-autocomplete="list"
+                aria-controls="admin-search-results"
+                oninput="App.handleAdminModuleSearch(this.value)"
+                onfocus="App.handleAdminModuleSearch(this.value)"
+                onkeydown="App.handleAdminSearchKeydown(event)"
+              >
+              <div id="admin-search-results" class="admin-search-results" hidden></div>
+              <span id="admin-search-status" class="admin-sr-only" aria-live="polite"></span>
+            </div>
+
+            <div class="admin-header-actions">
+              <div style="position:relative;">
+                <button
+                  type="button"
+                  class="admin-icon-btn nav-icon-btn"
+                  onclick="App.toggleNotificationDropdown(event)"
+                  aria-label="Notifications (${unreadCount} unread)"
+                >
+                  <i data-lucide="bell" style="width:18px; height:18px;" aria-hidden="true"></i>
+                  ${unreadCount > 0 ? `<span class="admin-notif-badge">${badgeText}</span>` : ''}
+                </button>
+
+                <div id="pams-notif-dropdown" style="display:none; position:absolute; right:0; top:50px; width:360px; max-width:90vw; background:white; border-radius:14px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.15), 0 10px 10px -5px rgba(0,0,0,0.04); border:1px solid var(--color-border); z-index:1000; overflow:hidden;">
+                  <div style="padding:1rem 1.25rem; background:var(--color-navy-dark); color:white; display:flex; justify-content:space-between; align-items:center;">
+                    <div style="font-weight:800; font-size:0.95rem;">Notifications (${unreadCount} unread)</div>
+                    <a href="#/notifications" onclick="App.navigateTo('notifications'); App.closeNotificationDropdown(); return false;" style="color:#60A5FA; font-size:0.8rem; font-weight:700; text-decoration:none;">View All</a>
+                  </div>
+                  <div style="max-height:360px; overflow-y:auto; padding:0.5rem 0;">
+                    ${this.renderNotificationDropdownItems(user)}
+                  </div>
+                  <div style="padding:0.75rem; background:#F8FAFC; border-top:1px solid var(--color-border); text-align:center;">
+                    <button type="button" class="btn-xs btn-primary" onclick="App.navigateTo('notifications'); App.closeNotificationDropdown();" style="width:100%; justify-content:center; padding:0.5rem; font-weight:800; border-radius:8px;">
+                      Go to Notification Center
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="admin-profile-wrap">
+                <button
+                  type="button"
+                  id="admin-profile-btn"
+                  class="admin-profile-btn"
+                  aria-expanded="false"
+                  aria-controls="admin-profile-dropdown"
+                  aria-label="Admin profile menu for ${displayName}"
+                  onclick="App.toggleAdminProfileMenu(event)"
+                >
+                  <span class="admin-profile-avatar" aria-hidden="true">${initial}</span>
+                  <span class="admin-profile-meta">
+                    <span class="admin-profile-name">${displayName}</span>
+                    <span class="admin-profile-role">Administrator</span>
+                  </span>
+                  <i data-lucide="chevron-down" style="width:15px; height:15px; opacity:0.85;" aria-hidden="true"></i>
+                </button>
+
+                <div id="admin-profile-dropdown" class="admin-profile-dropdown" hidden>
+                  <div class="admin-profile-dropdown-head">
+                    <div style="font-weight:800; font-size:0.9rem;">${displayName}</div>
+                    ${displayEmail ? `<div style="font-size:0.75rem; opacity:0.85; margin-top:2px; word-break:break-word;">${displayEmail}</div>` : ''}
+                  </div>
+                  <div class="admin-profile-dropdown-list">
+                    <button type="button" class="admin-profile-menu-item" onclick="App.closeAdminProfileMenu(); App.navigateTo('profile');">
+                      <i data-lucide="user" style="width:16px; height:16px;" aria-hidden="true"></i>
+                      <span>User Profile</span>
+                    </button>
+                    <button type="button" class="admin-profile-menu-item" onclick="App.closeAdminProfileMenu(); App.navigateTo('change-password');">
+                      <i data-lucide="key-round" style="width:16px; height:16px;" aria-hidden="true"></i>
+                      <span>Update Password</span>
+                    </button>
+                    <button type="button" class="admin-profile-menu-item" onclick="App.closeAdminProfileMenu(); App.navigateTo('settings');">
+                      <i data-lucide="settings" style="width:16px; height:16px;" aria-hidden="true"></i>
+                      <span>System Settings</span>
+                    </button>
+                    <button type="button" class="admin-profile-menu-item admin-profile-menu-item--danger" onclick="App.closeAdminProfileMenu(); App.logout();">
+                      <i data-lucide="log-out" style="width:16px; height:16px;" aria-hidden="true"></i>
+                      <span>Logout</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="admin-logout-btn"
+                aria-label="Logout"
+                onclick="App.logout()"
+              >
+                <i data-lucide="log-out" style="width:16px; height:16px;" aria-hidden="true"></i>
+                <span class="admin-logout-label">Logout</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+    `;
+  },
+
+  renderAdminModuleBreadcrumb() {
+    if (!this.currentView || this.currentView === 'dashboard' || this.currentView.startsWith('admin-category/')) {
+      return '';
+    }
+    const category = window.DashboardAdmin && window.DashboardAdmin.getCategoryForRoute
+      ? window.DashboardAdmin.getCategoryForRoute(this.currentView)
+      : null;
+    const pageTitle = this._escapeAdminHtml(this.getPageTitle());
+
+    return `
+      <div class="admin-module-breadcrumb">
+        <div class="admin-module-breadcrumb-inner">
+          <nav class="admin-breadcrumb" aria-label="Breadcrumb">
+            <ol>
+              <li>
+                <a href="#/dashboard" onclick="App.navigateTo('dashboard'); return false;">Dashboard</a>
+              </li>
+              ${category ? `
+                <li>
+                  <a href="#/admin-category/${category.id}" onclick="App.navigateTo('admin-category/${category.id}'); return false;">${this._escapeAdminHtml(category.title)}</a>
+                </li>
+              ` : ''}
+              <li aria-current="page">${pageTitle}</li>
+            </ol>
+          </nav>
+
+          <button type="button" class="admin-back-btn" onclick="App.navigateTo('${category ? `admin-category/${category.id}` : 'dashboard'}')">
+            <i data-lucide="arrow-left" style="width:15px; height:15px;" aria-hidden="true"></i>
+            <span>${category ? `Back to ${this._escapeAdminHtml(category.title)}` : 'Back to Dashboard'}</span>
+          </button>
+        </div>
+      </div>
+    `;
+  },
+
+  handleAdminModuleSearch(rawQuery) {
+    const resultsEl = document.getElementById('admin-search-results');
+    const statusEl = document.getElementById('admin-search-status');
+    if (!resultsEl || !window.DashboardAdmin || !window.DashboardAdmin.getSearchableModules) return;
+
+    const query = (rawQuery || '').trim().toLowerCase();
+    const modules = window.DashboardAdmin.getSearchableModules();
+
+    if (!query) {
+      resultsEl.replaceChildren();
+      resultsEl.hidden = true;
+      if (statusEl) statusEl.textContent = '';
+      return;
+    }
+
+    const matches = modules.filter(mod =>
+      mod.title.toLowerCase().includes(query) ||
+      mod.categoryTitle.toLowerCase().includes(query) ||
+      mod.description.toLowerCase().includes(query) ||
+      mod.id.toLowerCase().includes(query)
+    );
+
+    if (matches.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'admin-search-empty';
+      empty.textContent = 'No matching Admin modules found.';
+      resultsEl.replaceChildren(empty);
+      resultsEl.hidden = false;
+      if (statusEl) statusEl.textContent = '0 matching modules found.';
+      return;
+    }
+
+    const nodes = matches.map(mod => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'admin-search-item';
+      btn.addEventListener('click', () => {
+        const input = document.getElementById('admin-module-search-input');
+        if (input) input.value = '';
+        this.closeAdminSearchResults();
+        this.navigateTo(mod.id);
+      });
+
+      const left = document.createElement('span');
+      left.className = 'admin-search-item-main';
+
+      const title = document.createElement('span');
+      title.className = 'admin-search-item-title';
+      title.textContent = mod.title;
+      left.appendChild(title);
+
+      const catBadge = document.createElement('span');
+      catBadge.className = 'admin-search-item-cat';
+      catBadge.textContent = mod.categoryTitle;
+
+      btn.append(left, catBadge);
+      return btn;
+    });
+
+    resultsEl.replaceChildren(...nodes);
+    resultsEl.hidden = false;
+    if (statusEl) {
+      statusEl.textContent = `${matches.length} ${matches.length === 1 ? 'module' : 'modules'} found.`;
+    }
+  },
+
+  handleAdminSearchKeydown(e) {
+    if (e.key === 'Escape') {
+      this.closeAdminSearchResults();
+      const input = document.getElementById('admin-module-search-input');
+      if (input) input.blur();
+    } else if (e.key === 'Enter') {
+      const firstResult = document.querySelector('#admin-search-results .admin-search-item');
+      if (firstResult) {
+        e.preventDefault();
+        firstResult.click();
+      }
+    }
+  },
+
+  closeAdminSearchResults() {
+    const resultsEl = document.getElementById('admin-search-results');
+    if (resultsEl) {
+      resultsEl.replaceChildren();
+      resultsEl.hidden = true;
+    }
+  },
+
+  toggleAdminProfileMenu(e) {
+    if (e) e.stopPropagation();
+    const btn = document.getElementById('admin-profile-btn');
+    const dropdown = document.getElementById('admin-profile-dropdown');
+    if (!btn || !dropdown) return;
+
+    const isOpening = dropdown.hidden;
+    this.closeNotificationDropdown();
+    this.closeAdminSearchResults();
+    dropdown.hidden = !isOpening;
+    btn.setAttribute('aria-expanded', isOpening ? 'true' : 'false');
+  },
+
+  closeAdminProfileMenu() {
+    const btn = document.getElementById('admin-profile-btn');
+    const dropdown = document.getElementById('admin-profile-dropdown');
+    if (dropdown) dropdown.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  },
+
   toggleNotificationDropdown(e) {
     if (e) e.stopPropagation();
     const dropdown = document.getElementById('pams-notif-dropdown');
@@ -707,6 +1037,24 @@ document.addEventListener('click', (e) => {
   const btn = e.target.closest('.nav-icon-btn');
   if (dropdown && !dropdown.contains(e.target) && !btn) {
     dropdown.style.display = 'none';
+  }
+
+  const profileWrap = e.target.closest('.admin-profile-wrap');
+  if (!profileWrap && window.App && window.App.closeAdminProfileMenu) {
+    window.App.closeAdminProfileMenu();
+  }
+
+  const searchWrap = e.target.closest('.admin-module-search');
+  if (!searchWrap && window.App && window.App.closeAdminSearchResults) {
+    window.App.closeAdminSearchResults();
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && window.App) {
+    window.App.closeNotificationDropdown();
+    if (window.App.closeAdminProfileMenu) window.App.closeAdminProfileMenu();
+    if (window.App.closeAdminSearchResults) window.App.closeAdminSearchResults();
   }
 });
 
