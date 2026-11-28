@@ -157,8 +157,14 @@ const App = {
     const badgeText = notificationService.getBadgeText(user);
 
     const viewHtml = await this.getViewHtml();
+    const notificationControl = this.renderNotificationControl(user, unreadCount, badgeText);
 
-    appEl.innerHTML = `
+    appEl.innerHTML = user.role === 'ADMIN' ? `
+      <div class="admin-shell">
+        ${DashboardAdmin.renderHeader(notificationControl, sidebarMenu)}
+        <main class="content-area" id="view-container">${viewHtml}</main>
+      </div>
+    ` : `
       <div class="main-layout">
         <!-- SIDEBAR DRAWER OVERLAY -->
         <div class="sidebar-overlay" id="sidebar-overlay" onclick="App.toggleSidebar()"></div>
@@ -214,31 +220,7 @@ const App = {
                 <input type="text" class="search-input" placeholder="Global search..." onkeyup="App.handleGlobalSearch(this.value)"/>
               </div>
 
-              <!-- NOTIFICATION BELL WITH BADGE -->
-              <div style="position:relative;">
-                <button class="nav-icon-btn" onclick="App.toggleNotificationDropdown(event)" aria-label="Notifications (${unreadCount} unread)" title="Notifications">
-                  <i data-lucide="bell"></i>
-                  ${unreadCount > 0 ? `<span style="position:absolute; top:-2px; right:-2px; background:#EF4444; color:white; font-size:0.68rem; font-weight:800; padding:0.1rem 0.35rem; border-radius:10px; border:2px solid white; min-width:18px; text-align:center; box-shadow:0 2px 4px rgba(0,0,0,0.15);">${badgeText}</span>` : ''}
-                </button>
-
-                <!-- NOTIFICATION DROPDOWN MENU -->
-                <div id="pams-notif-dropdown" style="display:none; position:absolute; right:0; top:54px; width:360px; max-width:90vw; background:white; border-radius:14px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.15), 0 10px 10px -5px rgba(0,0,0,0.04); border:1px solid var(--color-border); z-index:1000; overflow:hidden; animation:fadeIn 0.15s ease-out;">
-                  <div style="padding:1rem 1.25rem; background:var(--color-navy-dark); color:white; display:flex; justify-content:space-between; align-items:center;">
-                    <div style="font-weight:800; font-size:0.95rem;">Notifications (${unreadCount} unread)</div>
-                    <a href="#" onclick="App.navigateTo('notifications'); App.closeNotificationDropdown(); return false;" style="color:#60A5FA; font-size:0.8rem; font-weight:700; text-decoration:none;">View All</a>
-                  </div>
-
-                  <div style="max-height:360px; overflow-y:auto; padding:0.5rem 0;">
-                    ${this.renderNotificationDropdownItems(user)}
-                  </div>
-
-                  <div style="padding:0.75rem; background:#F8FAFC; border-top:1px solid var(--color-border); text-align:center;">
-                    <button class="btn-xs btn-primary" onclick="App.navigateTo('notifications'); App.closeNotificationDropdown();" style="width:100%; justify-content:center; padding:0.5rem; font-weight:800; border-radius:8px;">
-                      Go to Notification Center
-                    </button>
-                  </div>
-                </div>
-              </div>
+              ${notificationControl}
 
               <!-- Current Date / Academic Year -->
               <div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: center; margin-left: 0.5rem;">
@@ -388,7 +370,11 @@ const App = {
       { id: 'settings', label: 'System Settings', icon: 'settings', roles: ['ADMIN'] }
     ];
 
-    return allItems.filter(item => item.roles.includes(role));
+    const modules = allItems.filter(item => item.roles.includes(role));
+    if (role === 'ADMIN') {
+      return modules.concat(DashboardAdmin.availableCategories(modules));
+    }
+    return modules;
   },
 
   getPageTitle() {
@@ -464,6 +450,10 @@ const App = {
           </button>
         </div>
       `;
+    }
+
+    if (user.role === 'ADMIN' && this.currentView.startsWith('category-')) {
+      return DashboardAdmin.renderCategory(this.currentView);
     }
 
     // DASHBOARD ROUTING — role-specific dashboards
@@ -636,6 +626,34 @@ const App = {
   handleGlobalSearch(query) {
     if (!query) return;
     console.log("Global search query:", query);
+  },
+
+  renderNotificationControl(user, unreadCount, badgeText) {
+    return `<!-- NOTIFICATION BELL WITH BADGE -->
+      <div style="position:relative;">
+        <button class="nav-icon-btn" onclick="App.toggleNotificationDropdown(event)" aria-label="Notifications (${unreadCount} unread)" title="Notifications">
+          <i data-lucide="bell"></i>
+          ${unreadCount > 0 ? `<span style="position:absolute; top:-2px; right:-2px; background:#EF4444; color:white; font-size:0.68rem; font-weight:800; padding:0.1rem 0.35rem; border-radius:10px; border:2px solid white; min-width:18px; text-align:center; box-shadow:0 2px 4px rgba(0,0,0,0.15);">${badgeText}</span>` : ''}
+        </button>
+
+        <!-- NOTIFICATION DROPDOWN MENU -->
+        <div id="pams-notif-dropdown" style="display:none; position:absolute; right:0; top:54px; width:360px; max-width:90vw; background:white; border-radius:14px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.15), 0 10px 10px -5px rgba(0,0,0,0.04); border:1px solid var(--color-border); z-index:1000; overflow:hidden; animation:fadeIn 0.15s ease-out;">
+          <div style="padding:1rem 1.25rem; background:var(--color-navy-dark); color:white; display:flex; justify-content:space-between; align-items:center;">
+            <div style="font-weight:800; font-size:0.95rem;">Notifications (${unreadCount} unread)</div>
+            <a href="#" onclick="App.navigateTo('notifications'); App.closeNotificationDropdown(); return false;" style="color:#60A5FA; font-size:0.8rem; font-weight:700; text-decoration:none;">View All</a>
+          </div>
+
+          <div style="max-height:360px; overflow-y:auto; padding:0.5rem 0;">
+            ${this.renderNotificationDropdownItems(user)}
+          </div>
+
+          <div style="padding:0.75rem; background:#F8FAFC; border-top:1px solid var(--color-border); text-align:center;">
+            <button class="btn-xs btn-primary" onclick="App.navigateTo('notifications'); App.closeNotificationDropdown();" style="width:100%; justify-content:center; padding:0.5rem; font-weight:800; border-radius:8px;">
+              Go to Notification Center
+            </button>
+          </div>
+        </div>
+      </div>`;
   },
 
   toggleNotificationDropdown(e) {
