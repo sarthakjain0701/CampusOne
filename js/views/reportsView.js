@@ -227,8 +227,8 @@ const ReportsView = {
 
   _resetSelect(el, placeholder) {
     if (!el) return;
-    el.innerHTML = '';
-    const o = document.createElement('option'); o.value = ''; o.textContent = placeholder; el.appendChild(o);
+    const o = document.createElement('option'); o.value = ''; o.textContent = placeholder;
+    el.replaceChildren(o);
   },
 
   onReportTypeChange(val) {

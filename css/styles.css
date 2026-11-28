@@ -594,10 +594,27 @@ a:hover { color: var(--color-primary-hover); }
   flex: 1;
   padding: 1.5rem 1rem;
   overflow-y: auto;
+  --scrollbar-thumb: rgba(255, 255, 255, 0.8);
+  --scrollbar-track: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
-.sidebar-menu::-webkit-scrollbar { width: 4px; }
-.sidebar-menu::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+@supports not (scrollbar-color: auto) {
+  .sidebar-menu {
+    scrollbar-width: auto;
+  }
+  .sidebar-menu::-webkit-scrollbar {
+    width: 4px;
+  }
+  .sidebar-menu::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
+  .sidebar-menu::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
 
 .menu-category {
   font-size: 0.7rem;

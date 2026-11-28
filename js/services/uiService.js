@@ -60,21 +60,24 @@ const UIService = {
     document.getElementById('modal-body').innerHTML = contentHtml;
 
     const footerEl = document.getElementById('modal-footer');
-    footerEl.innerHTML = '';
-    
-    if (footerButtons.length === 0) {
-      footerEl.innerHTML = `<button class="btn-secondary" onclick="UIService.closeModal()">Close</button>`;
-    } else {
-      footerButtons.forEach(btn => {
-        const b = document.createElement('button');
-        b.className = btn.className || 'btn-primary';
-        b.innerText = btn.text;
-        b.onclick = () => {
-          if (btn.onClick) btn.onClick();
-        };
-        footerEl.appendChild(b);
-      });
-    }
+    const buttons = footerButtons.length === 0
+      ? (() => {
+          const closeBtn = document.createElement('button');
+          closeBtn.className = 'btn-secondary';
+          closeBtn.textContent = 'Close';
+          closeBtn.onclick = () => this.closeModal();
+          return [closeBtn];
+        })()
+      : footerButtons.map(btn => {
+          const b = document.createElement('button');
+          b.className = btn.className || 'btn-primary';
+          b.innerText = btn.text;
+          b.onclick = () => {
+            if (btn.onClick) btn.onClick();
+          };
+          return b;
+        });
+    footerEl.replaceChildren(...buttons);
 
     backdrop.classList.add('active');
     if (window.lucide) window.lucide.createIcons();

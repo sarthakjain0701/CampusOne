@@ -209,7 +209,7 @@ const ReportService = {
       critical: rows.filter(r => r.percentage < 60).length
     };
 
-    const chartRows = [...rows].sort((a, b) => b.percentage - a.percentage).slice(0, 12);
+    const chartRows = rows.toSorted((a, b) => b.percentage - a.percentage).slice(0, 12);
     const subjectObj = subjectId ? subjects.find(s => s.id === subjectId) : null;
 
     return {

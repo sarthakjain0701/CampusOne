@@ -60,7 +60,7 @@ const DigitalLearningLabAssistantView = {
     const equipmentGuides = this.myResources.filter(r => r.resourceType === 'EQUIPMENT USAGE GUIDE' || r.resourceType === 'EQUIPMENT MANUAL').length;
     
     // Sort by uploadedAt descending
-    const recentUploads = [...this.myResources].sort((a, b) => new Date(b.uploadedAt || 0) - new Date(a.uploadedAt || 0)).slice(0, 5).length;
+    const recentUploads = this.myResources.toSorted((a, b) => new Date(b.uploadedAt || 0) - new Date(a.uploadedAt || 0)).slice(0, 5).length;
 
     // Filter resources
     let filteredList = this.myResources;

@@ -1382,7 +1382,7 @@ const TimetableView = {
 
     if (!dateStr) {
       if (dayInput) dayInput.value = '';
-      if (statusContainer) statusContainer.innerHTML = '';
+      if (statusContainer) statusContainer.replaceChildren();
       return;
     }
 

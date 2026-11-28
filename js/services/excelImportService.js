@@ -167,7 +167,7 @@ const ExcelImportService = {
 
           resolve(json);
         } catch (error) {
-          reject(new Error("Failed to parse Excel file: " + error.message));
+          reject(new Error("Failed to parse Excel file: " + error.message, { cause: error }));
         }
       };
       

@@ -203,9 +203,9 @@ const CloudFunctionsService = {
       }
 
       if (dbErr.code === 'permission-denied') {
-        throw new Error("Permission denied: You do not have administrator permissions to save this user to Firestore.");
+        throw new Error("Permission denied: You do not have administrator permissions to save this user to Firestore.", { cause: dbErr });
       }
-      throw new Error("Failed to save user record to database: " + (dbErr.message || "Please check your network connection."));
+      throw new Error("Failed to save user record to database: " + (dbErr.message || "Please check your network connection."), { cause: dbErr });
     } finally {
       // 8. Clean up Secondary Firebase App
       if (secondaryApp) {
