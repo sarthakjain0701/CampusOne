@@ -886,9 +886,9 @@ const DashboardStudent = {
                 <i data-lucide="brain-circuit" aria-hidden="true"></i>
                 Subject Attendance & Intelligence
               </h2>
-              <button type="button" class="stu-link-btn" onclick="App.navigateTo('mark-attendance')">
-                <i data-lucide="qr-code" style="width:14px; height:14px;" aria-hidden="true"></i>
-                <span>QR Attendance</span>
+              <button type="button" class="stu-link-btn" onclick="App.navigateTo('attendance-history')">
+                <i data-lucide="history" style="width:14px; height:14px;" aria-hidden="true"></i>
+                <span>View History</span>
               </button>
             </div>
             ${subjectAndIntelHtml}

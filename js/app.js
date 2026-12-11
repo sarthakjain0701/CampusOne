@@ -1387,30 +1387,10 @@ const App = {
             </a>
           </li>
           <li>
-            <button
-              type="button"
-              id="stu-trigger-attendance"
-              class="stu-nav-trigger"
-              aria-expanded="${this.studentSubmenus.attendance || isAttendanceRoute ? 'true' : 'false'}"
-              aria-controls="stu-sub-attendance"
-              onclick="App.toggleStudentSubmenu('attendance')"
-            >
+            <a href="#/attendance-history" class="stu-nav-link" ${isAttendanceRoute ? 'aria-current="page"' : ''} onclick="App.navigateTo('attendance-history'); return false;">
               <i data-lucide="check-square" style="width:18px; height:18px;" aria-hidden="true"></i>
               <span>Attendance</span>
-              <i data-lucide="chevron-down" class="stu-nav-trigger-chevron" aria-hidden="true"></i>
-            </button>
-            <ul id="stu-sub-attendance" class="stu-subnav-list" ${this.studentSubmenus.attendance || isAttendanceRoute ? '' : 'hidden'}>
-              <li>
-                <a href="#/attendance-history" class="stu-subnav-link" ${cur === 'attendance-history' ? 'aria-current="page"' : ''} onclick="App.navigateTo('attendance-history'); return false;">
-                  <span>Attendance History</span>
-                </a>
-              </li>
-              <li>
-                <a href="#/mark-attendance" class="stu-subnav-link" ${cur === 'mark-attendance' ? 'aria-current="page"' : ''} onclick="App.navigateTo('mark-attendance'); return false;">
-                  <span>QR Attendance</span>
-                </a>
-              </li>
-            </ul>
+            </a>
           </li>
           <li>
             <a href="#/timetable" class="stu-nav-link" ${cur === 'timetable' ? 'aria-current="page"' : ''} onclick="App.navigateTo('timetable'); return false;">
@@ -1620,7 +1600,6 @@ const App = {
     const items = [
       { label: 'ERP Dashboard', category: 'ERP', route: 'dashboard', workspace: 'erp', keywords: 'dashboard home attendance library overview' },
       { label: 'Attendance History', category: 'ERP · Attendance', route: 'attendance-history', workspace: 'erp', keywords: 'attendance percentage present absent' },
-      { label: 'QR Attendance', category: 'ERP · Attendance', route: 'mark-attendance', workspace: 'erp', keywords: 'scan qr mark attendance' },
       { label: 'Timetable', category: 'ERP · Academics', route: 'timetable', workspace: 'erp', keywords: 'schedule classes weekly slots' },
       { label: 'Hall Ticket', category: 'ERP · Examination', route: 'hall-ticket', workspace: 'erp', keywords: 'admit card exam schedule print' },
       { label: 'Examination Results', category: 'ERP · Examination', route: 'exam-results', workspace: 'erp', keywords: 'marks grade cgpa sgpa result' },
