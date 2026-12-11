@@ -143,10 +143,42 @@ const ProfileView = {
           grid-template-columns: 1fr;
           gap: 1.5rem;
         }
+        .profile-layout > * {
+          min-width: 0;
+        }
         @media (min-width: 768px) {
           .profile-layout {
-            grid-template-columns: 300px 1fr;
+            grid-template-columns: 300px minmax(0, 1fr);
           }
+        }
+        @media (min-width: 900px) {
+          .profile-layout {
+            grid-template-columns: 336px minmax(0, 1fr);
+          }
+        }
+        .profile-email-pill {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.4rem;
+          max-width: 100%;
+          height: 34px;
+          padding: 0 0.75rem;
+          margin: 0;
+          border-radius: 999px;
+          background: #F8FAFC;
+          border: 1px solid var(--color-border, #E2E8F0);
+          color: var(--color-text-muted, #64748B);
+          font-size: 0.78rem;
+          font-weight: 500;
+          white-space: nowrap;
+          box-sizing: border-box;
+        }
+        .profile-email-text {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
         .profile-info-grid {
           display: grid;
@@ -317,19 +349,19 @@ const ProfileView = {
 
       <div class="profile-layout">
         <!-- Left Column: Avatar Card -->
-        <div class="card" style="text-align:center; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1.5rem;">
+        <div class="card" style="text-align:center; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2.5rem 1rem;">
           <div class="avatar" style="width:110px; height:110px; font-size:2.5rem; margin-bottom: 1.25rem; box-shadow: 0 10px 25px rgba(37,99,235,0.15);">
             ${this._escapeHtml(displayName.trim().charAt(0).toUpperCase() || 'U')}
           </div>
           <h2 style="font-size:1.4rem; font-weight:800; color:var(--color-navy-dark, #0F172A); margin-bottom: 0.25rem;">${this._escapeHtml(displayName)}</h2>
           <span class="role-badge ${this._escapeHtml(user.role.toLowerCase().replace('_', '-'))}" style="margin-bottom: 1rem;">${this._escapeHtml(user.role.replace('_', ' '))}</span>
-          <p style="font-size:0.88rem; color:var(--color-text-muted, #64748B); display:flex; align-items:center; gap:0.5rem; background: #F8FAFC; padding: 0.5rem 1rem; border-radius: 99px; border: 1px solid var(--color-border, #E2E8F0); max-width: 100%; overflow-wrap: anywhere;">
-            <i data-lucide="mail" style="width:14px; height:14px; flex-shrink:0;"></i>
-            <span>${this._escapeHtml(displayEmail)}</span>
+          <div class="profile-email-pill">
+            <i data-lucide="mail" style="width:13px; height:13px; flex-shrink:0;" aria-hidden="true"></i>
+            <span class="profile-email-text" title="${this._escapeHtml(displayEmail)}">${this._escapeHtml(displayEmail)}</span>
             <button type="button" onclick="ProfileView.copyEmail(authService.getCurrentUser()?.email || '')" style="background:none; border:none; cursor:pointer; color:var(--color-primary, #1D4ED8); padding:0; display:flex; flex-shrink:0;" title="Copy Email" aria-label="Copy Email">
-              <i data-lucide="copy" style="width:14px; height:14px;"></i>
+              <i data-lucide="copy" style="width:13px; height:13px;" aria-hidden="true"></i>
             </button>
-          </p>
+          </div>
         </div>
 
         <!-- Right Column: Details Card -->
