@@ -80,6 +80,9 @@ const DashboardStudent = {
     this.lmsResources = [];
     this.whatIfResult = null;
     this.profileMissing = false;
+    if (window.ProfileView && window.ProfileView.resetSessionState) {
+      window.ProfileView.resetSessionState();
+    }
   },
 
   afterRender() {
@@ -787,10 +790,13 @@ const DashboardStudent = {
     const department = (!this.profileMissing && stu.department) ? stu.department : '—';
     const semester = (!this.profileMissing && stu.semester) ? `Semester ${stu.semester}` : '—';
     const section = (!this.profileMissing && stu.section) ? stu.section : '—';
-    const rollNumber = (!this.profileMissing && (stu.rollNo || stu.rollNumber || stu.registrationNumber))
-      ? (stu.rollNo || stu.rollNumber || stu.registrationNumber)
+    const rollNumber = (!this.profileMissing && (stu.rollNumber || stu.rollNo))
+      ? (stu.rollNumber || stu.rollNo)
       : '—';
-    const academicYear = stu.academicYear || (window.PAMS_CONFIG && window.PAMS_CONFIG.ACADEMIC_YEAR) || '2025-26';
+    const registrationNumber = (!this.profileMissing && (stu.registrationNumber || stu.registrationNo || stu.regNo))
+      ? (stu.registrationNumber || stu.registrationNo || stu.regNo)
+      : '—';
+    const academicYear = stu.academicYear || stu.enrollmentYear || (window.PAMS_CONFIG && window.PAMS_CONFIG.ACADEMIC_YEAR) || '2025-26';
 
     // Recent Academic Activity (§20 — real student notifications)
     const notifications = (typeof notificationService !== 'undefined')
@@ -967,6 +973,10 @@ const DashboardStudent = {
               <div class="stu-overview-item">
                 <dt>Roll Number</dt>
                 <dd>${this._escapeHtml(rollNumber)}</dd>
+              </div>
+              <div class="stu-overview-item">
+                <dt>Registration Number</dt>
+                <dd>${this._escapeHtml(registrationNumber)}</dd>
               </div>
               <div class="stu-overview-item">
                 <dt>Academic Year</dt>
