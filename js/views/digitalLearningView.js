@@ -17,12 +17,30 @@ const DigitalLearningView = {
   _isFetching: false,
   initialized: false,
   activeTab: 'FACULTY',
+  lmsSection: 'courses',
   labSearchQuery: '',
   labCategoryFilter: 'ALL',
 
   render(params = {}) {
     const user = authService.getCurrentUser();
     if (!user) return `<div>Please log in.</div>`;
+
+    if (params.lmsSection) {
+      this.lmsSection = params.lmsSection;
+      params.lmsSection = null;
+    }
+    if (params.tab) {
+      this.activeTab = params.tab;
+      params.tab = null;
+    }
+    if (params.clearSubject) {
+      this.activeSubjectId = null;
+      params.clearSubject = false;
+    }
+    if (params.filterType) {
+      this.activeFilterType = params.filterType;
+      params.filterType = null;
+    }
 
     if (!this.initialized) {
       return `<div style="padding:3rem; text-align:center;">
@@ -41,6 +59,8 @@ const DigitalLearningView = {
 
     if (params.subjectId) {
       this.activeSubjectId = params.subjectId;
+      this.lmsSection = 'courses';
+      params.subjectId = null;
     }
 
     if (user.role && user.role.toUpperCase() === 'STUDENT') {
@@ -79,21 +99,28 @@ const DigitalLearningView = {
     const allResources = (this.allResources || []).filter(r => r.status === 'ACTIVE');
 
     this.activeTab = this.activeTab || 'FACULTY';
+    this.lmsSection = this.lmsSection || (this.activeTab === 'LAB' ? 'lab' : 'courses');
     const facultyTypes = ['NOTES', 'BOOK', 'ASSIGNMENT', 'TUTE', 'OTHER'];
     const facultyResources = allResources.filter(r => facultyTypes.includes(r.resourceType));
     const labResources = allResources.filter(r => !facultyTypes.includes(r.resourceType));
 
     const tabsHtml = `
       <div class="page-header">
-        <h1>DIGITAL LEARNING</h1>
-        <p>Access your available learning resources and lab materials.</p>
+        <h1>LEARNING SPACE & DIGITAL RESOURCES</h1>
+        <p>Access your courses, study materials, assignments and laboratory resources.</p>
       </div>
-      <div style="display:flex; border-bottom: 2px solid #E2E8F0; margin-bottom: 1.5rem; overflow-x: auto;">
-        <button onclick="DigitalLearningView.switchTab('FACULTY')" style="white-space: nowrap; padding: 1rem 2rem; background: transparent; border: none; font-size: 1rem; font-weight: ${this.activeTab === 'FACULTY' ? '700' : '500'}; color: ${this.activeTab === 'FACULTY' ? 'var(--color-primary)' : 'var(--color-text-muted)'}; border-bottom: 3px solid ${this.activeTab === 'FACULTY' ? 'var(--color-primary)' : 'transparent'}; cursor: pointer;">
-          Faculty Digital Learning
+      <div class="stu-lms-subtabs" role="group" aria-label="Learning Space sections">
+        <button type="button" class="stu-lms-subtab" aria-pressed="${this.activeTab === 'FACULTY' && this.lmsSection === 'courses' ? 'true' : 'false'}" onclick="DigitalLearningView.switchLmsSection('courses')">
+          <i data-lucide="book-open" style="width:16px; height:16px;" aria-hidden="true"></i> My Courses
         </button>
-        <button onclick="DigitalLearningView.switchTab('LAB')" style="white-space: nowrap; padding: 1rem 2rem; background: transparent; border: none; font-size: 1rem; font-weight: ${this.activeTab === 'LAB' ? '700' : '500'}; color: ${this.activeTab === 'LAB' ? 'var(--color-primary)' : 'var(--color-text-muted)'}; border-bottom: 3px solid ${this.activeTab === 'LAB' ? 'var(--color-primary)' : 'transparent'}; cursor: pointer;">
-          Lab Assistant Digital Learning
+        <button type="button" class="stu-lms-subtab" aria-pressed="${this.activeTab === 'FACULTY' && this.lmsSection === 'materials' ? 'true' : 'false'}" onclick="DigitalLearningView.switchLmsSection('materials')">
+          <i data-lucide="file-text" style="width:16px; height:16px;" aria-hidden="true"></i> Study Materials
+        </button>
+        <button type="button" class="stu-lms-subtab" aria-pressed="${this.activeTab === 'FACULTY' && this.lmsSection === 'assignments' ? 'true' : 'false'}" onclick="DigitalLearningView.switchLmsSection('assignments')">
+          <i data-lucide="clipboard-list" style="width:16px; height:16px;" aria-hidden="true"></i> Assignments
+        </button>
+        <button type="button" class="stu-lms-subtab" aria-pressed="${this.activeTab === 'LAB' || this.lmsSection === 'lab' ? 'true' : 'false'}" onclick="DigitalLearningView.switchLmsSection('lab')">
+          <i data-lucide="flask-conical" style="width:16px; height:16px;" aria-hidden="true"></i> Lab Resources
         </button>
       </div>
     `;
@@ -187,6 +214,40 @@ const DigitalLearningView = {
         }
       } 
       
+      if (!tabContentHtml && (this.lmsSection === 'materials' || this.lmsSection === 'assignments')) {
+        const isAssign = this.lmsSection === 'assignments';
+        const baseList = facultyResources.filter(r => isAssign ? r.resourceType === 'ASSIGNMENT' : r.resourceType !== 'ASSIGNMENT');
+        const q = (this.searchQuery || '').trim().toLowerCase();
+        const filteredList = q
+          ? baseList.filter(r => (r.title && r.title.toLowerCase().includes(q)) || (r.description && r.description.toLowerCase().includes(q)))
+          : baseList;
+
+        tabContentHtml = `
+          <div class="card" style="margin-bottom:1.5rem;">
+            <div style="display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between;">
+              <div class="search-box" style="flex:1; min-width:240px;">
+                <i data-lucide="search"></i>
+                <input type="text" class="search-input" placeholder="${isAssign ? 'Search assignments...' : 'Search study materials...'}" value="${this.searchQuery || ''}" onkeyup="DigitalLearningView.handleSearch(this.value)">
+              </div>
+              ${this.searchQuery ? `<button class="btn-secondary" onclick="DigitalLearningView.handleSearch('')">Clear Search</button>` : ''}
+            </div>
+          </div>
+          ${filteredList.length === 0 ? `
+            <div class="stu-state-box">
+              <i data-lucide="${isAssign ? 'clipboard-list' : 'folder-open'}" style="width:42px; height:42px; margin-bottom:0.75rem; opacity:0.6;"></i>
+              <h2 style="font-size:1.15rem; font-weight:700; color:var(--color-navy-dark); margin:0 0 0.4rem 0;">
+                ${isAssign ? 'No assignments published yet.' : 'No study materials published yet.'}
+              </h2>
+              <p style="margin:0; font-size:0.9rem;">Resources uploaded by your faculty for active courses will appear here.</p>
+            </div>
+          ` : `
+            <div class="stu-materials-grid">
+              ${filteredList.map(r => this.renderResourceCard(r, subjects)).join('')}
+            </div>
+          `}
+        `;
+      }
+
       if (!tabContentHtml) {
         // Default Overview Mode: Subject Cards
         if (facultyResources.length === 0 && subjects.length === 0) {
@@ -330,7 +391,43 @@ const DigitalLearningView = {
           <p style="font-size:0.825rem; color:var(--color-text-muted); line-height:1.4; margin-bottom:0.75rem;">${resource.description || 'No description provided.'}</p>
         </div>
 
-        <div style="border-top:1px solid #F1F5F9; pt:0.5rem; padding-top:0.5rem; display:flex; gap:0.5rem;">
+        <div style="border-top:1px solid #F1F5F9; padding-top:0.5rem; display:flex; gap:0.5rem;">
+          <button class="btn-secondary" style="flex:1; justify-content:center;" onclick="DigitalLearningView.openResourceModal('${resource.id}')">
+            <i data-lucide="eye"></i> Open
+          </button>
+          <button class="btn-primary" style="flex:1; justify-content:center;" onclick="DigitalLearningView.downloadResource('${resource.id}')">
+            <i data-lucide="download"></i> Download
+          </button>
+        </div>
+      </div>
+    `;
+  },
+
+  renderResourceCard(resource, subjectList = null) {
+    const subs = subjectList || this.subjects || [];
+    const sub = subs.find(s => s.id === resource.subjectId);
+    const fileStr = String(resource.fileName || '').toLowerCase();
+    let fileTypeLabel = resource.resourceType || 'FILE';
+    let fileIcon = 'file-text';
+    if (fileStr.endsWith('.ppt') || fileStr.endsWith('.pptx')) fileIcon = 'presentation';
+    else if (fileStr.endsWith('.mp4') || fileStr.endsWith('.webm')) fileIcon = 'play-circle';
+    else if (String(resource.fileUrl || resource.url || '').startsWith('http')) fileIcon = 'external-link';
+
+    return `
+      <div class="resource-card stu-material-card" style="border:1px solid #E2E8F0; border-radius:14px; padding:1rem; background:#FFFFFF; display:flex; flex-direction:column; justify-content:space-between;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:0.5rem;">
+            <span class="stu-file-badge" style="font-size:0.7rem; text-transform:uppercase;">
+              <i data-lucide="${fileIcon}" style="width:12px; height:12px;"></i> ${fileTypeLabel}
+            </span>
+            <span style="font-size:0.75rem; color:var(--color-text-muted);">${resource.uploadedAt || ''}</span>
+          </div>
+          ${sub ? `<div style="font-size:0.76rem; color:#0F766E; font-weight:700; margin-bottom:0.25rem;">${sub.name} (${sub.code || ''})</div>` : ''}
+          <h4 style="font-size:0.96rem; font-weight:700; color:var(--color-navy-dark); margin:0 0 0.4rem 0;">${resource.title || 'Learning Resource'}</h4>
+          <p style="font-size:0.825rem; color:var(--color-text-muted); line-height:1.4; margin:0 0 0.75rem 0;">${resource.description || 'No description provided.'}</p>
+        </div>
+
+        <div style="border-top:1px solid #F1F5F9; padding-top:0.6rem; display:flex; gap:0.5rem;">
           <button class="btn-secondary" style="flex:1; justify-content:center;" onclick="DigitalLearningView.openResourceModal('${resource.id}')">
             <i data-lucide="eye"></i> Open
           </button>
@@ -510,6 +607,23 @@ const DigitalLearningView = {
 
   switchTab(tabId) {
     this.activeTab = tabId;
+    this.lmsSection = tabId === 'LAB' ? 'lab' : 'courses';
+    App.renderCurrentView();
+  },
+
+  switchLmsSection(section) {
+    this.lmsSection = section;
+    this.activeTab = section === 'lab' ? 'LAB' : 'FACULTY';
+    if (section !== 'courses') {
+      this.activeSubjectId = null;
+    }
+    if (window.App && window.App.openStudentLmsSection) {
+      const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
+      if (user && user.role === 'STUDENT') {
+        window.App.openStudentLmsSection(section, section === 'courses' && this.activeSubjectId ? { subjectId: this.activeSubjectId } : {});
+        return;
+      }
+    }
     App.renderCurrentView();
   },
 

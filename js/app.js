@@ -3,11 +3,25 @@
    Supports 5 roles: STUDENT, FACULTY, LAB_ASSISTANT, LIBRARIAN, ADMIN
    ========================================================================== */
 
+const STU_WS_STORAGE_KEY = 'campusone_student_ws_pref';
+const ERP_STUDENT_ROUTES = [
+  'attendance-history', 'mark-attendance', 'timetable',
+  'exam-results', 'mid-term-marks', 'hall-ticket', 'exam-form',
+  'library', 'digital-id', 'holiday-calendar'
+];
+const LMS_STUDENT_ROUTES = ['digital-learning'];
+const SHARED_STUDENT_ROUTES = ['notifications', 'profile', 'change-password'];
+
 const App = {
   currentView: 'dashboard',
   viewParams: {},
   mobileSidebarOpen: false,
   _isNavigatingFromHash: false,
+  studentWorkspaceState: null,
+  studentSubmenus: {
+    attendance: false,
+    examination: true
+  },
 
   async init() {
     console.log("Initializing Poornima Attendance System with Centralized Auth State...");
@@ -116,6 +130,7 @@ const App = {
 
   logout() {
     UIService.showConfirm("Confirm Logout", "Are you sure you want to log out of CampusOne?", async () => {
+      this.clearStudentWorkspaceState();
       await authService.logout();
       window.location.hash = '';
       UIService.showToast("Logged out successfully.", "info");
@@ -126,6 +141,8 @@ const App = {
   renderLogin() {
     document.title = 'Sign In | CampusOne — Poornima Group of College';
     const appEl = document.getElementById('app');
+    appEl.removeAttribute('data-role');
+    appEl.removeAttribute('data-workspace');
     appEl.innerHTML = window.LoginView.render();
     if (window.lucide) window.lucide.createIcons();
   },
@@ -164,6 +181,7 @@ const App = {
     const viewHtml = await this.getViewHtml();
 
     if (user.role === 'ADMIN') {
+      appEl.removeAttribute('data-workspace');
       document.title = `${this.getPageTitle()} | CampusOne — Poornima Group of College`;
       appEl.innerHTML = `
         <div class="main-layout admin-shell">
@@ -180,6 +198,21 @@ const App = {
       this.postRenderView();
       return;
     }
+
+    if (user.role === 'STUDENT') {
+      const ws = this.syncStudentWorkspaceForRoute(this.currentView, this.viewParams);
+      appEl.setAttribute('data-workspace', ws);
+      const stuTitle = this.currentView === 'dashboard'
+        ? (ws === 'lms' ? 'LMS Learning Dashboard' : 'ERP Dashboard')
+        : this.getPageTitle();
+      document.title = `${stuTitle} | CampusOne — Poornima Group of College`;
+      appEl.innerHTML = this.renderStudentShell(user, ws, unreadCount, badgeText, viewHtml);
+      if (window.lucide) window.lucide.createIcons();
+      this.postRenderView();
+      return;
+    }
+
+    appEl.removeAttribute('data-workspace');
 
     document.title = `${this.getPageTitle()} | CampusOne — Poornima Group of College`;
     appEl.innerHTML = `
@@ -317,10 +350,13 @@ const App = {
     // Role Protection Check
     const allowedNavigation = this.getNavigationForRole(user.role);
     const isAdminCategory = user.role === 'ADMIN' && window.DashboardAdmin && window.DashboardAdmin.isValidCategoryRoute && window.DashboardAdmin.isValidCategoryRoute(viewId);
-    let isAllowed = viewId === 'change-password' || isAdminCategory || allowedNavigation.some(item => item.id === viewId);
+    const isStudentMarkAtt = user.role === 'STUDENT' && viewId === 'mark-attendance';
+    let isAllowed = viewId === 'change-password' || isAdminCategory || isStudentMarkAtt || allowedNavigation.some(item => item.id === viewId);
 
     this.closeAdminSearchResults();
     this.closeAdminProfileMenu();
+    this.closeStudentSearchResults();
+    this.closeStudentProfileMenu();
 
     if (!isAllowed) {
       if (viewId === 'settings') {
@@ -332,6 +368,9 @@ const App = {
     } else {
       this.currentView = viewId;
       this.viewParams = params;
+      if (user.role === 'STUDENT') {
+        this.syncStudentWorkspaceForRoute(viewId, params);
+      }
     }
 
     this.mobileSidebarOpen = false;
@@ -975,6 +1014,773 @@ const App = {
     if (btn) btn.setAttribute('aria-expanded', 'false');
   },
 
+  /* ==========================================================================
+     STUDENT PORTAL (ERP / LMS DUAL WORKSPACE SHELL)
+     Presentation-only workspace manager scoped strictly to role === 'STUDENT'.
+     ========================================================================== */
+  _getStudentUidKey(user) {
+    if (!user) return 'guest';
+    if (user.uid || user.id) return String(user.uid || user.id);
+    // Non-reversible hash fallback so email is never stored in sessionStorage
+    const raw = String(user.email || 'student').toLowerCase().trim();
+    let hash = 2166136261;
+    for (let i = 0; i < raw.length; i++) {
+      hash ^= raw.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return `stu_${(hash >>> 0).toString(16)}`;
+  },
+
+  ensureStudentWorkspaceState(user) {
+    const uidKey = this._getStudentUidKey(user);
+    if (this.studentWorkspaceState && this.studentWorkspaceState.uidKey === uidKey) {
+      return this.studentWorkspaceState;
+    }
+
+    let restored = null;
+    try {
+      const raw = window.sessionStorage.getItem(STU_WS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.uidKey === uidKey && (parsed.workspace === 'erp' || parsed.workspace === 'lms')) {
+          restored = {
+            uidKey,
+            workspace: parsed.workspace,
+            lastErpRoute: ERP_STUDENT_ROUTES.includes(parsed.lastErpRoute) || parsed.lastErpRoute === 'dashboard' ? parsed.lastErpRoute : 'dashboard',
+            lastLmsRoute: LMS_STUDENT_ROUTES.includes(parsed.lastLmsRoute) || parsed.lastLmsRoute === 'dashboard' ? parsed.lastLmsRoute : 'dashboard',
+            lastLmsParams: (parsed.lastLmsParams && typeof parsed.lastLmsParams === 'object') ? parsed.lastLmsParams : {}
+          };
+        }
+      }
+    } catch (e) {
+      restored = null;
+    }
+
+    if (!restored) {
+      if (window.DashboardStudent && window.DashboardStudent.resetSessionState) {
+        window.DashboardStudent.resetSessionState();
+      }
+      restored = {
+        uidKey,
+        workspace: 'erp',
+        lastErpRoute: 'dashboard',
+        lastLmsRoute: 'dashboard',
+        lastLmsParams: {}
+      };
+    }
+
+    this.studentWorkspaceState = restored;
+    this._saveStudentWorkspaceState();
+    return this.studentWorkspaceState;
+  },
+
+  _saveStudentWorkspaceState() {
+    if (!this.studentWorkspaceState) return;
+    try {
+      window.sessionStorage.setItem(STU_WS_STORAGE_KEY, JSON.stringify(this.studentWorkspaceState));
+    } catch (e) {
+      // Non-critical if storage is unavailable
+    }
+  },
+
+  getStudentWorkspace() {
+    const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
+    if (!user || user.role !== 'STUDENT') return 'erp';
+    return this.ensureStudentWorkspaceState(user).workspace;
+  },
+
+  syncStudentWorkspaceForRoute(viewId, params = {}) {
+    const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
+    const state = this.ensureStudentWorkspaceState(user);
+
+    if (ERP_STUDENT_ROUTES.includes(viewId)) {
+      state.workspace = 'erp';
+      state.lastErpRoute = viewId;
+      if (viewId === 'attendance-history' || viewId === 'mark-attendance') {
+        this.studentSubmenus.attendance = true;
+      }
+      if (['hall-ticket', 'exam-results', 'mid-term-marks', 'exam-form'].includes(viewId)) {
+        this.studentSubmenus.examination = true;
+      }
+    } else if (LMS_STUDENT_ROUTES.includes(viewId)) {
+      state.workspace = 'lms';
+      state.lastLmsRoute = 'digital-learning';
+      state.lastLmsParams = (params && typeof params === 'object') ? { ...params } : {};
+    } else if (viewId === 'dashboard') {
+      if (state.workspace === 'lms') {
+        state.lastLmsRoute = 'dashboard';
+        state.lastLmsParams = {};
+      } else {
+        state.workspace = 'erp';
+        state.lastErpRoute = 'dashboard';
+      }
+    }
+    // SHARED_STUDENT_ROUTES ('notifications', 'profile', 'change-password') keep state.workspace intact
+
+    this._saveStudentWorkspaceState();
+    return state.workspace;
+  },
+
+  switchStudentWorkspace(targetWs) {
+    const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
+    if (!user || user.role !== 'STUDENT') return;
+    if (targetWs !== 'erp' && targetWs !== 'lms') return;
+
+    const state = this.ensureStudentWorkspaceState(user);
+    if (this.currentView === 'dashboard') {
+      if (state.workspace === 'erp') state.lastErpRoute = 'dashboard';
+      else {
+        state.lastLmsRoute = 'dashboard';
+        state.lastLmsParams = {};
+      }
+    } else if (ERP_STUDENT_ROUTES.includes(this.currentView)) {
+      state.lastErpRoute = this.currentView;
+    } else if (LMS_STUDENT_ROUTES.includes(this.currentView)) {
+      state.lastLmsRoute = 'digital-learning';
+      state.lastLmsParams = (this.viewParams && typeof this.viewParams === 'object') ? { ...this.viewParams } : {};
+    }
+
+    state.workspace = targetWs;
+    this._saveStudentWorkspaceState();
+
+    const appEl = document.getElementById('app');
+    if (appEl) appEl.setAttribute('data-workspace', targetWs);
+
+    const destRoute = targetWs === 'lms' ? (state.lastLmsRoute || 'dashboard') : (state.lastErpRoute || 'dashboard');
+    const destParams = (targetWs === 'lms' && destRoute === 'digital-learning') ? (state.lastLmsParams || {}) : {};
+    this.navigateTo(destRoute, destParams);
+  },
+
+  openStudentLmsSection(section, extraParams = {}) {
+    const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
+    if (!user || user.role !== 'STUDENT') return;
+    const state = this.ensureStudentWorkspaceState(user);
+    state.workspace = 'lms';
+
+    if (section === 'dashboard') {
+      state.lastLmsRoute = 'dashboard';
+      state.lastLmsParams = {};
+      this._saveStudentWorkspaceState();
+      this.navigateTo('dashboard');
+      return;
+    }
+
+    const params = {
+      tab: section === 'lab' ? 'LAB' : 'FACULTY',
+      lmsSection: section,
+      clearSubject: !extraParams.subjectId,
+      ...extraParams
+    };
+    state.lastLmsRoute = 'digital-learning';
+    state.lastLmsParams = params;
+    this._saveStudentWorkspaceState();
+    this.navigateTo('digital-learning', params);
+  },
+
+  clearStudentWorkspaceState() {
+    try {
+      window.sessionStorage.removeItem(STU_WS_STORAGE_KEY);
+    } catch (e) {
+      // Ignore storage errors
+    }
+    this.studentWorkspaceState = null;
+    this.studentSubmenus = { attendance: false, examination: true };
+    if (window.DashboardStudent && window.DashboardStudent.resetSessionState) {
+      window.DashboardStudent.resetSessionState();
+    }
+  },
+
+  toggleStudentSubmenu(key) {
+    if (!Object.hasOwn(this.studentSubmenus, key)) return;
+    const next = !this.studentSubmenus[key];
+    this.studentSubmenus[key] = next;
+    const trigger = document.getElementById(`stu-trigger-${key}`);
+    const list = document.getElementById(`stu-sub-${key}`);
+    if (trigger) trigger.setAttribute('aria-expanded', next ? 'true' : 'false');
+    if (list) list.hidden = !next;
+  },
+
+  renderStudentShell(user, ws, unreadCount, badgeText, viewHtml) {
+    return `
+      <div class="main-layout stu-shell">
+        <a href="#view-container" class="stu-sr-only">Skip to main content</a>
+        ${this.renderStudentHeader(user, ws, unreadCount, badgeText)}
+        <div class="stu-body">
+          <div class="sidebar-overlay stu-sidebar-overlay ${this.mobileSidebarOpen ? 'active' : ''}" id="sidebar-overlay" onclick="App.toggleSidebar()"></div>
+          ${this.renderStudentSidebar(ws, unreadCount, badgeText)}
+          <div class="main-wrapper stu-main-wrapper">
+            <main class="content-area stu-content-area" id="view-container">
+              ${viewHtml}
+            </main>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  renderStudentHeader(user, ws, unreadCount, badgeText) {
+    const studentProfile = (window.DashboardStudent && window.DashboardStudent.myStudent && !window.DashboardStudent.profileMissing)
+      ? window.DashboardStudent.myStudent
+      : null;
+    const rawName = (studentProfile && studentProfile.name) || (user && (user.name || user.displayName)) || 'Student';
+    const displayName = this._escapeAdminHtml(rawName);
+    const displayEmail = this._escapeAdminHtml((user && user.email) || '');
+    const rollOrRole = studentProfile && (studentProfile.rollNo || studentProfile.rollNumber || studentProfile.registrationNumber)
+      ? this._escapeAdminHtml(studentProfile.rollNo || studentProfile.rollNumber || studentProfile.registrationNumber)
+      : 'Student';
+    const initial = this._escapeAdminHtml(rawName.trim().charAt(0).toUpperCase() || 'S');
+    const searchPlaceholder = ws === 'lms'
+      ? 'Search courses, materials or learning resources...'
+      : 'Search modules, services or information...';
+
+    return `
+      <header class="stu-header">
+        <div class="stu-header-inner">
+          <div class="stu-header-left">
+            <button
+              type="button"
+              class="stu-mobile-menu-btn"
+              aria-label="${this.mobileSidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}"
+              aria-expanded="${this.mobileSidebarOpen ? 'true' : 'false'}"
+              aria-controls="sidebar"
+              onclick="App.toggleSidebar()"
+            >
+              <i data-lucide="menu" style="width:20px; height:20px;" aria-hidden="true"></i>
+            </button>
+
+            <a href="#/dashboard" class="stu-brand" onclick="App.navigateTo('dashboard'); return false;">
+              <span class="stu-brand-logo-wrap">
+                <img
+                  src="assets/logo/CampusOne_Emblem.png"
+                  alt="CampusOne Logo"
+                  class="stu-brand-logo"
+                  onerror="this.src='assets/logo/poornima_logo_transparent.png'"
+                >
+              </span>
+              <span class="stu-brand-text">
+                <span class="stu-brand-title-row">
+                  <span class="stu-brand-name">CampusOne</span>
+                  <span class="stu-workspace-pill">${ws === 'lms' ? 'LMS' : 'ERP'}</span>
+                </span>
+                <span class="stu-brand-tagline">One Campus, One Platform</span>
+                <span class="stu-brand-institution">Poornima Group of College</span>
+              </span>
+            </a>
+          </div>
+
+          <div class="stu-header-right">
+            <div class="stu-search-wrap" role="search">
+              <label for="stu-global-search-input" class="stu-sr-only">${this._escapeAdminHtml(searchPlaceholder)}</label>
+              <i data-lucide="search" class="stu-search-icon" aria-hidden="true"></i>
+              <input
+                type="search"
+                id="stu-global-search-input"
+                class="stu-search-input"
+                placeholder="${this._escapeAdminHtml(searchPlaceholder)}"
+                autocomplete="off"
+                aria-autocomplete="list"
+                aria-controls="stu-search-results"
+                oninput="App.handleGlobalSearch(this.value); App.handleStudentSearch(this.value);"
+                onfocus="App.handleStudentSearch(this.value)"
+                onkeydown="App.handleStudentSearchKeydown(event)"
+              >
+              <div id="stu-search-results" class="stu-search-results" hidden></div>
+              <span id="stu-search-status" class="stu-sr-only" aria-live="polite"></span>
+            </div>
+
+            <div class="stu-header-actions">
+              <div style="position:relative;">
+                <button
+                  type="button"
+                  class="stu-icon-btn nav-icon-btn"
+                  onclick="App.toggleNotificationDropdown(event)"
+                  aria-label="Notifications (${unreadCount} unread)"
+                  title="Notifications"
+                >
+                  <i data-lucide="bell" style="width:18px; height:18px;" aria-hidden="true"></i>
+                  ${unreadCount > 0 ? `<span class="stu-notif-badge">${badgeText}</span>` : ''}
+                </button>
+
+                <div id="pams-notif-dropdown" style="display:none; position:absolute; right:0; top:50px; width:360px; max-width:90vw; background:white; border-radius:14px; box-shadow:0 20px 25px -5px rgba(0,0,0,0.15), 0 10px 10px -5px rgba(0,0,0,0.04); border:1px solid var(--color-border); z-index:1150; overflow:hidden;">
+                  <div style="padding:1rem 1.25rem; background:var(--color-navy-dark); color:white; display:flex; justify-content:space-between; align-items:center;">
+                    <div style="font-weight:800; font-size:0.95rem;">Notifications (${unreadCount} unread)</div>
+                    <a href="#/notifications" onclick="App.navigateTo('notifications'); App.closeNotificationDropdown(); return false;" style="color:#60A5FA; font-size:0.8rem; font-weight:700; text-decoration:none;">View All</a>
+                  </div>
+                  <div style="max-height:360px; overflow-y:auto; padding:0.5rem 0;">
+                    ${this.renderNotificationDropdownItems(user)}
+                  </div>
+                  <div style="padding:0.75rem; background:#F8FAFC; border-top:1px solid var(--color-border); text-align:center;">
+                    <button type="button" class="btn-xs btn-primary" onclick="App.navigateTo('notifications'); App.closeNotificationDropdown();" style="width:100%; justify-content:center; padding:0.5rem; font-weight:800; border-radius:8px;">
+                      Go to Notification Center
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stu-profile-wrap">
+                <button
+                  type="button"
+                  id="stu-profile-btn"
+                  class="stu-profile-btn"
+                  aria-expanded="false"
+                  aria-controls="stu-profile-dropdown"
+                  aria-label="Student profile menu for ${displayName}"
+                  onclick="App.toggleStudentProfileMenu(event)"
+                >
+                  <span class="stu-profile-avatar" aria-hidden="true">${initial}</span>
+                  <span class="stu-profile-meta">
+                    <span class="stu-profile-name">${displayName}</span>
+                    <span class="stu-profile-role">${rollOrRole}</span>
+                  </span>
+                  <i data-lucide="chevron-down" style="width:15px; height:15px; color:#64748B;" aria-hidden="true"></i>
+                </button>
+
+                <div id="stu-profile-dropdown" class="stu-profile-dropdown" hidden>
+                  <div class="stu-profile-dropdown-head">
+                    <div style="font-weight:800; font-size:0.9rem;">${displayName}</div>
+                    ${displayEmail ? `<div style="font-size:0.74rem; opacity:0.86; margin-top:2px; word-break:break-word;">${displayEmail}</div>` : ''}
+                  </div>
+                  <div class="stu-profile-dropdown-list">
+                    <button type="button" class="stu-profile-menu-item" onclick="App.closeStudentProfileMenu(); App.navigateTo('profile');">
+                      <i data-lucide="user" style="width:16px; height:16px;" aria-hidden="true"></i>
+                      <span>My Profile</span>
+                    </button>
+                    <button type="button" class="stu-profile-menu-item" onclick="App.closeStudentProfileMenu(); App.navigateTo('digital-id');">
+                      <i data-lucide="id-card" style="width:16px; height:16px;" aria-hidden="true"></i>
+                      <span>Digital ID</span>
+                    </button>
+                    <button type="button" class="stu-profile-menu-item" onclick="App.closeStudentProfileMenu(); App.navigateTo('change-password');">
+                      <i data-lucide="key-round" style="width:16px; height:16px;" aria-hidden="true"></i>
+                      <span>Update Password</span>
+                    </button>
+                    <button type="button" class="stu-profile-menu-item stu-profile-menu-item--danger" onclick="App.closeStudentProfileMenu(); App.logout();">
+                      <i data-lucide="log-out" style="width:16px; height:16px;" aria-hidden="true"></i>
+                      <span>Logout</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+    `;
+  },
+
+  renderStudentSidebar(ws, unreadCount, badgeText) {
+    const isErp = ws !== 'lms';
+    const cur = this.currentView;
+    const isAttendanceRoute = cur === 'attendance-history' || cur === 'mark-attendance';
+    const isExamRoute = ['hall-ticket', 'exam-results', 'mid-term-marks', 'exam-form'].includes(cur);
+    const lmsSec = (this.viewParams && this.viewParams.lmsSection)
+      || (window.DigitalLearningView && window.DigitalLearningView.activeTab === 'LAB' ? 'lab' : (window.DigitalLearningView && window.DigitalLearningView.lmsSection))
+      || 'courses';
+
+    const erpNavHtml = `
+      <nav aria-label="Campus Services ERP">
+        <div class="stu-nav-group-label">Campus Services — ERP</div>
+        <ul class="stu-nav-list">
+          <li>
+            <a href="#/dashboard" class="stu-nav-link" ${cur === 'dashboard' ? 'aria-current="page"' : ''} onclick="App.navigateTo('dashboard'); return false;">
+              <i data-lucide="layout-dashboard" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <button
+              type="button"
+              id="stu-trigger-attendance"
+              class="stu-nav-trigger"
+              aria-expanded="${this.studentSubmenus.attendance || isAttendanceRoute ? 'true' : 'false'}"
+              aria-controls="stu-sub-attendance"
+              onclick="App.toggleStudentSubmenu('attendance')"
+            >
+              <i data-lucide="check-square" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Attendance</span>
+              <i data-lucide="chevron-down" class="stu-nav-trigger-chevron" aria-hidden="true"></i>
+            </button>
+            <ul id="stu-sub-attendance" class="stu-subnav-list" ${this.studentSubmenus.attendance || isAttendanceRoute ? '' : 'hidden'}>
+              <li>
+                <a href="#/attendance-history" class="stu-subnav-link" ${cur === 'attendance-history' ? 'aria-current="page"' : ''} onclick="App.navigateTo('attendance-history'); return false;">
+                  <span>Attendance History</span>
+                </a>
+              </li>
+              <li>
+                <a href="#/mark-attendance" class="stu-subnav-link" ${cur === 'mark-attendance' ? 'aria-current="page"' : ''} onclick="App.navigateTo('mark-attendance'); return false;">
+                  <span>QR Attendance</span>
+                </a>
+              </li>
+            </ul>
+          </li>
+          <li>
+            <a href="#/timetable" class="stu-nav-link" ${cur === 'timetable' ? 'aria-current="page"' : ''} onclick="App.navigateTo('timetable'); return false;">
+              <i data-lucide="calendar" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Timetable</span>
+            </a>
+          </li>
+          <li>
+            <button
+              type="button"
+              id="stu-trigger-examination"
+              class="stu-nav-trigger"
+              aria-expanded="${this.studentSubmenus.examination || isExamRoute ? 'true' : 'false'}"
+              aria-controls="stu-sub-examination"
+              onclick="App.toggleStudentSubmenu('examination')"
+            >
+              <i data-lucide="award" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Examination</span>
+              <i data-lucide="chevron-down" class="stu-nav-trigger-chevron" aria-hidden="true"></i>
+            </button>
+            <ul id="stu-sub-examination" class="stu-subnav-list" ${this.studentSubmenus.examination || isExamRoute ? '' : 'hidden'}>
+              <li>
+                <a href="#/hall-ticket" class="stu-subnav-link" ${cur === 'hall-ticket' ? 'aria-current="page"' : ''} onclick="App.navigateTo('hall-ticket'); return false;">
+                  <span>Hall Ticket</span>
+                </a>
+              </li>
+              <li>
+                <a href="#/exam-results" class="stu-subnav-link" ${cur === 'exam-results' ? 'aria-current="page"' : ''} onclick="App.navigateTo('exam-results'); return false;">
+                  <span>Examination Results</span>
+                </a>
+              </li>
+              <li>
+                <a href="#/mid-term-marks" class="stu-subnav-link" ${cur === 'mid-term-marks' ? 'aria-current="page"' : ''} onclick="App.navigateTo('mid-term-marks'); return false;">
+                  <span>Mid-Term Marks</span>
+                </a>
+              </li>
+              <li>
+                <a href="#/exam-form" class="stu-subnav-link" ${cur === 'exam-form' ? 'aria-current="page"' : ''} onclick="App.navigateTo('exam-form'); return false;">
+                  <span>Exam Forms</span>
+                </a>
+              </li>
+            </ul>
+          </li>
+          <li>
+            <div class="stu-nav-unavailable" aria-disabled="true" title="Fee module is not yet configured in the backend">
+              <i data-lucide="wallet" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Fees</span>
+              <span class="stu-nav-soon-pill">Unavailable</span>
+            </div>
+          </li>
+          <li>
+            <a href="#/library" class="stu-nav-link" ${cur === 'library' ? 'aria-current="page"' : ''} onclick="App.navigateTo('library'); return false;">
+              <i data-lucide="book" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Library</span>
+            </a>
+          </li>
+          <li>
+            <a href="#/digital-id" class="stu-nav-link" ${cur === 'digital-id' ? 'aria-current="page"' : ''} onclick="App.navigateTo('digital-id'); return false;">
+              <i data-lucide="id-card" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Digital ID</span>
+            </a>
+          </li>
+          <li>
+            <a href="#/holiday-calendar" class="stu-nav-link" ${cur === 'holiday-calendar' ? 'aria-current="page"' : ''} onclick="App.navigateTo('holiday-calendar'); return false;">
+              <i data-lucide="calendar-days" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Holiday Calendar</span>
+            </a>
+          </li>
+        </ul>
+
+        ${this._renderStudentAccountNav(cur, unreadCount, badgeText)}
+      </nav>
+    `;
+
+    const lmsNavHtml = `
+      <nav aria-label="Learning Space LMS">
+        <div class="stu-nav-group-label">Learning Space — LMS</div>
+        <ul class="stu-nav-list">
+          <li>
+            <a href="#/dashboard" class="stu-nav-link" ${cur === 'dashboard' ? 'aria-current="page"' : ''} onclick="App.openStudentLmsSection('dashboard'); return false;">
+              <i data-lucide="graduation-cap" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Learning Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a href="#/digital-learning" class="stu-nav-link" ${cur === 'digital-learning' && lmsSec === 'courses' ? 'aria-current="page"' : ''} onclick="App.openStudentLmsSection('courses'); return false;">
+              <i data-lucide="book-open" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>My Courses</span>
+            </a>
+          </li>
+          <li>
+            <a href="#/digital-learning" class="stu-nav-link" ${cur === 'digital-learning' && lmsSec === 'materials' ? 'aria-current="page"' : ''} onclick="App.openStudentLmsSection('materials'); return false;">
+              <i data-lucide="file-text" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Study Materials</span>
+            </a>
+          </li>
+          <li>
+            <a href="#/digital-learning" class="stu-nav-link" ${cur === 'digital-learning' && lmsSec === 'assignments' ? 'aria-current="page"' : ''} onclick="App.openStudentLmsSection('assignments'); return false;">
+              <i data-lucide="clipboard-list" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Assignments</span>
+            </a>
+          </li>
+          <li>
+            <a href="#/digital-learning" class="stu-nav-link" ${cur === 'digital-learning' && lmsSec === 'lab' ? 'aria-current="page"' : ''} onclick="App.openStudentLmsSection('lab'); return false;">
+              <i data-lucide="flask-conical" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Lab Resources</span>
+            </a>
+          </li>
+          <li>
+            <div class="stu-nav-unavailable" aria-disabled="true" title="Standalone Video Lectures module is not yet configured">
+              <i data-lucide="play-circle" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Video Lectures</span>
+              <span class="stu-nav-soon-pill">Unavailable</span>
+            </div>
+          </li>
+          <li>
+            <div class="stu-nav-unavailable" aria-disabled="true" title="Quizzes & Assessments module is not yet configured">
+              <i data-lucide="help-circle" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Quizzes & Assessments</span>
+              <span class="stu-nav-soon-pill">Unavailable</span>
+            </div>
+          </li>
+          <li>
+            <div class="stu-nav-unavailable" aria-disabled="true" title="Learning progress tracking is not yet supported by the backend">
+              <i data-lucide="trending-up" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Learning Progress</span>
+              <span class="stu-nav-soon-pill">Unavailable</span>
+            </div>
+          </li>
+        </ul>
+
+        ${this._renderStudentAccountNav(cur, unreadCount, badgeText)}
+      </nav>
+    `;
+
+    return `
+      <aside class="sidebar stu-sidebar ${this.mobileSidebarOpen ? 'mobile-open' : ''}" id="sidebar">
+        <div class="stu-sidebar-top">
+          <div class="stu-portal-heading">
+            <span>Student Portal</span>
+            <span class="stu-portal-heading-line" aria-hidden="true"></span>
+          </div>
+          <div class="stu-ws-switcher" role="group" aria-label="Student workspace switcher">
+            <button
+              type="button"
+              class="stu-ws-btn stu-ws-btn--erp"
+              aria-pressed="${isErp ? 'true' : 'false'}"
+              onclick="App.switchStudentWorkspace('erp')"
+            >
+              <i data-lucide="landmark" style="width:15px; height:15px;" aria-hidden="true"></i>
+              <span>ERP</span>
+              <span class="stu-ws-dot" aria-hidden="true"></span>
+            </button>
+            <button
+              type="button"
+              class="stu-ws-btn stu-ws-btn--lms"
+              aria-pressed="${!isErp ? 'true' : 'false'}"
+              onclick="App.switchStudentWorkspace('lms')"
+            >
+              <i data-lucide="book-open" style="width:15px; height:15px;" aria-hidden="true"></i>
+              <span>LMS</span>
+              <span class="stu-ws-dot" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="stu-sidebar-scroll">
+          ${isErp ? erpNavHtml : lmsNavHtml}
+        </div>
+
+        <svg class="stu-sidebar-wave" viewBox="0 0 256 78" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,48 C58,14 128,74 196,38 C222,24 242,26 256,34 L256,78 L0,78 Z" fill="rgba(255,255,255,0.22)"></path>
+          <path d="M0,60 C72,30 148,80 256,48 L256,78 L0,78 Z" fill="rgba(212,175,55,0.24)"></path>
+        </svg>
+      </aside>
+    `;
+  },
+
+  _renderStudentAccountNav(cur, unreadCount, badgeText) {
+    return `
+      <div class="stu-nav-group-label stu-nav-group-label--account">Account</div>
+      <ul class="stu-nav-list">
+        <li>
+          <a href="#/notifications" class="stu-nav-link" ${cur === 'notifications' ? 'aria-current="page"' : ''} onclick="App.navigateTo('notifications'); return false;">
+            <i data-lucide="bell" style="width:18px; height:18px;" aria-hidden="true"></i>
+            <span>Notifications</span>
+            ${unreadCount > 0 ? `<span class="stu-nav-count">${badgeText}</span>` : ''}
+          </a>
+        </li>
+        <li>
+          <a href="#/profile" class="stu-nav-link" ${cur === 'profile' ? 'aria-current="page"' : ''} onclick="App.navigateTo('profile'); return false;">
+            <i data-lucide="user" style="width:18px; height:18px;" aria-hidden="true"></i>
+            <span>My Profile</span>
+          </a>
+        </li>
+        <li>
+          <button type="button" class="stu-nav-link stu-nav-logout" onclick="App.logout()">
+            <i data-lucide="log-out" style="width:18px; height:18px;" aria-hidden="true"></i>
+            <span>Logout</span>
+          </button>
+        </li>
+      </ul>
+    `;
+  },
+
+  getStudentSearchCatalog() {
+    const items = [
+      { label: 'ERP Dashboard', category: 'ERP', route: 'dashboard', workspace: 'erp', keywords: 'dashboard home attendance library overview' },
+      { label: 'Attendance History', category: 'ERP · Attendance', route: 'attendance-history', workspace: 'erp', keywords: 'attendance percentage present absent' },
+      { label: 'QR Attendance', category: 'ERP · Attendance', route: 'mark-attendance', workspace: 'erp', keywords: 'scan qr mark attendance' },
+      { label: 'Timetable', category: 'ERP · Academics', route: 'timetable', workspace: 'erp', keywords: 'schedule classes weekly slots' },
+      { label: 'Hall Ticket', category: 'ERP · Examination', route: 'hall-ticket', workspace: 'erp', keywords: 'admit card exam schedule print' },
+      { label: 'Examination Results', category: 'ERP · Examination', route: 'exam-results', workspace: 'erp', keywords: 'marks grade cgpa sgpa result' },
+      { label: 'Mid-Term Marks', category: 'ERP · Examination', route: 'mid-term-marks', workspace: 'erp', keywords: 'midterm internal assessment' },
+      { label: 'Exam Forms', category: 'ERP · Examination', route: 'exam-form', workspace: 'erp', keywords: 'registration exam form' },
+      { label: 'Library Portal', category: 'ERP · Library', route: 'library', workspace: 'erp', keywords: 'books issued overdue fine reserve' },
+      { label: 'Digital ID', category: 'ERP · Identity', route: 'digital-id', workspace: 'erp', keywords: 'id card qr identity' },
+      { label: 'Holiday Calendar', category: 'ERP · Calendar', route: 'holiday-calendar', workspace: 'erp', keywords: 'holidays events academic calendar' },
+      { label: 'Learning Dashboard', category: 'LMS', action: () => this.openStudentLmsSection('dashboard'), keywords: 'lms learning home courses' },
+      { label: 'My Courses', category: 'LMS · Courses', action: () => this.openStudentLmsSection('courses'), keywords: 'subjects courses syllabus' },
+      { label: 'Study Materials', category: 'LMS · Materials', action: () => this.openStudentLmsSection('materials'), keywords: 'notes books tutes pdf' },
+      { label: 'Assignments', category: 'LMS · Coursework', action: () => this.openStudentLmsSection('assignments'), keywords: 'assignments homework tasks' },
+      { label: 'Lab Resources', category: 'LMS · Labs', action: () => this.openStudentLmsSection('lab'), keywords: 'practical manuals lab guides safety' },
+      { label: 'Notifications', category: 'Account', route: 'notifications', keywords: 'alerts updates notices' },
+      { label: 'My Profile', category: 'Account', route: 'profile', keywords: 'account profile details' }
+    ];
+
+    // Append already-loaded courses & resources in memory (no extra Firestore reads)
+    const courses = (window.DashboardStudent && window.DashboardStudent.lmsCourses && window.DashboardStudent.lmsCourses.length > 0)
+      ? window.DashboardStudent.lmsCourses
+      : ((window.DigitalLearningView && window.DigitalLearningView.subjects) || []);
+    courses.slice(0, 20).forEach(sub => {
+      if (!sub || !sub.id) return;
+      items.push({
+        label: `${sub.name || 'Course'} (${sub.code || ''})`,
+        category: 'LMS · Course',
+        action: () => this.openStudentLmsSection('courses', { subjectId: sub.id }),
+        keywords: `${sub.name || ''} ${sub.code || ''} subject course`
+      });
+    });
+
+    const resources = (window.DashboardStudent && window.DashboardStudent.lmsResources && window.DashboardStudent.lmsResources.length > 0)
+      ? window.DashboardStudent.lmsResources
+      : ((window.DigitalLearningView && window.DigitalLearningView.allResources) || []);
+    resources.slice(0, 25).forEach(res => {
+      if (!res || !res.id || res.status !== 'ACTIVE') return;
+      items.push({
+        label: res.title || res.fileName || 'Learning Resource',
+        category: `LMS · ${res.resourceType || 'Material'}`,
+        action: () => {
+          this.openStudentLmsSection(res.resourceType === 'ASSIGNMENT' ? 'assignments' : 'materials');
+        },
+        keywords: `${res.title || ''} ${res.fileName || ''} ${res.resourceType || ''}`
+      });
+    });
+
+    return items;
+  },
+
+  handleStudentSearch(rawQuery) {
+    const resultsEl = document.getElementById('stu-search-results');
+    const statusEl = document.getElementById('stu-search-status');
+    if (!resultsEl) return;
+
+    const query = (rawQuery || '').trim().toLowerCase();
+    if (!query) {
+      resultsEl.replaceChildren();
+      resultsEl.hidden = true;
+      if (statusEl) statusEl.textContent = '';
+      return;
+    }
+
+    const catalog = this.getStudentSearchCatalog();
+    const matches = catalog.filter(item =>
+      item.label.toLowerCase().includes(query) ||
+      item.category.toLowerCase().includes(query) ||
+      (item.keywords && item.keywords.toLowerCase().includes(query))
+    ).slice(0, 10);
+
+    if (matches.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'stu-search-empty';
+      empty.textContent = 'No matching modules or courses found.';
+      resultsEl.replaceChildren(empty);
+      resultsEl.hidden = false;
+      if (statusEl) statusEl.textContent = '0 matching items found.';
+      return;
+    }
+
+    const nodes = matches.map(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'stu-search-item';
+      btn.addEventListener('click', () => {
+        const input = document.getElementById('stu-global-search-input');
+        if (input) input.value = '';
+        this.closeStudentSearchResults();
+        if (item.action) {
+          item.action();
+        } else if (item.route) {
+          if (item.route === 'dashboard' && item.workspace) {
+            const st = this.ensureStudentWorkspaceState(authService.getCurrentUser());
+            st.workspace = item.workspace;
+            this._saveStudentWorkspaceState();
+          }
+          this.navigateTo(item.route);
+        }
+      });
+
+      const title = document.createElement('span');
+      title.className = 'stu-search-item-title';
+      title.textContent = item.label;
+
+      const badge = document.createElement('span');
+      badge.className = 'stu-search-item-badge';
+      badge.textContent = item.category;
+
+      btn.append(title, badge);
+      return btn;
+    });
+
+    resultsEl.replaceChildren(...nodes);
+    resultsEl.hidden = false;
+    if (statusEl) {
+      statusEl.textContent = `${matches.length} ${matches.length === 1 ? 'result' : 'results'} found.`;
+    }
+  },
+
+  handleStudentSearchKeydown(e) {
+    if (e.key === 'Escape') {
+      this.closeStudentSearchResults();
+      const input = document.getElementById('stu-global-search-input');
+      if (input) input.blur();
+    } else if (e.key === 'Enter') {
+      const firstResult = document.querySelector('#stu-search-results .stu-search-item');
+      if (firstResult) {
+        e.preventDefault();
+        firstResult.click();
+      }
+    }
+  },
+
+  closeStudentSearchResults() {
+    const resultsEl = document.getElementById('stu-search-results');
+    if (resultsEl) {
+      resultsEl.replaceChildren();
+      resultsEl.hidden = true;
+    }
+  },
+
+  toggleStudentProfileMenu(e) {
+    if (e) e.stopPropagation();
+    const btn = document.getElementById('stu-profile-btn');
+    const dropdown = document.getElementById('stu-profile-dropdown');
+    if (!btn || !dropdown) return;
+
+    const isOpening = dropdown.hidden;
+    this.closeNotificationDropdown();
+    this.closeStudentSearchResults();
+    dropdown.hidden = !isOpening;
+    btn.setAttribute('aria-expanded', isOpening ? 'true' : 'false');
+  },
+
+  closeStudentProfileMenu() {
+    const btn = document.getElementById('stu-profile-btn');
+    const dropdown = document.getElementById('stu-profile-dropdown');
+    if (dropdown) dropdown.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  },
+
   toggleNotificationDropdown(e) {
     if (e) e.stopPropagation();
     const dropdown = document.getElementById('pams-notif-dropdown');
@@ -1055,6 +1861,16 @@ document.addEventListener('click', (e) => {
   if (!searchWrap && window.App && window.App.closeAdminSearchResults) {
     window.App.closeAdminSearchResults();
   }
+
+  const stuProfileWrap = e.target.closest('.stu-profile-wrap');
+  if (!stuProfileWrap && window.App && window.App.closeStudentProfileMenu) {
+    window.App.closeStudentProfileMenu();
+  }
+
+  const stuSearchWrap = e.target.closest('.stu-search-wrap');
+  if (!stuSearchWrap && window.App && window.App.closeStudentSearchResults) {
+    window.App.closeStudentSearchResults();
+  }
 });
 
 document.addEventListener('keydown', (e) => {
@@ -1062,6 +1878,8 @@ document.addEventListener('keydown', (e) => {
     window.App.closeNotificationDropdown();
     if (window.App.closeAdminProfileMenu) window.App.closeAdminProfileMenu();
     if (window.App.closeAdminSearchResults) window.App.closeAdminSearchResults();
+    if (window.App.closeStudentProfileMenu) window.App.closeStudentProfileMenu();
+    if (window.App.closeStudentSearchResults) window.App.closeStudentSearchResults();
   }
 });
 
