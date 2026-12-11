@@ -180,6 +180,15 @@ const ProfileView = {
           text-overflow: ellipsis;
           white-space: nowrap;
         }
+        .profile-details-card {
+          padding: 1.25rem;
+          box-sizing: border-box;
+        }
+        @media (min-width: 640px) {
+          .profile-details-card {
+            padding: 1.75rem 2rem;
+          }
+        }
         .profile-info-grid {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -365,9 +374,9 @@ const ProfileView = {
         </div>
 
         <!-- Right Column: Details Card -->
-        <div class="card">
+        <div class="card profile-details-card">
           <div class="card-header" style="border-bottom: 1px solid var(--color-border, #E2E8F0); padding-bottom: 1rem; margin-bottom: 1rem;">
-            <h3 class="card-title" style="display:flex; align-items:center; gap:0.5rem;"><i data-lucide="user-circle"></i> Profile Information</h3>
+            <h3 class="card-title" style="display:flex; align-items:center; gap:0.5rem; margin:0;"><i data-lucide="user-circle"></i> Profile Information</h3>
           </div>
 
           <div class="profile-info-grid">

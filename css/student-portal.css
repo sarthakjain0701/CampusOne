@@ -1434,6 +1434,11 @@
   box-shadow: 0 0 0 3px var(--workspace-focus-ring) !important;
 }
 
+#app[data-role="STUDENT"] .stu-content-area :where(.card, .glass-panel, .glass-card):not(.ht-wrap *) {
+  padding: 20px 22px;
+  box-sizing: border-box;
+}
+
 #app[data-role="STUDENT"] .stu-content-area :is(.card, .glass-panel, .glass-card):not(.ht-wrap *) {
   background: #FFFFFF !important;
   border: 1px solid var(--workspace-border) !important;
@@ -1636,6 +1641,10 @@
 }
 
 @media (max-width: 639px) {
+  #app[data-role="STUDENT"] .stu-content-area :where(.card, .glass-panel, .glass-card):not(.ht-wrap *) {
+    padding: 16px;
+  }
+
   #app[data-role="STUDENT"] .stu-stats-grid {
     grid-template-columns: 1fr;
   }
