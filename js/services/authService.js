@@ -50,6 +50,20 @@ const authService = {
   },
 
   async logout() {
+    // Clean up push subscription BEFORE Firebase Auth signs out (requires active request.auth.uid)
+    if (window.PushNotificationService && window.PushNotificationService.deactivateCurrentDeviceToken) {
+      try {
+        await window.PushNotificationService.deactivateCurrentDeviceToken();
+      } catch (_) {}
+    }
+    if (window.RealtimeSyncService && window.RealtimeSyncService.unsubscribeAll) {
+      try {
+        window.RealtimeSyncService.unsubscribeAll();
+      } catch (_) {}
+    }
+    if (window.notificationService && window.notificationService.clearCache) {
+      window.notificationService.clearCache();
+    }
     if (window.FirebaseService) {
       try {
         await window.FirebaseService.signOut();

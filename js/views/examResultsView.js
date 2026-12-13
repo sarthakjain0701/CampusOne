@@ -4,7 +4,7 @@
    ========================================================================== */
 
 const ExamResultsView = {
-  selectedSemester: '2',
+  selectedSemester: null,
   selectedFacultySubjectId: 'ALL',
 
   // Admin Result Filters
@@ -63,6 +63,9 @@ const ExamResultsView = {
             this.profileMissing = true;
           } else {
             this.myStudent = resolvedStudent || { id: user.uid || user.id, name: user.name || user.displayName || 'Student', email: user.email, rollNumber: 'N/A' };
+            if (this.selectedSemester === null) {
+              this.selectedSemester = String((resolvedStudent && (resolvedStudent.currentSemester || resolvedStudent.semester)) || 1);
+            }
             this.results = await ExamResultService.getPublishedResults(this.myStudent.id, this.selectedSemester, user);
             this.summary = await ExamResultService.calculateStudentSummary(this.myStudent.id, this.selectedSemester, user);
           }

@@ -85,16 +85,21 @@ const DigitalLearningView = {
     }
 
     const student = this.students.find(s => s.email === user.email || s.userId === user.uid) || this.students[0];
-    
+
     // Safely parse semester and department
-    const studentSem = Number(student.semester) || 1;
+    const studentSem = Number(student.currentSemester || student.semester) || 1;
     const studentDept = student.department || 'CSE';
-    
-    // Ensure subjects array exists before filtering
+    if (this.selectedSemester === 'ALL' && !this._studentSemInitialized) {
+      this._studentSemInitialized = true;
+      this.selectedSemester = String(studentSem);
+    }
+
+    // Filter subjects by selected semester (supports accessing previous semesters read-only!)
     let subjects = (this.subjects || []).filter(s => s.department === studentDept && Number(s.semester) === studentSem);
-    
-    if (this.selectedSemester !== 'ALL') {
-      subjects = (this.subjects || []).filter(s => Number(s.semester) === Number(this.selectedSemester));
+    if (this.selectedSemester === 'ALL') {
+      subjects = (this.subjects || []).filter(s => !s.department || s.department === studentDept);
+    } else if (this.selectedSemester) {
+      subjects = (this.subjects || []).filter(s => (!s.department || s.department === studentDept) && Number(s.semester) === Number(this.selectedSemester));
     }
     const allResources = (this.allResources || []).filter(r => r.status === 'ACTIVE');
 
@@ -104,10 +109,22 @@ const DigitalLearningView = {
     const facultyResources = allResources.filter(r => facultyTypes.includes(r.resourceType));
     const labResources = allResources.filter(r => !facultyTypes.includes(r.resourceType));
 
+    const semOptions = [];
+    for (let s = 1; s <= Math.max(studentSem, 8); s++) {
+      semOptions.push(`<option value="${s}" ${String(this.selectedSemester) === String(s) ? 'selected' : ''}>Semester ${s}${s === studentSem ? ' (Current)' : ''}</option>`);
+    }
+    const isHistoricalLms = this.selectedSemester !== 'ALL' && Number(this.selectedSemester) < studentSem;
+
     const tabsHtml = `
-      <div class="page-header">
-        <h1>LEARNING SPACE & DIGITAL RESOURCES</h1>
-        <p>Access your courses, study materials, assignments and laboratory resources.</p>
+      <div class="page-header" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:0.75rem;">
+        <div>
+          <h1>LEARNING SPACE & DIGITAL RESOURCES</h1>
+          <p>Access your courses, study materials, assignments and laboratory resources. ${isHistoricalLms ? '<span class="status-badge active" style="margin-left:6px;">Historical Semester (Read-Only)</span>' : ''}</p>
+        </div>
+        <select class="form-control" aria-label="Filter learning resources by semester" onchange="DigitalLearningView.selectStudentSemester(this.value)" style="min-width:170px; font-weight:600;">
+          ${semOptions.join('')}
+          <option value="ALL" ${this.selectedSemester === 'ALL' ? 'selected' : ''}>All Semesters</option>
+        </select>
       </div>
       <div class="stu-lms-subtabs" role="group" aria-label="Learning Space sections">
         <button type="button" class="stu-lms-subtab" aria-pressed="${this.activeTab === 'FACULTY' && this.lmsSection === 'courses' ? 'true' : 'false'}" onclick="DigitalLearningView.switchLmsSection('courses')">
@@ -909,15 +926,14 @@ const DigitalLearningView = {
                try {
                  const snap = await window.FirebaseService.db.collection('subjects')
                     .where('department', '==', student.department)
-                    .where('semester', '==', Number(student.semester))
                     .get();
                  this.subjects = snap.docs.map(d => ({id: d.id, ...d.data()}));
                } catch (err) {
-                 this.subjects = allSubjs.filter(s => s.department === student.department && Number(s.semester) === Number(student.semester));
+                 this.subjects = allSubjs.filter(s => s.department === student.department);
                }
              }
              if (!this.subjects || this.subjects.length === 0) {
-               this.subjects = allSubjs.filter(s => s.department === student.department && Number(s.semester) === Number(student.semester));
+               this.subjects = allSubjs.filter(s => s.department === student.department);
              }
           }
           
@@ -957,7 +973,7 @@ const DigitalLearningView = {
            if (typeof facultyService !== 'undefined') {
              if (window.FirebaseService && window.FirebaseService.db) {
                 try {
-                  const snap = await window.FirebaseService.db.collection('faculty').where('email', '==', user.email).limit(1).get();
+                  const snap = await window.FirebaseService.db.collection('faculties').where('email', '==', user.email).limit(1).get();
                   this.faculty = snap.docs.map(d => ({id: d.id, ...d.data()}));
                 } catch (err) {
                   this.faculty = facultyService.getFaculty ? facultyService.getFaculty() : [];
@@ -1003,6 +1019,13 @@ const DigitalLearningView = {
       this._isFetching = false;
       App.renderCurrentView();
     }
+  },
+
+  selectStudentSemester(sem) {
+    this._studentSemInitialized = true;
+    this.selectedSemester = sem || 'ALL';
+    this.activeSubjectId = null;
+    App.renderCurrentView();
   },
 
   afterRender() {

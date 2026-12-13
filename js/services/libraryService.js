@@ -274,7 +274,7 @@ const LibraryService = {
     // Validate parameters
     if (!userId || !bookId) throw new Error("Invalid parameters.");
 
-    return await db.runTransaction(async (transaction) => {
+    const txResult = await db.runTransaction(async (transaction) => {
       const bookRef = db.collection('libraryBooks').doc(bookId);
       const copyRef = db.collection('libraryBookCopies').doc(copyId);
       
@@ -292,10 +292,12 @@ const LibraryService = {
       // 15-day issue period (policy-driven)
       const issueDate = new Date();
       const dueDate   = LibraryPolicy.calcDueDate(issueDate);
+      const memberEmail = String(userId).includes('@') ? String(userId).toLowerCase().trim() : '';
 
       const transRef = db.collection('libraryTransactions').doc();
       const newTransaction = {
         userId,
+        memberEmail,
         bookId,
         copyId,
         bookTitle: currentBook.title,
@@ -328,6 +330,24 @@ const LibraryService = {
 
       return { id: transRef.id, ...newTransaction };
     });
+
+    // Event #6: Library Transaction (Issue)
+    if (window.notificationService && window.notificationService.createDeterministicNotification) {
+      const dueStr = new Date(txResult.dueDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      window.notificationService.createDeterministicNotification(`lib-issue-${txResult.id}`, {
+        title: 'Library Book Issued',
+        message: `'${txResult.bookTitle}' has been issued for ${LibraryPolicy.ISSUE_DAYS} days (Due: ${dueStr}).`,
+        recipientId: txResult.memberEmail || txResult.userId,
+        recipientEmail: txResult.memberEmail || '',
+        recipientRole: 'STUDENT',
+        type: 'INFO',
+        priority: 'MEDIUM',
+        category: 'LIBRARY_TRANSACTION',
+        relatedModule: 'library'
+      }).catch(() => {});
+    }
+
+    return txResult;
   },
 
   /**
@@ -338,7 +358,7 @@ const LibraryService = {
   async returnBook(transactionId) {
     const db = this._getDb();
 
-    return await db.runTransaction(async (transaction) => {
+    const returnOutcome = await db.runTransaction(async (transaction) => {
       const transRef = db.collection('libraryTransactions').doc(transactionId);
       const transDoc = await transaction.get(transRef);
 
@@ -356,7 +376,7 @@ const LibraryService = {
 
       // Calculate fine using centralized policy: ₹2/day
       const today = new Date();
-      const { fineAmount } = LibraryPolicy.calculateOverdueFine(
+      const { overdueDays, fineAmount } = LibraryPolicy.calculateOverdueFine(
         tData.issueDate, tData.dueDate, today
       );
 
@@ -388,10 +408,12 @@ const LibraryService = {
       }
 
       // 4. Create fine record if applicable
+      const resolvedMemberEmail = tData.memberEmail || (String(tData.userId || '').includes('@') ? String(tData.userId).toLowerCase().trim() : '');
       if (fineAmount > 0) {
         const fineRef = db.collection('libraryFines').doc();
         transaction.set(fineRef, {
           userId: tData.userId,
+          memberEmail: resolvedMemberEmail,
           transactionId: transRef.id,
           bookId: tData.bookId,
           bookTitle: tData.bookTitle || '',
@@ -402,8 +424,40 @@ const LibraryService = {
         });
       }
 
-      return { fineAmount };
+      return { fineAmount, overdueDays, userId: tData.userId, memberEmail: resolvedMemberEmail, bookTitle: tData.bookTitle || '' };
     });
+
+    // Event #6 (Return) & Event #7 (Fine if overdue)
+    if (window.notificationService && window.notificationService.createDeterministicNotification) {
+      const recipient = returnOutcome.memberEmail || returnOutcome.userId;
+      window.notificationService.createDeterministicNotification(`lib-return-${transactionId}`, {
+        title: 'Library Book Returned',
+        message: `'${returnOutcome.bookTitle}' has been returned.${returnOutcome.fineAmount > 0 ? ` Overdue fine assessed: ₹${returnOutcome.fineAmount}.` : ' No overdue fine.'}`,
+        recipientId: recipient,
+        recipientEmail: returnOutcome.memberEmail || '',
+        recipientRole: 'STUDENT',
+        type: 'SUCCESS',
+        priority: 'LOW',
+        category: 'LIBRARY_TRANSACTION',
+        relatedModule: 'library'
+      }).catch(() => {});
+
+      if (returnOutcome.fineAmount > 0) {
+        window.notificationService.createDeterministicNotification(`lib-fine-${transactionId}`, {
+          title: 'Library Overdue Fine Assessed',
+          message: `An overdue fine of ₹${returnOutcome.fineAmount} (${returnOutcome.overdueDays} day(s) × ₹${LibraryPolicy.FINE_PER_DAY}/day) applies for '${returnOutcome.bookTitle}'.`,
+          recipientId: recipient,
+          recipientEmail: returnOutcome.memberEmail || '',
+          recipientRole: 'STUDENT',
+          type: 'WARNING',
+          priority: 'HIGH',
+          category: 'LIBRARY_REMINDER_FINE',
+          relatedModule: 'library'
+        }).catch(() => {});
+      }
+    }
+
+    return { fineAmount: returnOutcome.fineAmount };
   },
 
   /**
@@ -417,7 +471,7 @@ const LibraryService = {
     }
     const db = this._getDb();
 
-    return await db.runTransaction(async (transaction) => {
+    const reissueOutcome = await db.runTransaction(async (transaction) => {
       const transRef = db.collection('libraryTransactions').doc(transactionId);
       const transDoc = await transaction.get(transRef);
 
@@ -438,8 +492,34 @@ const LibraryService = {
         updatedAt: today.toISOString()
       });
 
-      return { id: transactionId, issueDate: today.toISOString(), dueDate: newDue };
+      return {
+        id: transactionId,
+        issueDate: today.toISOString(),
+        dueDate: newDue,
+        userId: tData.userId,
+        memberEmail: tData.memberEmail || '',
+        bookTitle: tData.bookTitle || ''
+      };
     });
+
+    // Event #6: Library Transaction (Reissue)
+    if (window.notificationService && window.notificationService.createDeterministicNotification) {
+      const dayKey = new Date().toISOString().split('T')[0];
+      const dueStr = new Date(reissueOutcome.dueDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      window.notificationService.createDeterministicNotification(`lib-reissue-${transactionId}-${dayKey}`, {
+        title: 'Library Book Reissued',
+        message: `'${reissueOutcome.bookTitle}' has been renewed for ${LibraryPolicy.ISSUE_DAYS} days (New Due: ${dueStr}).`,
+        recipientId: reissueOutcome.memberEmail || reissueOutcome.userId,
+        recipientEmail: reissueOutcome.memberEmail || '',
+        recipientRole: 'STUDENT',
+        type: 'INFO',
+        priority: 'LOW',
+        category: 'LIBRARY_TRANSACTION',
+        relatedModule: 'library'
+      }).catch(() => {});
+    }
+
+    return { id: reissueOutcome.id, issueDate: reissueOutcome.issueDate, dueDate: reissueOutcome.dueDate };
   },
 
   // ------------------------------------------------------------------------

@@ -123,55 +123,56 @@ const LibraryView = {
         </div>
       </div>
 
-      <!-- TOP SUMMARY CARDS (SQUARE REDESIGN) -->
+      <!-- TOP SUMMARY CARDS (COMPACT HORIZONTAL STRIP) -->
       <style>
         .library-stats-grid {
           display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 1.5rem;
-          margin-bottom: 2rem;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 1rem;
+          margin-bottom: 1.25rem;
         }
         .library-stat-card {
-          aspect-ratio: 1 / 1;
-          border-radius: 16px;
-          padding: 1.75rem;
+          border-radius: 14px;
+          padding: 0.9rem 1.15rem;
           display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+          align-items: center;
+          gap: 0.9rem;
+          box-shadow: 0 4px 12px rgba(7, 29, 73, 0.05);
           border: 1px solid rgba(255, 255, 255, 0.5);
           transition: transform 0.2s ease, box-shadow 0.2s ease;
+          min-width: 0;
         }
         .library-stat-card:hover {
-          transform: translateY(-4px);
-          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+          transform: translateY(-2px);
+          box-shadow: 0 8px 18px rgba(7, 29, 73, 0.1);
         }
         .library-stat-icon-wrapper {
-          width: 48px;
-          height: 48px;
-          border-radius: 12px;
+          width: 40px;
+          height: 40px;
+          border-radius: 10px;
           display: flex;
           align-items: center;
           justify-content: center;
-          margin-bottom: auto;
+          flex-shrink: 0;
         }
         .library-stat-title {
-          font-size: 1.1rem;
-          font-weight: 600;
-          margin-top: 1.5rem;
-          margin-bottom: 0.25rem;
+          font-size: 0.78rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.04em;
+          margin: 0 0 2px;
           line-height: 1.2;
         }
         .library-stat-value {
-          font-size: 2.5rem;
+          font-size: 1.45rem;
           font-weight: 800;
-          line-height: 1;
-          margin-bottom: 0.5rem;
+          line-height: 1.1;
+          margin: 0 0 2px;
         }
         .library-stat-desc {
-          font-size: 0.85rem;
+          font-size: 0.76rem;
           font-weight: 500;
-          opacity: 0.8;
+          opacity: 0.85;
         }
         
         /* THEMES */
@@ -201,22 +202,18 @@ const LibraryView = {
           color: #065F46;
         }
         .library-stat-green .library-stat-icon-wrapper {
-          background: #60A5FA;
+          background: #0F766E;
           color: white;
         }
 
-        @media (max-width: 1024px) {
+        @media (max-width: 900px) {
           .library-stats-grid {
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: repeat(2, minmax(0, 1fr));
           }
         }
         @media (max-width: 640px) {
           .library-stats-grid {
             grid-template-columns: 1fr;
-          }
-          .library-stat-card {
-            aspect-ratio: auto;
-            min-height: 240px;
           }
         }
       </style>
@@ -225,10 +222,10 @@ const LibraryView = {
         <!-- Currently Issued -->
         <div class="library-stat-card library-stat-blue">
           <div class="library-stat-icon-wrapper">
-            <i data-lucide="book-open" style="width: 24px; height: 24px;"></i>
+            <i data-lucide="book-open" style="width: 20px; height: 20px;"></i>
           </div>
-          <div>
-            <div class="library-stat-title">Currently<br>Issued</div>
+          <div style="min-width:0;">
+            <div class="library-stat-title">Currently Issued</div>
             <div class="library-stat-value">${activeIssued.length}</div>
             <div class="library-stat-desc">Active borrowings</div>
           </div>
@@ -237,10 +234,10 @@ const LibraryView = {
         <!-- Overdue Books -->
         <div class="library-stat-card library-stat-amber">
           <div class="library-stat-icon-wrapper">
-            <i data-lucide="alert-triangle" style="width: 24px; height: 24px;"></i>
+            <i data-lucide="alert-triangle" style="width: 20px; height: 20px;"></i>
           </div>
-          <div>
-            <div class="library-stat-title">Overdue<br>Books</div>
+          <div style="min-width:0;">
+            <div class="library-stat-title">Overdue Books</div>
             <div class="library-stat-value">${overdueBooks.length}</div>
             <div class="library-stat-desc">${overdueBooks.length > 0 ? 'Action required' : 'No overdue items'}</div>
           </div>
@@ -249,10 +246,10 @@ const LibraryView = {
         <!-- Pending Fine -->
         <div class="library-stat-card library-stat-green">
           <div class="library-stat-icon-wrapper">
-            <i data-lucide="indian-rupee" style="width: 24px; height: 24px;"></i>
+            <i data-lucide="indian-rupee" style="width: 20px; height: 20px;"></i>
           </div>
-          <div>
-            <div class="library-stat-title">Pending<br>Fine</div>
+          <div style="min-width:0;">
+            <div class="library-stat-title">Pending Fine</div>
             <div class="library-stat-value">₹${totalFineAmount}</div>
             <div class="library-stat-desc">Outstanding library fines</div>
           </div>
@@ -260,7 +257,7 @@ const LibraryView = {
       </div>
 
       <!-- MY ISSUED BOOKS -->
-      <div class="card" style="margin-bottom: 2rem;">
+      <div class="card" style="margin-bottom: 1.25rem;">
         <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
           <h3 class="card-title"><i data-lucide="book"></i> My Issued Books</h3>
         </div>

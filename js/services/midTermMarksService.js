@@ -147,17 +147,28 @@ const midTermMarksService = {
     
     let marksData = [];
     try {
-      const snapshot = await this.db.collection('midTermMarks')
-        .where('studentId', '==', studentId)
-        .where('status', '!=', 'DELETED')
-        .get();
+      const baseRef = this.db.collection('midTermMarks');
+      let query;
+      if (user && user.role === 'STUDENT') {
+        query = baseRef
+          .where('studentId', '==', studentId)
+          .where('status', '==', 'PUBLISHED')
+          .limit(100);
+      } else {
+        query = baseRef
+          .where('studentId', '==', studentId)
+          .limit(150);
+      }
+      const snapshot = await query.get();
       snapshot.forEach(doc => {
-        marksData.push({ id: doc.id, ...doc.data() });
+        const d = doc.data();
+        if (d.status !== 'DELETED') {
+          marksData.push({ id: doc.id, ...d });
+        }
       });
-    } catch(err) {
+    } catch (err) {
       console.error("Error fetching student marks from Firestore:", err);
-      marksData = DataStore.get('MID_TERM_MARKS') || [];
-      marksData = marksData.filter(m => m.studentId === studentId && m.status !== 'DELETED');
+      throw err;
     }
 
     let subjects = [];

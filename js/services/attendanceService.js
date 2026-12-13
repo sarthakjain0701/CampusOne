@@ -157,6 +157,25 @@ const attendanceService = {
     const batch = db.batch();
     const savedRecords = [];
 
+    // Resolve authoritative semester & academicYear without overwriting historical records
+    let sessionSemester = null;
+    let sessionAcademicYear = (window.PAMS_CONFIG && window.PAMS_CONFIG.ACADEMIC_YEAR) || '2025–26';
+    try {
+      const [clsDoc, subDoc] = await Promise.all([
+        db.collection('classes').doc(classId).get().catch(() => null),
+        db.collection('subjects').doc(subjectId).get().catch(() => null)
+      ]);
+      if (clsDoc && clsDoc.exists) {
+        const cd = clsDoc.data();
+        if (cd.semester !== undefined && cd.semester !== null) sessionSemester = Number(cd.semester);
+        if (cd.academicYear) sessionAcademicYear = cd.academicYear;
+      }
+      if (sessionSemester === null && subDoc && subDoc.exists) {
+        const sd = subDoc.data();
+        if (sd.semester !== undefined && sd.semester !== null) sessionSemester = Number(sd.semester);
+      }
+    } catch (_) {}
+
     // Check existing records for updates
     const existingSnapshot = await db.collection('attendance')
       .where('classId', '==', classId)
@@ -183,11 +202,18 @@ const attendanceService = {
         docRef = db.collection('attendance').doc();
       }
 
+      const recSemester = existing && existing.semester !== undefined
+        ? existing.semester
+        : (r.semester !== undefined ? Number(r.semester) : sessionSemester);
+
       const rec = {
         studentId: r.studentId,
+        studentEmail: r.studentEmail || (String(r.studentId).includes('@') ? String(r.studentId).toLowerCase().trim() : ''),
         facultyId: facultyId || (user ? user.uid : null),
         subjectId: subjectId,
         classId: classId,
+        semester: recSemester,
+        academicYear: (existing && existing.academicYear) || r.academicYear || sessionAcademicYear,
         date: date,
         status: r.status,
         createdAt: existing ? existing.createdAt : new Date().toISOString(),
@@ -199,7 +225,69 @@ const attendanceService = {
     }
 
     await batch.commit();
+
+    // Event #1: Attendance Shortage Notification (strictly < 75%; 75% exact does NOT trigger)
+    if (window.notificationService && window.notificationService.createDeterministicNotification) {
+      this._evaluateAndNotifyShortage(savedRecords, subjectId, sessionSemester).catch(err =>
+        console.warn('[AttendanceService] Shortage check notice:', err.message || err)
+      );
+    }
+
     return savedRecords;
+  },
+
+  /**
+   * Evaluates authoritative subject attendance for affected students after save.
+   * Threshold policy: percentage < 75 triggers ONCE; percentage === 75 does NOT trigger.
+   * Resets conditionActive to false when attendance rises back >= 75%.
+   */
+  async _evaluateAndNotifyShortage(savedRecords, subjectId, semester = null) {
+    const db = this._getDb();
+    if (!db || !window.notificationService) return;
+
+    let subjectName = subjectId;
+    try {
+      const subDoc = await db.collection('subjects').doc(subjectId).get();
+      if (subDoc.exists && subDoc.data().name) subjectName = subDoc.data().name;
+    } catch (_) {}
+
+    const semTag = (semester !== null && semester !== undefined) ? `sem${semester}` : 'cur';
+
+    for (const r of savedRecords) {
+      const sid = r.studentId;
+      if (!sid) continue;
+
+      const stats = await this.getStudentSubjectAttendance(sid, subjectId);
+      if (!stats || !stats.total || stats.total <= 0) continue;
+
+      const safeStudentSlug = String(sid).toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+      const docId = `att-shortage-${safeStudentSlug}-${String(subjectId).replace(/[^a-zA-Z0-9_-]/g, '_')}-${semTag}`;
+      const notifRef = db.collection('notifications').doc(docId);
+
+      // Strictly below 75% (< 75); exactly 75% must NOT trigger!
+      if (stats.percentage < 75) {
+        await window.notificationService.createDeterministicNotification(docId, {
+          title: 'Low Attendance Warning (< 75%)',
+          message: `Your attendance in ${subjectName} has dropped to ${stats.percentage}% (${stats.present}/${stats.total} classes), which is below the 75% requirement.`,
+          recipientId: sid,
+          recipientEmail: r.studentEmail || (String(sid).includes('@') ? String(sid).toLowerCase() : ''),
+          recipientRole: 'STUDENT',
+          type: 'WARNING',
+          priority: 'HIGH',
+          category: 'ATTENDANCE_SHORTAGE',
+          relatedModule: 'attendance-history',
+          conditionActive: true
+        });
+      } else {
+        // Re-arm deduplication only if student previously had an active shortage notification
+        try {
+          const existing = await notifRef.get();
+          if (existing.exists && existing.data().conditionActive === true) {
+            await notifRef.update({ conditionActive: false, resolvedAt: new Date().toISOString() });
+          }
+        } catch (_) {}
+      }
+    }
   }
 };
 

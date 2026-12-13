@@ -8,3 +8,9 @@ node_modules/
 logs
 *.log
 npm-debug.log*
+ui-debug.log*
+firebase-debug.log*
+firestore-debug.log*
+
+# Phase B Local Checkpoints
+backups/

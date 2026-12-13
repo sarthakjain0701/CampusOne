@@ -32,6 +32,19 @@ const TimetableService = {
       updatedAt: new Date().toISOString().split('T')[0]
     };
     const docRef = await db.collection('timetables').add(newEntry);
+    if (window.notificationService && window.notificationService.createDeterministicNotification) {
+      const istDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      window.notificationService.createDeterministicNotification(`tt-change-slot-${docRef.id}-${istDate}`, {
+        title: 'Timetable Schedule Added',
+        message: `A new timetable slot (${data.day || ''} ${data.startTime || ''}) has been published.`,
+        recipientId: 'ALL',
+        recipientRole: 'STUDENT',
+        type: 'INFO',
+        priority: 'MEDIUM',
+        category: 'TIMETABLE_CHANGE',
+        relatedModule: 'timetable'
+      }).catch(() => {});
+    }
     return { id: docRef.id, ...newEntry };
   },
 
@@ -39,6 +52,19 @@ const TimetableService = {
     const db = window.FirebaseService.db;
     data.updatedAt = new Date().toISOString().split('T')[0];
     await db.collection('timetables').doc(id).update(data);
+    if (window.notificationService && window.notificationService.createDeterministicNotification) {
+      const istDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      window.notificationService.createDeterministicNotification(`tt-change-upd-${id}-${istDate}`, {
+        title: 'Timetable Schedule Modified',
+        message: `A scheduled class timetable slot has been updated. Check your Timetable view.`,
+        recipientId: 'ALL',
+        recipientRole: 'STUDENT',
+        type: 'INFO',
+        priority: 'MEDIUM',
+        category: 'TIMETABLE_CHANGE',
+        relatedModule: 'timetable'
+      }).catch(() => {});
+    }
     return true;
   },
 

@@ -1,5 +1,6 @@
 /* ==========================================================================
    POORNIMA ATTENDANCE SYSTEM (PAS) - ADMIN EXAM FORM MANAGEMENT VIEW CONTROLLER
+   Firestore-connected with Hall Ticket Fee Payment & Admin Approval Controls
    ========================================================================== */
 
 const ExamFormManagementView = {
@@ -11,33 +12,119 @@ const ExamFormManagementView = {
   loading: true,
   examPeriods: [],
   submissions: [],
+  hallTickets: [],
   students: [],
   departments: [],
+  subjects: [],
+  _listenersAttached: false,
 
-  async fetchData() {
-    this.examPeriods = await ExamFormService.getExamPeriods();
-    this.submissions = await ExamFormService.searchExamForms({
-      examId: this.selectedExamId,
-      semester: this.selectedSemester,
-      status: this.selectedStatus,
-      departmentId: this.selectedDepartmentId,
-      query: this.searchQuery
-    });
-    this.students = DataStore.get('STUDENTS') || [];
-    this.departments = DataStore.get('DEPARTMENTS') || [];
-    this.loading = false;
-    App.renderCurrentView();
+  _escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   },
 
-  afterRender() {
-    if (this.loading) {
-      this.fetchData();
-    } else {
-      if (window.lucide) window.lucide.createIcons();
+  _formatTimestampIST(iso) {
+    if (!iso) return '—';
+    try {
+      return new Intl.DateTimeFormat('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }).format(new Date(iso)) + ' IST';
+    } catch (_) {
+      return iso;
     }
   },
 
-  render(params = {}) {
+  async fetchData() {
+    try {
+      const [periods, submissions, tickets, students, departments, subjects] = await Promise.all([
+        ExamFormService.getExamPeriods(),
+        ExamFormService.searchExamForms({
+          examId: this.selectedExamId,
+          semester: this.selectedSemester,
+          status: this.selectedStatus,
+          departmentId: this.selectedDepartmentId,
+          query: this.searchQuery
+        }),
+        typeof hallTicketService !== 'undefined' && hallTicketService.getAllHallTickets ? hallTicketService.getAllHallTickets() : [],
+        typeof studentService !== 'undefined' && studentService.getStudentsFromFirestore ? studentService.getStudentsFromFirestore() : [],
+        typeof departmentService !== 'undefined' && departmentService.getDepartmentsFromFirestore ? departmentService.getDepartmentsFromFirestore() : (DataStore.get('DEPARTMENTS') || []),
+        typeof subjectService !== 'undefined' && subjectService.getSubjectsFromFirestore ? subjectService.getSubjectsFromFirestore() : []
+      ]);
+
+      this.examPeriods = periods;
+      this.submissions = submissions;
+      this.hallTickets = tickets;
+      this.students = students;
+      this.departments = departments;
+      this.subjects = subjects;
+    } catch (err) {
+      console.error('[ExamFormManagementView] fetchData error:', err);
+    } finally {
+      this.loading = false;
+      App.renderCurrentView();
+    }
+  },
+
+  afterRender() {
+    if (!this._listenersAttached) {
+      this._listenersAttached = true;
+      if (typeof ExamFormService !== 'undefined' && ExamFormService.subscribeSubmissions) {
+        ExamFormService.subscribeSubmissions(() => {
+          if (typeof App !== 'undefined' && App.currentView === 'exam-form-management') {
+            this.fetchData();
+          } else {
+            this._listenersAttached = false;
+          }
+        }, 'exam-form-management');
+      }
+      if (typeof hallTicketService !== 'undefined' && hallTicketService.subscribeAllHallTickets) {
+        hallTicketService.subscribeAllHallTickets((tickets) => {
+          if (typeof App !== 'undefined' && App.currentView === 'exam-form-management') {
+            this.hallTickets = tickets;
+            App.renderCurrentView();
+          }
+        }, 'exam-form-management');
+      }
+    }
+
+    if (this.loading) {
+      this.fetchData();
+    } else if (window.lucide) {
+      window.lucide.createIcons();
+    }
+  },
+
+  _findStudentForForm(form) {
+    return this.students.find(st =>
+      st.id === form.studentId ||
+      st.email === form.studentEmail ||
+      st.id === form.studentEmail ||
+      st.uid === form.studentId
+    ) || null;
+  },
+
+  _findTicketForForm(form, student) {
+    const stuKey = String(form.studentEmail || (student && student.email) || form.studentId || '').toLowerCase().trim();
+    const expectedId = typeof hallTicketService !== 'undefined' && hallTicketService.buildTicketId
+      ? hallTicketService.buildTicketId(form.examId, stuKey)
+      : '';
+    return this.hallTickets.find(t =>
+      t.id === expectedId ||
+      t.examFormId === form.id ||
+      (t.examId === form.examId && (String(t.studentEmail || '').toLowerCase() === stuKey || t.studentId === form.studentId))
+    ) || null;
+  },
+
+  render() {
     const user = authService.getCurrentUser();
     if (!user || user.role !== 'ADMIN') {
       return `<div class="card" style="padding:2rem; text-align:center; color:var(--color-danger);">Access Denied. Admins only.</div>`;
@@ -56,173 +143,182 @@ const ExamFormManagementView = {
     const examPeriods = this.examPeriods;
     const departments = this.departments;
     const submissions = this.submissions;
-    const students = this.students;
 
     return `
       <div class="exam-form-management">
         <div class="page-header" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;">
           <div style="flex: 1; min-width: 0;">
             <h1 style="overflow-wrap: anywhere; word-break: break-word;">EXAM FORM MANAGEMENT</h1>
-            <p>Create exam registration periods and review student exam applications.</p>
+            <p>Manage exam periods, review applications, and control Hall Ticket fee/approval eligibility.</p>
           </div>
           <button class="btn-primary" style="flex-shrink: 0; white-space: nowrap; height: 40px; padding: 0 16px; font-size: 14px;" onclick="ExamFormManagementView.openCreatePeriodModal()">
             <i data-lucide="plus-circle" style="width: 16px; height: 16px;"></i> Add Exam Period
           </button>
         </div>
 
-        <!-- EXAM PERIODS GRID -->
         <div class="card">
           <div class="card-header">
-          <h3 class="card-title"><i data-lucide="calendar"></i> Exam Registration Periods</h3>
-        </div>
-        <div class="exam-period-grid">
-          ${examPeriods.map(p => `
-            <div class="card exam-period-card">
-              <div style="min-width: 0; width: 100%;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; flex-wrap:wrap; gap:8px;">
-                  <span class="status-badge ${p.status === 'OPEN' ? 'present' : p.status === 'UPCOMING' ? 'warning' : 'danger'}">${p.status}</span>
-                  <span style="font-size:0.75rem; color:var(--color-text-muted); white-space:nowrap;">Sem ${p.semester}</span>
+            <h3 class="card-title"><i data-lucide="calendar"></i> Exam Registration Periods</h3>
+          </div>
+          <div class="exam-period-grid">
+            ${examPeriods.map(p => `
+              <div class="card exam-period-card">
+                <div style="min-width: 0; width: 100%;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; flex-wrap:wrap; gap:8px;">
+                    <span class="status-badge ${p.status === 'OPEN' ? 'present' : p.status === 'UPCOMING' ? 'warning' : 'danger'}">${this._escapeHtml(p.status)}</span>
+                    <span style="font-size:0.75rem; color:var(--color-text-muted); white-space:nowrap;">Sem ${this._escapeHtml(p.semester)}</span>
+                  </div>
+                  <h4 style="font-weight:700; margin:0 0 0.5rem 0; color:var(--color-navy-dark); overflow-wrap: anywhere; word-break: break-word;">${this._escapeHtml(p.name)}</h4>
+                  <p style="font-size:0.8rem; color:var(--color-text-muted); margin-bottom:1rem;">
+                    Start: ${this.formatDateDisplay(p.startDate)}<br>
+                    End: ${this.formatDateDisplay(p.endDate)}
+                  </p>
                 </div>
-                <h4 style="font-weight:700; margin:0 0 0.5rem 0; color:var(--color-navy-dark); overflow-wrap: anywhere; word-break: break-word;">${p.name}</h4>
-                <p style="font-size:0.8rem; color:var(--color-text-muted); margin-bottom:1rem; overflow-wrap: anywhere; word-break: break-word;">
-                  Start: ${this.formatDateDisplay(p.startDate)}<br>
-                  End: ${this.formatDateDisplay(p.endDate)}
-                </p>
+                <div style="display:flex; gap:0.5rem; border-top:1px solid #E2E8F0; padding-top:0.75rem; width:100%;">
+                  ${p.status !== 'CLOSED' ? `
+                    <button class="btn-secondary" style="width:100%; justify-content:center;" onclick="ExamFormManagementView.closePeriod('${this._escapeHtml(p.id)}')">
+                      Close Period
+                    </button>
+                  ` : `<span style="font-size:0.75rem; color:var(--color-text-light); text-align:center; width:100%;">Registration Closed</span>`}
+                </div>
               </div>
-              <div style="display:flex; gap:0.5rem; border-top:1px solid #E2E8F0; padding-top:0.75rem; width:100%;">
-                ${p.status !== 'CLOSED' ? `
-                  <button class="btn-secondary" style="width:100%; justify-content:center;" onclick="ExamFormManagementView.closePeriod('${p.id}')">
-                    Close Period
-                  </button>
-                ` : `
-                  <span style="font-size:0.75rem; color:var(--color-text-light); text-align:center; width:100%;">Registration Closed</span>
-                `}
-              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="exam-filters">
+            <div>
+              <label class="form-label" style="font-size:0.8rem;">Search Student / Roll No / App No</label>
+              <input type="text" class="form-control" placeholder="Search..." value="${this._escapeHtml(this.searchQuery)}" onkeyup="ExamFormManagementView.handleSearch(this.value)">
             </div>
-          `).join('')}
-        </div>
-      </div>
-
-      <!-- FILTER BAR -->
-      <div class="card">
-        <div class="exam-filters">
-          <div>
-            <label class="form-label" style="font-size:0.8rem;">Search Student / Roll No / App No</label>
-            <input type="text" class="form-control" placeholder="Search..." value="${this.searchQuery}" onkeyup="ExamFormManagementView.handleSearch(this.value)">
-          </div>
-          <div>
-            <label class="form-label" style="font-size:0.8rem;">Filter Exam</label>
-            <select class="form-control" onchange="ExamFormManagementView.filterExam(this.value)">
-              <option value="ALL">All Exams</option>
-              ${examPeriods.map(p => `<option value="${p.id}" ${p.id === this.selectedExamId ? 'selected' : ''}>${p.name}</option>`).join('')}
-            </select>
-          </div>
-          <div>
-            <label class="form-label" style="font-size:0.8rem;">Filter Status</label>
-            <select class="form-control" onchange="ExamFormManagementView.filterStatus(this.value)">
-              <option value="ALL" ${this.selectedStatus === 'ALL' ? 'selected' : ''}>All Statuses</option>
-              <option value="SUBMITTED" ${this.selectedStatus === 'SUBMITTED' ? 'selected' : ''}>SUBMITTED</option>
-              <option value="APPROVED" ${this.selectedStatus === 'APPROVED' ? 'selected' : ''}>APPROVED</option>
-              <option value="REJECTED" ${this.selectedStatus === 'REJECTED' ? 'selected' : ''}>REJECTED</option>
-              <option value="MANUAL_REVIEW_REQUIRED" ${this.selectedStatus === 'MANUAL_REVIEW_REQUIRED' ? 'selected' : ''}>MANUAL_REVIEW_REQUIRED</option>
-            </select>
-          </div>
-          <div>
-            <label class="form-label" style="font-size:0.8rem;">Filter Department</label>
-            <select class="form-control" onchange="ExamFormManagementView.filterDepartment(this.value)">
-              <option value="ALL">All Departments</option>
-              ${departments.map(d => `<option value="${d.id}" ${d.id === this.selectedDepartmentId ? 'selected' : ''}>${d.name}</option>`).join('')}
-            </select>
+            <div>
+              <label class="form-label" style="font-size:0.8rem;">Filter Exam</label>
+              <select class="form-control" onchange="ExamFormManagementView.filterExam(this.value)">
+                <option value="ALL">All Exams</option>
+                ${examPeriods.map(p => `<option value="${this._escapeHtml(p.id)}" ${p.id === this.selectedExamId ? 'selected' : ''}>${this._escapeHtml(p.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="form-label" style="font-size:0.8rem;">Filter Status</label>
+              <select class="form-control" onchange="ExamFormManagementView.filterStatus(this.value)">
+                <option value="ALL" ${this.selectedStatus === 'ALL' ? 'selected' : ''}>All Statuses</option>
+                <option value="SUBMITTED" ${this.selectedStatus === 'SUBMITTED' ? 'selected' : ''}>SUBMITTED</option>
+                <option value="APPROVED" ${this.selectedStatus === 'APPROVED' ? 'selected' : ''}>APPROVED</option>
+                <option value="REJECTED" ${this.selectedStatus === 'REJECTED' ? 'selected' : ''}>REJECTED</option>
+                <option value="MANUAL_REVIEW_REQUIRED" ${this.selectedStatus === 'MANUAL_REVIEW_REQUIRED' ? 'selected' : ''}>MANUAL_REVIEW_REQUIRED</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label" style="font-size:0.8rem;">Filter Department</label>
+              <select class="form-control" onchange="ExamFormManagementView.filterDepartment(this.value)">
+                <option value="ALL">All Departments</option>
+                ${departments.map(d => `<option value="${this._escapeHtml(d.name || d.id)}" ${(d.name === this.selectedDepartmentId || d.id === this.selectedDepartmentId) ? 'selected' : ''}>${this._escapeHtml(d.name)}</option>`).join('')}
+              </select>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- SUBMISSIONS TABLE -->
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title"><i data-lucide="clipboard-list"></i> Submissions (${submissions.length})</h3>
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title"><i data-lucide="clipboard-list"></i> Submissions &amp; Hall Ticket Eligibility (${submissions.length})</h3>
+          </div>
+
+          ${submissions.length === 0 ? `
+            <div style="padding: 2rem; text-align: center; color: var(--color-text-muted);">
+              No examination form submissions found matching criteria.
+            </div>
+          ` : `
+            <div class="exam-submissions-wrapper">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Application No</th>
+                    <th>Student</th>
+                    <th>Exam &amp; Sem</th>
+                    <th>Form Status</th>
+                    <th>Fee Status</th>
+                    <th>Admin Approval</th>
+                    <th>Hall Ticket Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${submissions.map(s => {
+                    const student = this._findStudentForForm(s);
+                    const period = examPeriods.find(p => p.id === s.examId);
+                    const ticket = this._findTicketForForm(s, student);
+
+                    let badgeClass = 'warning';
+                    if (s.status === 'APPROVED') badgeClass = 'present';
+                    if (s.status === 'REJECTED') badgeClass = 'danger';
+                    if (s.status === 'SUBMITTED') badgeClass = 'active';
+
+                    const feePaid = Boolean(ticket && ticket.feePaid === true);
+                    const adminApproved = Boolean(ticket && ticket.adminApproved === true);
+                    const published = Boolean(ticket && hallTicketService.isPublished(ticket));
+                    const eligible = Boolean(ticket && hallTicketService.isEligible(ticket));
+
+                    const htBadge = !ticket
+                      ? '<span class="status-badge">NOT GENERATED</span>'
+                      : (!published
+                        ? '<span class="status-badge warning">UNPUBLISHED</span>'
+                        : (eligible
+                          ? '<span class="status-badge present">UNLOCKED</span>'
+                          : '<span class="status-badge absent">LOCKED</span>'));
+
+                    return `
+                      <tr>
+                        <td><strong>${this._escapeHtml(s.applicationNumber)}</strong></td>
+                        <td>
+                          <div><strong>${this._escapeHtml(student ? student.name : (s.studentEmail || s.studentId))}</strong></div>
+                          <div style="font-size:0.74rem; color:#64748B;">${this._escapeHtml(student ? (student.rollNumber || student.rollNo || student.registrationNumber) : '')}</div>
+                        </td>
+                        <td>
+                          <div>${this._escapeHtml(period ? period.name : s.examId)}</div>
+                          <div style="font-size:0.74rem; color:#64748B;">Sem ${this._escapeHtml(s.semester)}</div>
+                        </td>
+                        <td><span class="status-badge ${badgeClass}">${this._escapeHtml(s.status)}</span></td>
+                        <td>
+                          <span class="status-badge ${feePaid ? 'present' : 'absent'}">${feePaid ? 'PAID' : 'UNPAID'}</span>
+                        </td>
+                        <td>
+                          <span class="status-badge ${adminApproved ? 'present' : 'warning'}">${adminApproved ? 'APPROVED' : 'NOT APPROVED'}</span>
+                          ${adminApproved && ticket && ticket.approvedBy ? `<div style="font-size:0.7rem; color:#64748B; margin-top:2px;">By ${this._escapeHtml(ticket.approvedBy)}<br>${this._escapeHtml(this._formatTimestampIST(ticket.approvedAt))}</div>` : ''}
+                        </td>
+                        <td>${htBadge}</td>
+                        <td class="action-btn-container">
+                          <div style="display:flex; flex-wrap:wrap; gap:4px;">
+                            <button class="btn-primary btn-sm" onclick="ExamFormManagementView.openReviewModal('${this._escapeHtml(s.id)}')">
+                              <i data-lucide="check-square" style="width:12px; height:12px;"></i> Manage
+                            </button>
+                            <button class="btn-secondary btn-sm" onclick="ExamFormManagementView.toggleFee('${this._escapeHtml(s.id)}', ${!feePaid})">
+                              ${feePaid ? 'Mark Unpaid' : 'Mark Paid'}
+                            </button>
+                            <button class="btn-secondary btn-sm" onclick="ExamFormManagementView.toggleApproval('${this._escapeHtml(s.id)}', ${!adminApproved})">
+                              ${adminApproved ? 'Revoke' : 'Approve HT'}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          `}
         </div>
-
-        ${submissions.length === 0 ? `
-          <div style="padding: 2rem; text-align: center; color: var(--color-text-muted);">
-            No examination form submissions found matching criteria.
-          </div>
-        ` : `
-          <div class="exam-submissions-wrapper">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Application Number</th>
-                  <th>Student Name</th>
-                  <th>Roll Number</th>
-                  <th>Registration No</th>
-                  <th>Exam Name</th>
-                  <th>Semester</th>
-                  <th>Submitted Date</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${submissions.map(s => {
-                  const student = students.find(st => st.id === s.studentId);
-                  const period = examPeriods.find(p => p.id === s.examId);
-                  
-                  let badgeClass = 'warning';
-                  if (s.status === 'APPROVED') badgeClass = 'present';
-                  if (s.status === 'REJECTED') badgeClass = 'danger';
-                  if (s.status === 'SUBMITTED') badgeClass = 'active';
-                  if (s.status === 'MANUAL_REVIEW_REQUIRED') badgeClass = 'warning';
-
-                  const statusDisplay = (s.status === 'APPROVED' && s.isAutoApproved) ? 'Auto Approved ✓' : (s.status === 'APPROVED' ? 'Approved' : s.status);
-
-                  return `
-                    <tr>
-                      <td><strong>${s.applicationNumber}</strong></td>
-                      <td>${student ? student.name : s.studentId}</td>
-                      <td><code>${student ? (student.rollNumber || student.rollNo) : '—'}</code></td>
-                      <td><code style="background:#F1F5F9;">${student ? student.registrationNumber : '—'}</code></td>
-                      <td>${period ? period.name : '—'}</td>
-                      <td>Semester ${s.semester}</td>
-                      <td>${s.submittedAt ? this.formatDateDisplay(s.submittedAt) : '—'}</td>
-                      <td><span class="status-badge ${badgeClass}">${statusDisplay}</span></td>
-                      <td class="action-btn-container">
-                        ${s.status === 'MANUAL_REVIEW_REQUIRED' || s.status === 'SUBMITTED' ? `
-                          <button class="btn-primary btn-sm"  onclick="ExamFormManagementView.openReviewModal('${s.id}')">
-                            <i data-lucide="check-square" style="width:12px; height:12px; display:inline;"></i> Review
-                          </button>
-                        ` : (s.status === 'APPROVED' ? `
-                          <button class="btn-secondary btn-sm" style="color:var(--color-primary); border-color:var(--color-primary);" onclick="App.navigate('hall-ticket')">
-                            <i data-lucide="file-text" style="width:12px; height:12px; display:inline;"></i> Hall Ticket
-                          </button>
-                          <button class="btn-secondary btn-sm"  onclick="ExamFormManagementView.openReviewModal('${s.id}')">
-                            <i data-lucide="eye" style="width:12px; height:12px; display:inline;"></i> View
-                          </button>
-                        ` : `
-                          <button class="btn-secondary btn-sm"  onclick="ExamFormManagementView.openReviewModal('${s.id}')">
-                            <i data-lucide="eye" style="width:12px; height:12px; display:inline;"></i> View
-                          </button>
-                        `)}
-                      </td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        `}
       </div>
-    </div>
     `;
   },
 
   formatDateDisplay(dateStr) {
     if (!dateStr) return '—';
-    const parts = dateStr.split('-');
+    const parts = String(dateStr).split('-');
     if (parts.length !== 3) return dateStr;
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const year = parts[0];
-    const month = months[parseInt(parts[1], 10) - 1];
+    const month = months[parseInt(parts[1], 10) - 1] || parts[1];
     const day = parts[2];
     return `${day} ${month} ${year}`;
   },
@@ -252,11 +348,72 @@ const ExamFormManagementView = {
   },
 
   closePeriod(id) {
-    UIService.showConfirm("Close Exam Period", "Are you sure you want to close this exam period? Students will not be able to fill new applications.", () => {
-      ExamFormService.closePeriod(id);
-      UIService.showToast("Exam period closed successfully.", "info");
-      App.renderCurrentView();
+    UIService.showConfirm("Close Exam Period", "Are you sure you want to close this exam period? Students will not be able to fill new applications.", async () => {
+      try {
+        await ExamFormService.closeExamPeriod(id);
+        UIService.showToast("Exam period closed successfully.", "info");
+        await this.fetchData();
+      } catch (err) {
+        UIService.showToast(err.message || "Failed to close period.", "danger");
+      }
     });
+  },
+
+  async toggleFee(formId, nextFeePaid) {
+    const form = this.submissions.find(s => s.id === formId) || await ExamFormService.getExamFormById(formId);
+    if (!form) return;
+    const student = this._findStudentForForm(form);
+    const period = this.examPeriods.find(p => p.id === form.examId);
+    const ticket = this._findTicketForForm(form, student);
+    const ticketId = ticket ? ticket.id : hallTicketService.buildTicketId(form.examId, form.studentEmail || (student && student.email) || form.studentId);
+    try {
+      await hallTicketService.setFeePaymentStatus(ticketId, nextFeePaid, null, {
+        examForm: form,
+        student,
+        examPeriod: period,
+        subjects: this.subjects
+      });
+      UIService.showToast(`Examination fee marked ${nextFeePaid ? 'PAID' : 'UNPAID'}.`, 'success');
+      await this.fetchData();
+    } catch (err) {
+      UIService.showToast(err.message || 'Unable to update fee status.', 'danger');
+    }
+  },
+
+  async toggleApproval(formId, nextApproved) {
+    const form = this.submissions.find(s => s.id === formId) || await ExamFormService.getExamFormById(formId);
+    if (!form) return;
+    const student = this._findStudentForForm(form);
+    const period = this.examPeriods.find(p => p.id === form.examId);
+    const ticket = this._findTicketForForm(form, student);
+    const ticketId = ticket ? ticket.id : hallTicketService.buildTicketId(form.examId, form.studentEmail || (student && student.email) || form.studentId);
+    try {
+      await hallTicketService.setAdminApproval(ticketId, nextApproved, nextApproved ? 'Approved via Exam Form Management' : 'Revoked by Admin', null, {
+        examForm: form,
+        student,
+        examPeriod: period,
+        subjects: this.subjects
+      });
+      UIService.showToast(`Hall Ticket ${nextApproved ? 'approved & unlocked' : 'approval revoked'}.`, nextApproved ? 'success' : 'warning');
+      await this.fetchData();
+    } catch (err) {
+      UIService.showToast(err.message || 'Unable to update Hall Ticket approval.', 'danger');
+    }
+  },
+
+  async publishTicketForForm(formId) {
+    const form = this.submissions.find(s => s.id === formId) || await ExamFormService.getExamFormById(formId);
+    if (!form) return;
+    const student = this._findStudentForForm(form);
+    const period = this.examPeriods.find(p => p.id === form.examId);
+    try {
+      const pair = await hallTicketService.ensureHallTicketPair(form, student, period, this.subjects, null, { publish: true });
+      await hallTicketService.publishHallTicket(pair.id);
+      UIService.showToast('Hall Ticket published for student.', 'success');
+      await this.fetchData();
+    } catch (err) {
+      UIService.showToast(err.message || 'Failed to publish Hall Ticket.', 'danger');
+    }
   },
 
   openCreatePeriodModal() {
@@ -271,16 +428,12 @@ const ExamFormManagementView = {
           <div>
             <label class="form-label">Semester <span style="color:red;">*</span></label>
             <select id="p-sem" class="form-control" required>
-              <option value="1">Semester 1</option>
-              <option value="2" selected>Semester 2</option>
-              <option value="3">Semester 3</option>
-              <option value="4">Semester 4</option>
-              <option value="5">Semester 5</option>
+              ${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}" ${n === 2 ? 'selected' : ''}>Semester ${n}</option>`).join('')}
             </select>
           </div>
           <div>
             <label class="form-label">Academic Year</label>
-            <input type="text" id="p-year" class="form-control" value="2026-27" required>
+            <input type="text" id="p-year" class="form-control" value="2025–26" required>
           </div>
         </div>
 
@@ -305,7 +458,7 @@ const ExamFormManagementView = {
         {
           text: 'Create Period',
           className: 'btn-primary',
-          onClick: () => {
+          onClick: async () => {
             const name = document.getElementById('p-name').value;
             const semester = document.getElementById('p-sem').value;
             const academicYear = document.getElementById('p-year').value;
@@ -313,10 +466,10 @@ const ExamFormManagementView = {
             const endDate = document.getElementById('p-end').value;
 
             try {
-              ExamFormService.createExamPeriod({ name, semester, academicYear, startDate, endDate });
+              await ExamFormService.createExamPeriod({ name, semester, academicYear, startDate, endDate });
               UIService.showToast("Exam period created successfully!", "success");
               UIService.closeModal();
-              App.renderCurrentView();
+              await this.fetchData();
             } catch (err) {
               UIService.showToast(err.message, "danger");
             }
@@ -326,55 +479,75 @@ const ExamFormManagementView = {
     );
   },
 
-  openReviewModal(id) {
-    const sub = ExamFormService.getExamFormById(id);
+  async openReviewModal(id) {
+    const sub = this.submissions.find(s => s.id === id) || await ExamFormService.getExamFormById(id);
     if (!sub) return;
 
-    const student = DataStore.get('STUDENTS').find(st => st.id === sub.studentId);
-    const examPeriod = ExamFormService.getExamPeriods().find(ep => ep.id === sub.examId);
-    const subjects = subjectService.getSubjects();
-    const selectedSubjects = subjects.filter(s => sub.selectedSubjectIds.includes(s.id));
+    const student = this._findStudentForForm(sub);
+    const examPeriod = this.examPeriods.find(ep => ep.id === sub.examId);
+    const ticket = this._findTicketForForm(sub, student);
+    const selectedSubjects = (this.subjects || []).filter(s => (sub.selectedSubjectIds || []).includes(s.id));
+
+    const feePaid = Boolean(ticket && ticket.feePaid === true);
+    const adminApproved = Boolean(ticket && ticket.adminApproved === true);
+    const published = Boolean(ticket && hallTicketService.isPublished(ticket));
+    const eligible = Boolean(ticket && hallTicketService.isEligible(ticket));
+    const auditLog = (ticket && Array.isArray(ticket.eligibilityAuditLog)) ? ticket.eligibilityAuditLog : [];
 
     const contentHtml = `
-      <div style="line-height:1.6; font-size:0.9rem;">
-        <h4 style="margin-bottom:0.5rem; color:var(--color-navy-dark);">Student Information:</h4>
+      <div style="line-height:1.55; font-size:0.88rem;">
+        <h4 style="margin-bottom:0.5rem; color:var(--color-navy-dark);">Student Information</h4>
         <div style="background:#F8FAFC; padding:0.75rem; border-radius:6px; margin-bottom:1rem; display:grid; grid-template-columns: 1fr 1fr; gap:0.5rem;">
-          <div>Name: <strong>${student ? student.name : '—'}</strong></div>
-          <div>Roll Number: <strong>${student ? (student.rollNumber || student.rollNo) : '—'}</strong></div>
-          <div>Registration Number: <strong>${student ? student.registrationNumber : '—'}</strong></div>
-          <div>Course/Branch: <strong>B.Tech / ${student ? student.department : '—'}</strong></div>
-          <div>Semester: <strong>Semester ${sub.semester}</strong></div>
+          <div>Name: <strong>${this._escapeHtml(student ? student.name : (sub.studentEmail || '—'))}</strong></div>
+          <div>Roll No: <strong>${this._escapeHtml(student ? (student.rollNumber || student.rollNo) : '—')}</strong></div>
+          <div>Reg No: <strong>${this._escapeHtml(student ? student.registrationNumber : '—')}</strong></div>
+          <div>Department: <strong>${this._escapeHtml(student ? student.department : '—')}</strong></div>
+          <div>Semester: <strong>Semester ${this._escapeHtml(sub.semester)}</strong></div>
+          <div>Form Status: <strong>${this._escapeHtml(sub.status)}</strong></div>
         </div>
 
-        <h4 style="margin-bottom:0.5rem; color:var(--color-navy-dark);">Exam & Submission:</h4>
-        <div style="background:#F8FAFC; padding:0.75rem; border-radius:6px; margin-bottom:1rem;">
-          <div>Exam Period: <strong>${examPeriod ? examPeriod.name : '—'}</strong></div>
-          <div>Submitted Date: <strong>${this.formatDateDisplay(sub.submittedAt)}</strong></div>
-          <div>Application Status: <strong style="${sub.status === 'MANUAL_REVIEW_REQUIRED' ? 'color:#EAB308;' : 'color:#2563EB;'}">${sub.status}</strong></div>
-          ${sub.status === 'MANUAL_REVIEW_REQUIRED' && sub.adminComment ? `
-            <div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px solid #E2E8F0; color:#DC2626; font-size:0.85rem;">
-              <i data-lucide="alert-triangle" style="width:14px; height:14px; display:inline; margin-bottom:-2px;"></i> 
-              <strong>Review Reason:</strong> ${sub.adminComment}
+        <h4 style="margin-bottom:0.5rem; color:var(--color-navy-dark);">Hall Ticket Eligibility Controls (Fee Paid OR Admin Approved)</h4>
+        <div style="background:#EFF6FF; border:1px solid #BFDBFE; padding:0.85rem; border-radius:8px; margin-bottom:1rem;">
+          <div style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; justify-content:space-between; margin-bottom:0.65rem;">
+            <div>
+              <strong>Status:</strong> ${!published ? 'UNPUBLISHED' : (eligible ? 'UNLOCKED' : 'LOCKED')} |
+              <strong>Fees:</strong> ${feePaid ? 'PAID' : 'UNPAID'} |
+              <strong>Admin Approval:</strong> ${adminApproved ? 'APPROVED' : 'NOT APPROVED'}
             </div>
-          ` : ''}
-          ${sub.status === 'APPROVED' && sub.isAutoApproved ? `
-            <div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px solid #E2E8F0; color:#16A34A; font-size:0.85rem;">
-              <i data-lucide="check-circle" style="width:14px; height:14px; display:inline; margin-bottom:-2px;"></i> 
-              Automatically verified and approved.
-            </div>
-          ` : ''}
+            ${ticket && ticket.approvedBy ? `<div style="font-size:0.78rem; color:#475569;">Approved by ${this._escapeHtml(ticket.approvedBy)} at ${this._escapeHtml(this._formatTimestampIST(ticket.approvedAt))}</div>` : ''}
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+            <button type="button" class="btn-secondary btn-sm" onclick="UIService.closeModal(); ExamFormManagementView.toggleFee('${this._escapeHtml(sub.id)}', ${!feePaid})">
+              ${feePaid ? 'Mark Fees Unpaid' : 'Mark Fees Paid'}
+            </button>
+            <button type="button" class="btn-primary btn-sm" onclick="UIService.closeModal(); ExamFormManagementView.toggleApproval('${this._escapeHtml(sub.id)}', ${!adminApproved})">
+              ${adminApproved ? 'Revoke Hall Ticket Approval' : 'Approve Hall Ticket'}
+            </button>
+            ${!published ? `
+              <button type="button" class="btn-secondary btn-sm" onclick="UIService.closeModal(); ExamFormManagementView.publishTicketForForm('${this._escapeHtml(sub.id)}')">
+                Publish Hall Ticket
+              </button>
+            ` : ''}
+          </div>
         </div>
 
-        <h4 style="margin-bottom:0.5rem; color:var(--color-navy-dark);">Selected Subjects (${selectedSubjects.length}):</h4>
-        <div style="max-height: 150px; overflow-y:auto; border:1px solid #E2E8F0; padding:0.5rem; border-radius:6px; background:#FFF; margin-bottom:1rem;">
+        <h4 style="margin-bottom:0.5rem; color:var(--color-navy-dark);">Selected Subjects (${selectedSubjects.length})</h4>
+        <div style="max-height:110px; overflow-y:auto; border:1px solid #E2E8F0; padding:0.5rem; border-radius:6px; background:#FFF; margin-bottom:0.85rem;">
           <ul style="padding-left:1.25rem; margin:0;">
-            ${selectedSubjects.map(s => `<li>${s.name} (${s.code})</li>`).join('')}
+            ${selectedSubjects.map(s => `<li>${this._escapeHtml(s.name)} (${this._escapeHtml(s.code)})</li>`).join('') || '<li>No subjects attached</li>'}
           </ul>
         </div>
 
+        ${auditLog.length > 0 ? `
+          <h4 style="margin-bottom:0.4rem; color:var(--color-navy-dark);">Eligibility Audit Trail (${auditLog.length})</h4>
+          <div style="max-height:100px; overflow-y:auto; border:1px solid #E2E8F0; padding:0.5rem; border-radius:6px; background:#F8FAFC; font-size:0.76rem; margin-bottom:0.85rem;">
+            ${auditLog.map(item => `<div><strong>${this._escapeHtml(item.action)}</strong> — ${this._escapeHtml(item.actorEmail || '')} (${this._escapeHtml(this._formatTimestampIST(item.timestamp))})</div>`).join('')}
+          </div>
+        ` : ''}
+
         <div class="form-group">
           <label class="form-label">Review Remarks / Rejection Reason</label>
-          <input type="text" id="review-comment" class="form-control" placeholder="Add comment (required for rejection)" value="${sub.adminComment || ''}">
+          <input type="text" id="review-comment" class="form-control" placeholder="Add comment (required for rejection)" value="${this._escapeHtml(sub.adminComment || '')}">
         </div>
       </div>
     `;
@@ -383,35 +556,35 @@ const ExamFormManagementView = {
       `Review Exam Form — ${sub.applicationNumber}`,
       contentHtml,
       [
-        { text: 'Cancel', className: 'btn-secondary', onClick: () => UIService.closeModal() },
+        { text: 'Close', className: 'btn-secondary', onClick: () => UIService.closeModal() },
         {
           text: 'Reject Application',
           className: 'btn-secondary',
-          onClick: () => {
+          onClick: async () => {
             const comment = document.getElementById('review-comment').value;
             try {
-              ExamFormService.rejectExamForm(id, comment);
+              await ExamFormService.rejectExamForm(id, comment);
               UIService.showToast("Application rejected.", "warning");
               UIService.closeModal();
-              App.renderCurrentView();
+              await this.fetchData();
             } catch (err) {
               UIService.showToast(err.message, "danger");
             }
           }
         },
         {
-          text: 'Approve Application',
+          text: 'Approve Exam Form',
           className: 'btn-primary',
           onClick: () => {
-            const comment = document.getElementById('review-comment').value;
             UIService.closeModal();
-            UIService.showConfirm("Confirm Approval", "Are you sure you want to approve this examination form?", () => {
-              ExamFormService.approveExamForm(id);
-              if (comment && comment.trim() !== '') {
-                DataStore.updateItem('EXAM_FORMS', id, { adminComment: comment.trim() });
+            UIService.showConfirm("Confirm Approval", "Approve this examination form and prepare Hall Ticket metadata (remains locked until Fee Paid or Hall Ticket Approved)?", async () => {
+              try {
+                await ExamFormService.approveExamForm(id);
+                UIService.showToast("Application approved successfully!", "success");
+                await this.fetchData();
+              } catch (err) {
+                UIService.showToast(err.message || "Approval failed.", "danger");
               }
-              UIService.showToast("Application approved successfully!", "success");
-              App.renderCurrentView();
             });
           }
         }
@@ -421,4 +594,3 @@ const ExamFormManagementView = {
 };
 
 window.ExamFormManagementView = ExamFormManagementView;
-

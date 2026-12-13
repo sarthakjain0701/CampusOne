@@ -40,13 +40,17 @@ class FirebaseExamResultRepository extends ExamResultRepository {
   }
 
   async getByStudent(studentId, semester = null) {
-    if (!this.db) return [];
+    if (!this.db || !studentId) return [];
     try {
-      let query = this.db.collection('examResults').where('studentId', 'in', [studentId, 'STU001']);
+      const user = typeof authService !== 'undefined' ? authService.getCurrentUser() : null;
+      let query = this.db.collection('examResults').where('studentId', '==', studentId);
+      if (user && user.role === 'STUDENT') {
+        query = query.where('status', '==', 'PUBLISHED');
+      }
       if (semester && semester !== 'ALL') {
         query = query.where('semester', '==', Number(semester));
       }
-      const snap = await query.get();
+      const snap = await query.limit(150).get();
       return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     } catch (e) {
       console.error(e);

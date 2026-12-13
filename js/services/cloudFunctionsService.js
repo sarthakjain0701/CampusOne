@@ -1,43 +1,53 @@
 /* ==========================================================================
    POORNIMA ATTENDANCE SYSTEM (PAS) - USER PROVISIONING SERVICE
    Client-Side Provisioning using Secondary Firebase App (Spark Plan Compatible).
-   No Cloud Functions or Blaze billing plan required.
-   
-   Architecture:
-   1. Validates caller is an authenticated and active Admin in Firestore.
-   2. Validates inputs and performs cross-collection duplicate checks.
-   3. Generates a secure temporary password.
-   4. Creates the Firebase Auth account via an isolated Secondary Firebase App,
-      ensuring the current Admin session on the primary app is never logged out.
-   5. Writes the authoritative profile to Firestore (authorizedUsers, faculties, admins)
-      and centralized users/{uid} using the Primary App authenticated as Admin.
-   6. If Firestore creation fails, atomically rolls back (deletes) the created Auth user.
-   7. Cleans up and deletes the Secondary App instance.
+   - Verifies caller is an authenticated Active Admin in Firestore.
+   - Generates a high-entropy CSPRNG initial password via WebCrypto (never
+     predictable email prefixes or shared default passwords).
+   - Optionally dispatches a Firebase Auth password-setup / reset link so
+     students set their own password directly without exposing credentials.
+   - Writes roster-safe authorizedUsers/{email}, restricted PII to
+     studentPrivateProfiles/{email} (for students), and users/{uid} atomically.
+   - Rolls back created Auth accounts on Firestore failure and logs
+     reconciliation records if cleanup fails.
    ========================================================================== */
 
 const CloudFunctionsService = {
   /**
-   * Generates a predictable temporary password based on the user's email prefix.
-   * Format: "emailPrefix" (e.g., "2025pietcsrahul144" for "2025pietcsrahul144@poornima.org")
-   * If prefix is less than 6 characters, pads it to meet Firebase requirements.
+   * Generates a high-entropy 24-character cryptographically random initial
+   * credential (WebCrypto CSPRNG). Never uses shared defaults or email prefixes.
    */
-  _generateTempPassword(email) {
-    if (!email || !email.includes('@')) return "CampusOne123";
-    let prefix = email.split('@')[0];
-    if (prefix.length < 6) {
-      prefix = prefix + "123456".substring(0, 6 - prefix.length);
+  _generateSecureTempPassword(length = 24) {
+    const cryptoObj = (typeof window !== 'undefined' && window.crypto) || (typeof globalThis !== 'undefined' && globalThis.crypto);
+    if (!cryptoObj || typeof cryptoObj.getRandomValues !== 'function') {
+      throw new Error('Secure WebCrypto CSPRNG is unavailable in this environment.');
     }
-    return prefix;
+    const charset = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_';
+    const bytes = new Uint8Array(length * 2);
+    cryptoObj.getRandomValues(bytes);
+    let out = '';
+    for (let i = 0; i < bytes.length && out.length < length; i++) {
+      // Rejection sampling to avoid modulo bias
+      if (bytes[i] < 256 - (256 % charset.length)) {
+        out += charset[bytes[i] % charset.length];
+      }
+    }
+    while (out.length < length) {
+      const extra = new Uint8Array(1);
+      cryptoObj.getRandomValues(extra);
+      out += charset[extra[0] % charset.length];
+    }
+    return out;
   },
 
   /**
-   * Provisions a user securely without requiring Firebase Cloud Functions or Blaze billing.
-   * 
-   * @param {Object} userData - Data for Firestore profile
+   * Provisions a user securely without disrupting the Admin's active session.
+   *
+   * @param {Object} userData - Core role profile (roster-safe for students)
    * @param {string} role - 'STUDENT', 'FACULTY', 'LAB_ASSISTANT', 'LIBRARIAN', or 'ADMIN'
-   * @returns {Promise<{success: boolean, message: string, uid: string, email: string, role: string, tempPassword: string, profile: Object}>}
+   * @param {Object} [options] - { privateProfileData, sendActivationEmail, secondaryAuthOverride }
    */
-  async provisionUser(userData, role) {
+  async provisionUser(userData, role, options = {}) {
     if (!window.firebase) {
       throw new Error("Firebase SDK is not loaded.");
     }
@@ -53,27 +63,20 @@ const CloudFunctionsService = {
       throw new Error("Database or Authentication service is offline.");
     }
 
-    // 1. Verify Caller is Authenticated & is Active Admin
+    // 1. Verify Caller is Authenticated & is Active Admin (strictly fail-closed!)
     const currentAuthUser = primaryAuth.currentUser;
     if (!currentAuthUser) {
-      throw new Error("You must be logged in as an administrator to provision users.");
+      throw new Error("Unauthorized: You must be logged in as an administrator to provision users.");
     }
 
     const callerEmail = (currentAuthUser.email || '').toLowerCase().trim();
-    try {
-      const adminDoc = await db.collection('admins').doc(callerEmail).get();
-      if (!adminDoc.exists) {
-        throw new Error("Unauthorized: Your account does not have administrator privileges.");
-      }
-      const adminData = adminDoc.data();
-      if ((adminData.role || '').toUpperCase() !== 'ADMIN' || (adminData.status || '').toUpperCase() !== 'ACTIVE') {
-        throw new Error("Unauthorized: Your administrator account is inactive.");
-      }
-    } catch (authCheckErr) {
-      if (authCheckErr.message && authCheckErr.message.startsWith("Unauthorized:")) {
-        throw authCheckErr;
-      }
-      console.warn("Admin authorization verification notice:", authCheckErr);
+    const adminDoc = await db.collection('admins').doc(callerEmail).get();
+    if (!adminDoc.exists) {
+      throw new Error("Unauthorized: Your account does not have administrator privileges.");
+    }
+    const adminData = adminDoc.data();
+    if ((adminData.role || '').toUpperCase() !== 'ADMIN' || (adminData.status || '').toUpperCase() !== 'ACTIVE') {
+      throw new Error("Unauthorized: Your administrator account is inactive.");
     }
 
     // 2. Validate payload and role
@@ -97,13 +100,11 @@ const CloudFunctionsService = {
     }
 
     // 3. Duplicate checks in Firestore
-    // 3a. Target collection check
     const existingTargetDoc = await db.collection(collectionName).doc(email).get();
     if (existingTargetDoc.exists) {
       throw new Error(`An account with email "${email}" already exists in the system.`);
     }
 
-    // 3b. Cross-collection duplicate check
     const crossCollections = ["authorizedUsers", "faculties", "admins"].filter(c => c !== collectionName);
     for (const crossCol of crossCollections) {
       const crossDoc = await db.collection(crossCol).doc(email).get();
@@ -112,29 +113,41 @@ const CloudFunctionsService = {
       }
     }
 
-    // 4. Generate Temporary Password
-    const tempPassword = this._generateTempPassword(email);
+    // 4. Generate non-predictable initial CSPRNG credential (never logged or based on email)
+    const initialCredential = this._generateSecureTempPassword(24);
 
-    // 5. Initialize Secondary Firebase App for Auth Account Creation
-    // (This guarantees the Admin session on the primary app is never replaced/logged out)
+    // 5. Create Firebase Auth user using Secondary Firebase App (keeps Admin session active)
     const secondaryAppName = `ProvisionApp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     let secondaryApp = null;
     let newUserCredential = null;
     let newUid = "";
+    let activationEmailSent = false;
 
     const firebaseConfig = (window.PAMS_CONFIG && window.PAMS_CONFIG.FIREBASE_CONFIG)
       ? window.PAMS_CONFIG.FIREBASE_CONFIG
-      : window.firebase.app().options;
+      : (window.firebase.app ? window.firebase.app().options : {});
 
     try {
-      secondaryApp = window.firebase.initializeApp(firebaseConfig, secondaryAppName);
-      const secondaryAuth = secondaryApp.auth();
+      let secondaryAuth = options.secondaryAuthOverride || null;
+      if (!secondaryAuth) {
+        secondaryApp = window.firebase.initializeApp(firebaseConfig, secondaryAppName);
+        secondaryAuth = secondaryApp.auth();
+      }
 
-      newUserCredential = await secondaryAuth.createUserWithEmailAndPassword(email, tempPassword);
+      newUserCredential = await secondaryAuth.createUserWithEmailAndPassword(email, initialCredential);
       newUid = newUserCredential.user.uid;
 
-      if (userData.name) {
+      if (userData.name && newUserCredential.user.updateProfile) {
         await newUserCredential.user.updateProfile({ displayName: userData.name.trim() }).catch(() => {});
+      }
+
+      if (options.sendActivationEmail !== false && secondaryAuth.sendPasswordResetEmail) {
+        try {
+          await secondaryAuth.sendPasswordResetEmail(email);
+          activationEmailSent = true;
+        } catch (resetErr) {
+          console.warn(`[CloudFunctionsService] Activation email dispatch notice for ${email}:`, resetErr.message || resetErr);
+        }
       }
     } catch (authErr) {
       if (secondaryApp) {
@@ -143,88 +156,127 @@ const CloudFunctionsService = {
 
       console.error("Auth creation failed:", authErr);
       if (authErr.code === 'auth/email-already-in-use') {
-        throw new Error(`The email address "${email}" is already registered in Firebase Authentication.`);
+        const err = new Error(`Authentication account "${email}" already exists without an active Firestore profile. Manual reconciliation required (existing accounts are never overwritten).`);
+        err.code = 'AUTH_ACCOUNT_EXISTS_RECONCILIATION_REQUIRED';
+        throw err;
       }
       if (authErr.code === 'auth/invalid-email') {
         throw new Error("The specified email address is invalid.");
       }
       if (authErr.code === 'auth/admin-restricted-operation') {
         throw new Error(
-          "Account creation is disabled in Firebase Console. Please go to Firebase Console > Authentication > Settings > User actions, and enable 'Enable create (sign-up)'."
+          "Account creation is disabled in Firebase Console. Please enable 'Enable create (sign-up)' or use a privileged backend provisioning endpoint."
         );
       }
       throw new Error(authErr.message || "Failed to create user authentication account.");
     }
 
-    // 6. Write Firestore Documents using Primary App (Authenticated as Admin)
+    // 6. Write Firestore Documents Atomically using Primary App (Authenticated as Admin)
+    const serverTs = window.firebase.firestore.FieldValue && window.firebase.firestore.FieldValue.serverTimestamp
+      ? window.firebase.firestore.FieldValue.serverTimestamp()
+      : new Date().toISOString();
+
+    const cleanRosterData = { ...userData };
+    const regSync = cleanRosterData.registrationNumber || cleanRosterData.registrationNo || '';
+    if (regSync) {
+      cleanRosterData.registrationNumber = regSync;
+      cleanRosterData.registrationNo = regSync;
+    }
+
     const docData = {
-      ...userData,
+      ...cleanRosterData,
       uid: newUid,
       email: email,
       role: normalizedRole,
-      status: userData.status || "ACTIVE",
+      status: cleanRosterData.status || "ACTIVE",
       mustChangePassword: true,
-      createdAt: window.firebase.firestore.FieldValue.serverTimestamp(),
-      updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
+      activationEmailSent,
+      createdBy: callerEmail,
+      createdAt: serverTs,
+      updatedAt: serverTs
     };
 
     const userProfileDoc = {
       uid: newUid,
       email: email,
-      name: userData.name || email.split('@')[0],
+      name: cleanRosterData.name || email.split('@')[0],
       role: normalizedRole.toLowerCase(),
-      status: (userData.status || "ACTIVE").toLowerCase(),
+      status: (cleanRosterData.status || "ACTIVE").toLowerCase(),
       mustChangePassword: true,
-      createdAt: window.firebase.firestore.FieldValue.serverTimestamp(),
-      updatedAt: window.firebase.firestore.FieldValue.serverTimestamp()
+      createdAt: serverTs,
+      updatedAt: serverTs
     };
 
     try {
       const batch = db.batch();
-      
-      // Write role document (authorizedUsers / faculties / admins)
       batch.set(db.collection(collectionName).doc(email), docData);
 
-      // Write centralized user document (users/{uid})
+      if (normalizedRole === "STUDENT" && options.privateProfileData && typeof options.privateProfileData === 'object') {
+        batch.set(db.collection('studentPrivateProfiles').doc(email), {
+          ...options.privateProfileData,
+          email: email,
+          uid: newUid,
+          createdBy: callerEmail,
+          createdAt: serverTs,
+          updatedAt: serverTs
+        });
+      }
+
       batch.set(db.collection('users').doc(newUid), userProfileDoc);
-      
       await batch.commit();
     } catch (dbErr) {
       console.error("Firestore creation failed. Initiating rollback of Auth user...", dbErr);
 
-      // 7. Atomic Rollback: Delete the newly created Auth user via the secondary auth session
-      if (newUserCredential && newUserCredential.user) {
+      let rollbackSucceeded = false;
+      if (newUserCredential && newUserCredential.user && typeof newUserCredential.user.delete === 'function') {
         try {
           await newUserCredential.user.delete();
-          console.log(`Rollback successful: Deleted Auth user ${email} (${newUid})`);
+          rollbackSucceeded = true;
         } catch (cleanupErr) {
           console.warn("Rollback warning: Could not delete orphaned Auth user:", cleanupErr);
         }
       }
 
+      if (!rollbackSucceeded) {
+        try {
+          await db.collection('provisioningFailures').doc(email).set({
+            email,
+            uid: newUid,
+            role: normalizedRole,
+            status: 'ORPHAN_AUTH_REQUIRES_RECONCILIATION',
+            error: dbErr.message || String(dbErr),
+            callerEmail,
+            createdAt: new Date().toISOString()
+          });
+        } catch (_) {}
+        const partialErr = new Error(`Firestore save failed and Auth rollback could not complete for ${email} (${newUid}). Logged to provisioningFailures for reconciliation.`);
+        partialErr.code = 'PARTIAL_PROVISIONING_RECONCILIATION_REQUIRED';
+        throw partialErr;
+      }
+
       if (dbErr.code === 'permission-denied') {
         throw new Error("Permission denied: You do not have administrator permissions to save this user to Firestore.", { cause: dbErr });
       }
-      throw new Error("Failed to save user record to database: " + (dbErr.message || "Please check your network connection."), { cause: dbErr });
+      throw new Error("Failed to save user record to database (Auth account rolled back): " + (dbErr.message || "Network error."), { cause: dbErr });
     } finally {
-      // 8. Clean up Secondary Firebase App
       if (secondaryApp) {
         try {
           await secondaryApp.auth().signOut().catch(() => {});
           await secondaryApp.delete();
-        } catch (cleanupErr) {
-          console.warn("Secondary app cleanup notice:", cleanupErr);
-        }
+        } catch (_) {}
       }
     }
 
     return {
       success: true,
-      message: "User provisioned successfully.",
+      message: activationEmailSent
+        ? "User provisioned successfully. Password-setup activation link sent."
+        : "User provisioned successfully (share one-time activation password securely).",
       uid: newUid,
       email: email,
       role: normalizedRole,
-      tempPassword: tempPassword,
+      activationEmailSent,
+      tempPassword: options.returnTempPassword === true ? initialCredential : null,
       profile: docData
     };
   }
@@ -232,4 +284,3 @@ const CloudFunctionsService = {
 
 window.CloudFunctionsService = CloudFunctionsService;
 window.BackendSimulationService = CloudFunctionsService;
-

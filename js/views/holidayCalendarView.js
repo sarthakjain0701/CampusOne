@@ -12,12 +12,30 @@ const HolidayCalendarView = {
   hasLoadedGoogleEvents: false,
   errorLoadingGoogleEvents: null,
   infoLoadingGoogleEvents: null,
+  _listenerAttached: false,
+
+  afterRender() {
+    if (!this._listenerAttached && typeof HolidayService !== 'undefined' && HolidayService.subscribeHolidays) {
+      this._listenerAttached = true;
+      HolidayService.subscribeHolidays(() => {
+        if (typeof App !== 'undefined' && App.currentView === 'holiday-calendar') {
+          App.renderCurrentView();
+        } else {
+          this._listenerAttached = false;
+        }
+      }, 'holiday-calendar');
+    }
+    if (window.lucide) window.lucide.createIcons();
+  },
 
   async fetchGoogleEvents() {
     this.isLoading = true;
     App.renderCurrentView();
 
     try {
+      if (typeof HolidayService !== 'undefined' && HolidayService.fetchHolidaysFromFirestore) {
+        await HolidayService.fetchHolidaysFromFirestore();
+      }
       if (window.GoogleCalendarService) {
         await window.GoogleCalendarService.syncEventsToMemory();
         if (window.GoogleCalendarService.isConfigured === false) {
@@ -35,7 +53,7 @@ const HolidayCalendarView = {
     } catch (e) {
       this.hasLoadedGoogleEvents = true;
       this.infoLoadingGoogleEvents = null;
-      this.errorLoadingGoogleEvents = "Unable to load external calendar events. Please try again later.";
+      this.errorLoadingGoogleEvents = "Unable to load calendar events. Please try again later.";
     }
 
     this.isLoading = false;
@@ -129,16 +147,32 @@ const HolidayCalendarView = {
         </div>
       ` : ''}
 
-      <!-- FILTER BAR -->
-      <div class="card" style="margin-bottom:1.5rem;">
-        <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
-          <span style="font-weight:600; font-size:0.85rem; margin-right:0.5rem;">Filter Category:</span>
-          <button class="btn-secondary ${this.filterType === 'ALL' ? 'active-filter' : ''}" onclick="HolidayCalendarView.setFilter('ALL')">All Events</button>
-          <button class="btn-secondary ${this.filterType === 'NATIONAL' ? 'active-filter' : ''}" onclick="HolidayCalendarView.setFilter('NATIONAL')">National</button>
-          <button class="btn-secondary ${this.filterType === 'FESTIVAL' ? 'active-filter' : ''}" onclick="HolidayCalendarView.setFilter('FESTIVAL')">Festivals</button>
-          <button class="btn-secondary ${this.filterType === 'COLLEGE' ? 'active-filter' : ''}" onclick="HolidayCalendarView.setFilter('COLLEGE')">College Events</button>
-          <button class="btn-secondary ${this.filterType === 'ACADEMIC' ? 'active-filter' : ''}" onclick="HolidayCalendarView.setFilter('ACADEMIC')">Academic</button>
-          <button class="btn-secondary ${this.filterType === 'OTHER' ? 'active-filter' : ''}" onclick="HolidayCalendarView.setFilter('OTHER')">Other</button>
+      <!-- FILTER BAR & COLOR LEGEND -->
+      <div class="card" style="margin-bottom:1rem;">
+        <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center; justify-content:space-between;">
+          <div style="display:flex; flex-wrap:wrap; gap:0.45rem; align-items:center;">
+            <span style="font-weight:600; font-size:0.82rem; margin-right:0.25rem;">Filter:</span>
+            <button class="btn-secondary btn-sm ${this.filterType === 'ALL' ? 'active-filter' : ''}" onclick="HolidayCalendarView.setFilter('ALL')">All Events</button>
+            <button class="btn-secondary btn-sm ${this.filterType === 'NATIONAL' ? 'active-filter' : ''}" onclick="HolidayCalendarView.setFilter('NATIONAL')">National</button>
+            <button class="btn-secondary btn-sm ${this.filterType === 'FESTIVAL' ? 'active-filter' : ''}" onclick="HolidayCalendarView.setFilter('FESTIVAL')">Festivals</button>
+            <button class="btn-secondary btn-sm ${this.filterType === 'COLLEGE' ? 'active-filter' : ''}" onclick="HolidayCalendarView.setFilter('COLLEGE')">College Events</button>
+            <button class="btn-secondary btn-sm ${this.filterType === 'ACADEMIC' ? 'active-filter' : ''}" onclick="HolidayCalendarView.setFilter('ACADEMIC')">Academic</button>
+            <button class="btn-secondary btn-sm ${this.filterType === 'OTHER' ? 'active-filter' : ''}" onclick="HolidayCalendarView.setFilter('OTHER')">Other</button>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; font-size:0.78rem; font-weight:700;" aria-label="Calendar Colour Key">
+            <span style="display:inline-flex; align-items:center; gap:5px; color:#991B1B;">
+              <span style="width:14px; height:14px; border-radius:4px; background:#FEE2E2; border:1px solid #FCA5A5; display:inline-block;"></span>
+              Weekend / Weekly Off
+            </span>
+            <span style="display:inline-flex; align-items:center; gap:5px; color:#92400E;">
+              <span style="width:14px; height:14px; border-radius:4px; background:#FEF3C7; border:1px solid #F59E0B; display:inline-block;"></span>
+              Official College Holidays
+            </span>
+            <span style="display:inline-flex; align-items:center; gap:5px; color:#0F172A;">
+              <span style="width:14px; height:14px; border-radius:4px; background:#FFFFFF; border:1px solid #CBD5E1; display:inline-block;"></span>
+              Regular Working Days
+            </span>
+          </div>
         </div>
       </div>
 
@@ -199,58 +233,64 @@ const HolidayCalendarView = {
               const day = i + 1;
               const hols = monthHolidaysMap[day] || [];
               const isToday = isCurrentMonth && day === todayNum;
-              
-              // Calculate day of week index to visually distinct Saturday and Sunday
+
+              // Weekend (Sat/Sun) = Red, Official Holiday = Yellow, Regular Working Day = White
               const dow = (startDayOffset + i) % 7;
-              const isWeekend = (dow === 5 || dow === 6); // Sat or Sun
-              
+              const isWeekend = (dow === 5 || dow === 6);
               const hasEvents = hols.length > 0;
-              
-              // Distinct visual if it's weekend
-              let bg = isToday ? '#EFF6FF' : (isWeekend ? '#F8FAFC' : '#FFFFFF');
-              let border = isToday ? '#2563EB' : (isWeekend ? '#E2E8F0' : '#E2E8F0');
-              
+
+              let bg = '#FFFFFF';
+              let border = '#E2E8F0';
+              let numColor = '#0F172A';
+
               if (hasEvents) {
-                 bg = '#FEF3C7';
-                 border = '#FDE68A';
+                bg = '#FEF3C7';
+                border = '#F59E0B';
+                numColor = '#92400E';
+              } else if (isWeekend) {
+                bg = '#FEE2E2';
+                border = '#FCA5A5';
+                numColor = '#991B1B';
               }
 
+              const todayRing = isToday ? 'box-shadow: inset 0 0 0 2px #2563EB;' : '';
+
               return `
-                <div 
+                <div
                   style="
-                    min-height:85px; 
-                    padding:0.5rem; 
-                    border-radius:8px; 
-                    border: 1px solid ${border}; 
+                    min-height:62px;
+                    padding:0.4rem;
+                    border-radius:8px;
+                    border: 1px solid ${border};
                     background: ${bg};
-                    display:flex; 
-                    flex-direction:column; 
+                    ${todayRing}
+                    display:flex;
+                    flex-direction:column;
                     text-align:left;
                     overflow:hidden;
                   "
                 >
-                  <div style="font-weight:700; font-size:0.85rem; color:${hasEvents ? '#92400E' : isToday ? '#1E40AF' : (isWeekend ? '#94A3B8' : 'var(--color-navy-dark)')}; display:flex; justify-content:space-between;">
+                  <div style="font-weight:700; font-size:0.82rem; color:${numColor}; display:flex; justify-content:space-between; align-items:center;">
                     <span>${day}</span>
-                    ${isToday ? '<span style="font-size:0.65rem; background:#2563EB; color:#FFF; padding:1px 4px; border-radius:4px;">TODAY</span>' : ''}
+                    ${isToday ? '<span style="font-size:0.6rem; background:#2563EB; color:#FFF; padding:1px 4px; border-radius:4px;">TODAY</span>' : ''}
                   </div>
-                  
-                  <div style="flex:1; margin-top:4px; overflow-y:auto; padding-right:2px; display:flex; flex-direction:column; gap:4px;">
-                    ${isWeekend && !hasEvents ? `<div style="font-size:0.7rem; color:#94A3B8; text-align:center; margin-top:8px;">WEEKEND OFF</div>` : ''}
-                    
+
+                  <div style="flex:1; margin-top:3px; overflow-y:auto; display:flex; flex-direction:column; gap:3px;">
+                    ${isWeekend && !hasEvents ? `<div style="font-size:0.65rem; font-weight:700; color:#B91C1C; text-align:center; margin-top:4px;">WEEKLY OFF</div>` : ''}
+
                     ${hols.map(hol => `
-                      <div 
+                      <div
                         onclick="HolidayCalendarView.openHolidayDetails('${hol.id}')"
                         style="
-                          font-size:0.7rem; 
-                          font-weight:700; 
-                          color:${hol.source === 'GOOGLE_CALENDAR' ? '#1D4ED8' : '#B45309'}; 
-                          background:${hol.source === 'GOOGLE_CALENDAR' ? '#DBEAFE' : 'transparent'};
-                          padding:${hol.source === 'GOOGLE_CALENDAR' ? '4px' : '0'};
+                          font-size:0.68rem;
+                          font-weight:700;
+                          color:${hol.source === 'GOOGLE_CALENDAR' ? '#1D4ED8' : '#92400E'};
+                          background:${hol.source === 'GOOGLE_CALENDAR' ? '#DBEAFE' : 'rgba(255,255,255,0.65)'};
+                          padding:2px 4px;
                           border-radius:4px;
-                          line-height:1.2; 
+                          line-height:1.2;
                           word-break:break-word;
                           cursor:pointer;
-                          margin-bottom:2px;
                         ">
                         ${hol.source === 'GOOGLE_CALENDAR' ? '📅' : '🎉'} ${hol.name}
                       </div>
@@ -390,14 +430,14 @@ const HolidayCalendarView = {
         {
           text: 'Add Holiday',
           className: 'btn-primary',
-          onClick: () => {
+          onClick: async () => {
             const name = document.getElementById('hol-name').value;
             const date = document.getElementById('hol-date').value;
             const type = document.getElementById('hol-type').value;
             const description = document.getElementById('hol-desc').value;
 
             try {
-              HolidayService.createHoliday({ name, date, type, description });
+              await HolidayService.createHoliday({ name, date, type, description });
               UIService.showToast("Holiday added to calendar!", "success");
               UIService.closeModal();
               App.renderCurrentView();
@@ -453,14 +493,14 @@ const HolidayCalendarView = {
         {
           text: 'Save Changes',
           className: 'btn-primary',
-          onClick: () => {
+          onClick: async () => {
             const name = document.getElementById('edit-hol-name').value;
             const date = document.getElementById('edit-hol-date').value;
             const type = document.getElementById('edit-hol-type').value;
             const description = document.getElementById('edit-hol-desc').value;
 
             try {
-              HolidayService.updateHoliday(id, { name, date, type, description });
+              await HolidayService.updateHoliday(id, { name, date, type, description });
               UIService.showToast("Holiday updated successfully!", "success");
               UIService.closeModal();
               App.renderCurrentView();
@@ -474,10 +514,14 @@ const HolidayCalendarView = {
   },
 
   deleteHoliday(id) {
-    UIService.showConfirm("Delete Holiday", "Are you sure you want to remove this holiday?", () => {
-      HolidayService.deleteHoliday(id);
-      UIService.showToast("Holiday deleted.", "info");
-      App.renderCurrentView();
+    UIService.showConfirm("Delete Holiday", "Are you sure you want to remove this holiday?", async () => {
+      try {
+        await HolidayService.deleteHoliday(id);
+        UIService.showToast("Holiday deleted.", "info");
+        App.renderCurrentView();
+      } catch (err) {
+        UIService.showToast(err.message || "Failed to delete holiday.", "danger");
+      }
     });
   }
 };

@@ -13,16 +13,25 @@ const ExamFormView = {
   loading: true,
   error: null,
   _isFetching: false,
+  _loadedForUid: null,
   student: null,
   examPeriods: [],
   submissions: [],
   subjects: [],
 
+  retry() {
+    this.loading = true;
+    this.initialized = false;
+    this.error = null;
+    this._loadedForUid = null;
+    this.fetchData();
+  },
+
   render(params = {}) {
     const user = authService.getCurrentUser();
     if (!user) return `<div>Please log in.</div>`;
 
-    if (!this.initialized) {
+    if (this.loading && !this.initialized) {
       return `<div style="padding:3rem; text-align:center;">
                 <div class="spinner" style="border:4px solid #F1F5F9; border-top:4px solid var(--color-primary); border-radius:50%; width:40px; height:40px; animation:spin 1s linear infinite; margin: 0 auto;"></div>
                 <p style="margin-top:1rem; color:var(--color-text-muted);">Loading examination form...</p>
@@ -33,7 +42,7 @@ const ExamFormView = {
       return `<div style="padding:3rem; text-align:center; color:var(--color-danger);">
                 <i data-lucide="alert-circle" style="width:48px; height:48px; margin-bottom:1rem; color:var(--color-danger);"></i>
                 <p>${this.error}</p>
-                <button class="btn-primary" style="margin-top:1rem; margin-left:auto; margin-right:auto;" onclick="ExamFormView.fetchData()">Try Again</button>
+                <button class="btn-primary" style="margin-top:1rem; margin-left:auto; margin-right:auto;" onclick="ExamFormView.retry()">Try Again</button>
               </div>`;
     }
 
@@ -64,32 +73,52 @@ const ExamFormView = {
 
     try {
       const user = authService.getCurrentUser();
-      
+      if (!user) {
+        this.loading = false;
+        this.initialized = true;
+        this._isFetching = false;
+        App.renderCurrentView();
+        return;
+      }
+      const uidKey = String(user.uid || user.id || user.email || '');
+
       const fetchPromise = (async () => {
-         // Safe Auth State
-         this.student = { 
-           id: user.uid || user.id, 
-           name: user.name || user.displayName || 'Student', 
-           email: user.email, 
-           department: user.department || 'CSE', 
-           semester: user.semester || 1,
-           section: user.section || 'A',
-           rollNumber: user.rollNumber || '—',
+         let resolvedStudent = null;
+         if (typeof studentService !== 'undefined' && studentService.resolveStudentProfile) {
+           resolvedStudent = await studentService.resolveStudentProfile(user).catch(() => null);
+         }
+
+         this.student = resolvedStudent || {
+           id: user.uid || user.id,
+           name: user.name || user.displayName || 'Student',
+           email: user.email,
+           department: user.department || '',
+           semester: user.semester || '',
+           section: user.section || '',
+           rollNumber: user.rollNumber || user.rollNo || '—',
            registrationNumber: user.registrationNumber || '—'
          };
 
-         // Optimize Data Fetches - use ExamFormService to load all necessary data securely
          if (typeof ExamFormService !== 'undefined') {
             this.examPeriods = await ExamFormService.getExamPeriods();
-            this.submissions = await ExamFormService.getStudentExamForms(this.student.id);
+            this.submissions = await ExamFormService.getStudentExamForms(this.student.id, this.student.email || user.email);
          } else {
             this.examPeriods = [];
             this.submissions = [];
          }
 
          if (typeof subjectService !== 'undefined') {
-            const allSubjs = subjectService.getSubjects ? subjectService.getSubjects() : [];
-            this.subjects = allSubjs.filter(s => s.department === this.student.department && s.semester === Number(this.student.semester));
+            let allSubjs = [];
+            if (subjectService.getSubjectsFromFirestore) {
+              allSubjs = await subjectService.getSubjectsFromFirestore().catch(() => []);
+            }
+            if (!allSubjs || allSubjs.length === 0) {
+              allSubjs = subjectService.getSubjects ? subjectService.getSubjects() : [];
+            }
+            this.subjects = (allSubjs || []).filter(s =>
+              (!this.student.department || s.department === this.student.department) &&
+              (!this.student.semester || Number(s.semester) === Number(this.student.semester))
+            );
          } else {
             this.subjects = [];
          }
@@ -99,6 +128,7 @@ const ExamFormView = {
       const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Request timed out')), 10000));
       await Promise.race([fetchPromise, timeoutPromise]);
 
+      this._loadedForUid = uidKey;
       this.loading = false;
       this.initialized = true;
       this._isFetching = false;
@@ -114,7 +144,10 @@ const ExamFormView = {
   },
 
   afterRender() {
-    if (!this.initialized && !this._isFetching && !this.error) {
+    const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
+    if (!user) return;
+    const uidKey = String(user.uid || user.id || user.email || '');
+    if ((!this.initialized || this._loadedForUid !== uidKey) && !this._isFetching && !this.error) {
        this.fetchData();
     }
   },
@@ -123,9 +156,13 @@ const ExamFormView = {
   // DASHBOARD VIEW (ACTIVE EXAMS & SUBMISSION HISTORY)
   // --------------------------------------------------------------------------
   renderDashboard(student) {
-    const examPeriods = this.examPeriods;
-    const activePeriods = examPeriods.filter(p => p.status === 'OPEN' || p.status === 'UPCOMING');
-    const submissions = this.submissions;
+    const examPeriods = this.examPeriods || [];
+    const activePeriods = examPeriods.filter(p =>
+      p &&
+      (p.status === 'OPEN' || p.status === 'UPCOMING') &&
+      (!p.semester || !student.semester || Number(p.semester) === Number(student.semester))
+    );
+    const submissions = this.submissions || [];
 
     return `
       <div class="page-header">
@@ -134,14 +171,20 @@ const ExamFormView = {
       </div>
 
       <!-- ACTIVE EXAM PERIODS -->
-      <div class="card" style="margin-bottom: 2rem;">
+      <div class="card" style="margin-bottom: 1.5rem;">
         <div class="card-header">
           <h3 class="card-title"><i data-lucide="file-signature"></i> Active Exam Registrations</h3>
         </div>
 
         ${activePeriods.length === 0 ? `
           <div style="padding: 2rem; text-align: center; color: var(--color-text-muted);">
-            No active exam registration periods at this time.
+            <i data-lucide="file-x-2" style="width:36px; height:36px; color:#64748B; margin-bottom:0.65rem;" aria-hidden="true"></i>
+            <div style="font-size:1.05rem; font-weight:700; color:var(--color-navy-dark); margin-bottom:0.3rem;">
+              Examination form is currently not available.
+            </div>
+            <div style="font-size:0.86rem;">
+              Please check back after the Admin publishes the examination form for your semester.
+            </div>
           </div>
         ` : `
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; padding: 1rem 0;">
@@ -598,34 +641,38 @@ const ExamFormView = {
     );
   },
 
-  executeSubmission() {
+  async executeSubmission() {
     const user = authService.getCurrentUser();
-    const students = DataStore.get('STUDENTS');
-    const student = students.find(s => s.email === user.email || s.userId === user.uid) || students[0];
+    const student = this.student || {
+      id: user ? (user.uid || user.id) : '',
+      name: user ? (user.name || user.displayName) : 'Student',
+      registrationNumber: '—',
+      rollNumber: '—'
+    };
 
     try {
       // 1. Create form
-      const form = ExamFormService.createExamForm({
+      const form = await ExamFormService.createExamForm({
         studentId: student.id,
+        studentEmail: student.email || user.email,
         examId: this.selectedExamPeriodId,
         selectedSubjectIds: this.selectedSubjectIds
       });
 
-      // 2. Submit form with frontend payload for simulated backend verification test
-      // In production, the backend would pull this from session/db natively.
+      // 2. Submit form
       const payload = {
         name: student.name,
         registrationNumber: student.registrationNumber || student.rollNumber
       };
-      
-      const submitted = ExamFormService.submitExamForm(form.id, payload);
-      
+
+      const submitted = await ExamFormService.submitExamForm(form.id, payload);
+
       this.reviewFormData = submitted;
       this.viewMode = 'success';
       if (submitted.isAutoApproved) {
         UIService.showToast("Exam form auto-approved! Hall ticket generated.", "success");
       } else {
-        UIService.showToast("Exam form submitted. Pending manual review.", "warning");
+        UIService.showToast("Exam form submitted for Admin review & eligibility clearance.", "info");
       }
       App.renderCurrentView();
     } catch (err) {

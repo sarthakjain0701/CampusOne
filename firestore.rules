@@ -8,7 +8,7 @@ service cloud.firestore {
     // ============================================================
 
     function isAuthenticated() {
-      return request.auth != null;
+      return request.auth != null && request.auth.token.email != null;
     }
 
     function getUserEmail() {
@@ -50,6 +50,23 @@ service cloud.firestore {
              get(/databases/$(database)/documents/faculties/$(getUserEmail())).data.status == 'ACTIVE';
     }
 
+    function getHallTicket(ticketId) {
+      return get(/databases/$(database)/documents/hallTickets/$(ticketId));
+    }
+
+    function isHallTicketUnlocked(ticketId) {
+      return exists(/databases/$(database)/documents/hallTickets/$(ticketId)) &&
+             (getHallTicket(ticketId).data.status in ['AVAILABLE', 'PUBLISHED']) &&
+             (getHallTicket(ticketId).data.feePaid == true ||
+              getHallTicket(ticketId).data.adminApproved == true);
+    }
+
+    function isHallTicketOwner(ticketId) {
+      return getHallTicket(ticketId).data.studentEmail == getUserEmail() ||
+             getHallTicket(ticketId).data.studentId == getUserEmail() ||
+             getHallTicket(ticketId).data.studentId == request.auth.uid;
+    }
+
     // ============================================================
     // Admins
     // ============================================================
@@ -62,7 +79,7 @@ service cloud.firestore {
     }
 
     // ============================================================
-    // Faculties
+    // Faculties, Lab Assistants & Librarians
     // ============================================================
 
     match /faculties/{email} {
@@ -85,12 +102,13 @@ service cloud.firestore {
     }
 
     // ============================================================
-    // Students
+    // Students — Roster-Safe Core Profile (No Sensitive PII)
     // ============================================================
 
     match /authorizedUsers/{email} {
       allow read: if isAdmin() ||
                   isFaculty() ||
+                  isLibrarian() ||
                   (isAuthenticated() && email == getUserEmail());
 
       allow create, delete: if isAdmin();
@@ -104,12 +122,67 @@ service cloud.firestore {
                          'role',
                          'status',
                          'uid',
+                         'email',
                          'registrationNo',
+                         'registrationNumber',
+                         'enrollmentNumber',
                          'rollNumber',
-                         'email'
+                         'rollNo',
+                         'department',
+                         'branch',
+                         'programme',
+                         'semester',
+                         'currentSemester',
+                         'section',
+                         'academicYear',
+                         'enrollmentYear',
+                         'batch',
+                         'academicHold',
+                         'academicHoldReason',
+                         'promotionHistory',
+                         'feePaid',
+                         'adminApproved'
                        ]));
     }
 
+    // ============================================================
+    // Students — Restricted Private Profile (Personal, Contact, Parent, Address, Admission, Additional)
+    // Faculty, Lab Assistant, Librarian & other Students DENIED.
+    // ============================================================
+
+    match /studentPrivateProfiles/{email} {
+      allow read: if isAdmin() ||
+                  (isStudent() && email == getUserEmail());
+
+      allow create, delete: if isAdmin();
+
+      allow update: if isAdmin() ||
+                    (isStudent() &&
+                     email == getUserEmail() &&
+                     request.resource.data.diff(resource.data)
+                       .affectedKeys()
+                       .hasOnly([
+                         'phone',
+                         'residentialAddress',
+                         'city',
+                         'state',
+                         'pinCode',
+                         'updatedAt'
+                       ]));
+    }
+
+    // ============================================================
+    // Legacy Students Collection (Read-only Self / Admin)
+    // ============================================================
+
+    match /students/{studentId} {
+      allow read: if isAdmin() ||
+                  (isStudent() &&
+                   (resource.data.email == getUserEmail() ||
+                    resource.data.uid == request.auth.uid));
+
+      allow write: if isAdmin();
+    }
 
     // ============================================================
     // User Session Records
@@ -118,10 +191,18 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isAuthenticated() &&
                   (uid == request.auth.uid || isAdmin());
-                  
-      allow create: if isAuthenticated() && 
-                    (uid == request.auth.uid || isAdmin());
-                    
+
+      allow create: if isAdmin() ||
+                    (isAuthenticated() &&
+                     uid == request.auth.uid &&
+                     request.resource.data.uid == request.auth.uid &&
+                     request.resource.data.email.lower() == getUserEmail() &&
+                     ((request.resource.data.role == 'admin' && isAdmin()) ||
+                      (request.resource.data.role == 'faculty' && isFaculty()) ||
+                      (request.resource.data.role == 'lab_assistant' && isLabAssistant()) ||
+                      (request.resource.data.role == 'librarian' && isLibrarian()) ||
+                      (request.resource.data.role == 'student' && isStudent())));
+
       allow update: if isAdmin() ||
                     (isAuthenticated() &&
                      uid == request.auth.uid &&
@@ -133,12 +214,12 @@ service cloud.firestore {
                          'uid',
                          'email'
                        ]));
-                       
+
       allow delete: if isAdmin();
     }
 
     // ============================================================
-    // Library - Books
+    // Library Collections
     // ============================================================
 
     match /libraryBooks/{document=**} {
@@ -146,94 +227,70 @@ service cloud.firestore {
       allow write: if isAdmin() || isLibrarian();
     }
 
-    // ============================================================
-    // Library - Book Copies
-    // ============================================================
-
     match /libraryBookCopies/{document=**} {
       allow read: if isAuthenticated();
       allow write: if isAdmin() || isLibrarian();
     }
-
-    // ============================================================
-    // Library - Categories
-    // ============================================================
 
     match /libraryCategories/{document=**} {
       allow read: if isAuthenticated();
       allow write: if isAdmin() || isLibrarian();
     }
 
-    // ============================================================
-    // Library - Authors
-    // ============================================================
-
     match /libraryAuthors/{document=**} {
       allow read: if isAuthenticated();
       allow write: if isAdmin() || isLibrarian();
     }
-
-    // ============================================================
-    // Library - Publishers
-    // ============================================================
 
     match /libraryPublishers/{document=**} {
       allow read: if isAuthenticated();
       allow write: if isAdmin() || isLibrarian();
     }
 
-    // ============================================================
-    // Library - Settings
-    // ============================================================
-
     match /librarySettings/{document=**} {
       allow read: if isAuthenticated();
       allow write: if isAdmin() || isLibrarian();
     }
 
-    // ============================================================
-    // Library - Transactions
-    // ============================================================
-
     match /libraryTransactions/{docId} {
       allow read: if isAdmin() ||
                   isLibrarian() ||
                   (isAuthenticated() &&
-                   resource.data.memberEmail == getUserEmail());
+                   (resource.data.memberEmail == getUserEmail() ||
+                    resource.data.userId == getUserEmail() ||
+                    resource.data.userId == request.auth.uid));
 
       allow write: if isAdmin() || isLibrarian();
     }
-
-    // ============================================================
-    // Library - Fines
-    // ============================================================
 
     match /libraryFines/{docId} {
       allow read: if isAdmin() ||
                   isLibrarian() ||
                   (isAuthenticated() &&
-                   resource.data.memberEmail == getUserEmail());
+                   (resource.data.memberEmail == getUserEmail() ||
+                    resource.data.userId == getUserEmail() ||
+                    resource.data.userId == request.auth.uid));
 
       allow write: if isAdmin() || isLibrarian();
     }
-
-    // ============================================================
-    // Library - Reservations
-    // ============================================================
 
     match /libraryReservations/{docId} {
       allow read: if isAdmin() ||
                   isLibrarian() ||
                   (isAuthenticated() &&
-                   resource.data.memberEmail == getUserEmail());
+                   (resource.data.memberEmail == getUserEmail() ||
+                    resource.data.userId == request.auth.uid));
 
-      allow write: if isAdmin() || isLibrarian() ||
-                   (isAuthenticated() &&
-                    request.resource.data.memberEmail == getUserEmail());
+      allow create, update: if isAdmin() ||
+                            isLibrarian() ||
+                            (isStudent() &&
+                             request.resource.data.memberEmail == getUserEmail());
+
+      allow delete: if isAdmin() || isLibrarian();
     }
 
     // ============================================================
-    // Academic Reference Data
+    // Academic Reference Data & Faculty Assignments
     // ============================================================
 
     match /subjects/{docId} {
@@ -251,6 +308,293 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    match /assignments/{docId} {
+      allow read: if isAdmin() || isFaculty() || isLabAssistant();
+      allow write: if isAdmin();
+    }
+
+    match /attendanceAssignments/{docId} {
+      allow read: if isAdmin() || isFaculty() || isLabAssistant();
+      allow write: if isAdmin();
+    }
+
+    // ============================================================
+    // Attendance Records
+    // ============================================================
+
+    match /attendance/{docId} {
+      allow read: if isAdmin() ||
+                  isFaculty() ||
+                  (isStudent() &&
+                   (resource.data.studentId == getUserEmail() ||
+                    resource.data.studentEmail == getUserEmail() ||
+                    resource.data.studentId == request.auth.uid));
+
+      allow create, update: if (isAdmin() || isFaculty()) &&
+                            request.resource.data.status in ['PRESENT', 'ABSENT'] &&
+                            request.resource.data.studentId is string &&
+                            request.resource.data.subjectId is string &&
+                            request.resource.data.date is string;
+
+      allow delete: if isAdmin();
+    }
+
+    // ============================================================
+    // Timetables & Official Holidays
+    // ============================================================
+
+    match /timetables/{docId} {
+      allow read: if isAdmin() || isFaculty() || isLabAssistant() || isStudent();
+      allow write: if isAdmin();
+    }
+
+    match /masterTimetables/{docId} {
+      allow read: if isAdmin() || isFaculty() || isLabAssistant() || isStudent();
+      allow write: if isAdmin();
+    }
+
+    match /timetableExceptions/{docId} {
+      allow read: if isAdmin() || isFaculty() || isLabAssistant() || isStudent();
+      allow write: if isAdmin() || isFaculty();
+    }
+
+    match /holidays/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // ============================================================
+    // Digital Learning Resources
+    // ============================================================
+
+    match /learningResources/{docId} {
+      allow read: if isAdmin() ||
+                  isFaculty() ||
+                  isLabAssistant() ||
+                  (isStudent() && resource.data.status == 'ACTIVE');
+
+      allow create: if isAdmin() || isFaculty() || isLabAssistant();
+
+      allow update: if isAdmin() ||
+                    ((isFaculty() || isLabAssistant()) &&
+                     (resource.data.facultyId == request.auth.uid ||
+                      resource.data.uploadedBy == getUserEmail()) &&
+                     request.resource.data.status == resource.data.status);
+
+      allow delete: if isAdmin() ||
+                    ((isFaculty() || isLabAssistant()) &&
+                     (resource.data.facultyId == request.auth.uid ||
+                      resource.data.uploadedBy == getUserEmail()));
+    }
+
+    // ============================================================
+    // Examination Periods, Exam Forms & Marks / Results
+    // ============================================================
+
+    match /examPeriods/{docId} {
+      allow read: if isAdmin() || isFaculty() || isStudent();
+      allow write: if isAdmin();
+    }
+
+    match /examForms/{docId} {
+      allow read: if isAdmin() ||
+                  (isStudent() &&
+                   (resource.data.studentEmail == getUserEmail() ||
+                    resource.data.studentId == getUserEmail() ||
+                    resource.data.studentId == request.auth.uid));
+
+      allow create: if isAdmin() ||
+                    (isStudent() &&
+                     (request.resource.data.studentEmail == getUserEmail() ||
+                      request.resource.data.studentId == getUserEmail()) &&
+                     request.resource.data.status in ['NOT_SUBMITTED', 'SUBMITTED', 'MANUAL_REVIEW_REQUIRED'] &&
+                     !request.resource.data.keys().hasAny(['feePaid', 'adminApproved', 'reviewedBy']));
+
+      allow update: if isAdmin() ||
+                    (isStudent() &&
+                     (resource.data.studentEmail == getUserEmail() ||
+                      resource.data.studentId == getUserEmail()) &&
+                     resource.data.status == 'NOT_SUBMITTED' &&
+                     request.resource.data.status in ['SUBMITTED', 'MANUAL_REVIEW_REQUIRED'] &&
+                     !request.resource.data.diff(resource.data)
+                       .affectedKeys()
+                       .hasAny(['studentId', 'studentEmail', 'examId', 'reviewedBy', 'reviewedAt', 'feePaid', 'adminApproved']));
+
+      allow delete: if isAdmin();
+    }
+
+    // Preview-safe Hall Ticket metadata + Authoritative Eligibility Flags
+    match /hallTickets/{ticketId} {
+      allow read: if isAdmin() ||
+                  (isStudent() &&
+                   (resource.data.studentEmail == getUserEmail() ||
+                    resource.data.studentId == getUserEmail() ||
+                    resource.data.studentId == request.auth.uid));
+
+      allow write: if isAdmin();
+    }
+
+    // Protected Hall Ticket Subjects, Codes, Dates & Timings
+    // Physically blocked in Firestore unless PUBLISHED/AVAILABLE AND (feePaid || adminApproved)
+    match /hallTicketSchedules/{ticketId} {
+      allow read: if isAdmin() ||
+                  (isStudent() &&
+                   isHallTicketUnlocked(ticketId) &&
+                   isHallTicketOwner(ticketId));
+
+      allow write: if isAdmin();
+    }
+
+    match /midTermMarks/{docId} {
+      allow read: if isAdmin() ||
+                  isFaculty() ||
+                  (isStudent() &&
+                   resource.data.status == 'PUBLISHED' &&
+                   (resource.data.studentId == getUserEmail() ||
+                    resource.data.studentEmail == getUserEmail() ||
+                    resource.data.studentId == request.auth.uid));
+
+      allow create, update: if isAdmin() || isFaculty();
+      allow delete: if isAdmin();
+    }
+
+    match /examResults/{docId} {
+      allow read: if isAdmin() ||
+                  isFaculty() ||
+                  (isStudent() &&
+                   resource.data.status == 'PUBLISHED' &&
+                   (resource.data.studentId == getUserEmail() ||
+                    resource.data.studentEmail == getUserEmail() ||
+                    resource.data.studentId == request.auth.uid));
+
+      allow create, update: if isAdmin() || isFaculty();
+      allow delete: if isAdmin();
+    }
+
+    // ============================================================
+    // Notifications, Independent Per-User Read Receipts & Push Tokens
+    // ============================================================
+
+    match /notifications/{docId} {
+      allow read: if isAdmin() ||
+                  (isAuthenticated() &&
+                   (resource.data.recipientUid == request.auth.uid ||
+                    resource.data.recipientEmail == getUserEmail() ||
+                    resource.data.recipientId == request.auth.uid ||
+                    resource.data.recipientId == getUserEmail())) ||
+                  (isAuthenticated() &&
+                   resource.data.recipientId == 'ALL' &&
+                   (resource.data.recipientRole == 'ALL' ||
+                    (isStudent() && resource.data.recipientRole == 'STUDENT') ||
+                    (isFaculty() && resource.data.recipientRole == 'FACULTY') ||
+                    (isLibrarian() && resource.data.recipientRole == 'LIBRARIAN') ||
+                    (isLabAssistant() && resource.data.recipientRole == 'LAB_ASSISTANT')));
+
+      allow create: if isAdmin() ||
+                    (isFaculty() &&
+                     request.resource.data.category in ['ATTENDANCE_SHORTAGE', 'EXAM_RESULTS_PUBLISHED', 'TIMETABLE_CHANGE', 'ATTENDANCE', 'RESULT', 'TIMETABLE']) ||
+                    (isLibrarian() &&
+                     request.resource.data.category in ['LIBRARY_TRANSACTION', 'LIBRARY_REMINDER_FINE', 'LIBRARY']);
+
+      allow update: if isAdmin() ||
+                    (isFaculty() &&
+                     resource.data.category in ['ATTENDANCE_SHORTAGE', 'ATTENDANCE'] &&
+                     request.resource.data.category == resource.data.category) ||
+                    (isAuthenticated() &&
+                     resource.data.recipientId != 'ALL' &&
+                     (resource.data.recipientUid == request.auth.uid ||
+                      resource.data.recipientEmail == getUserEmail() ||
+                      resource.data.recipientId == request.auth.uid ||
+                      resource.data.recipientId == getUserEmail()) &&
+                     request.resource.data.diff(resource.data)
+                       .affectedKeys()
+                       .hasOnly(['isRead', 'read', 'readAt']));
+
+      allow delete: if isAdmin();
+    }
+
+    match /notificationReads/{receiptId} {
+      allow read: if isAdmin() ||
+                  (isAuthenticated() &&
+                   (resource.data.uid == request.auth.uid ||
+                    resource.data.userEmail == getUserEmail()));
+
+      allow create, update: if isAuthenticated() &&
+                            receiptId == (request.auth.uid + '_' + request.resource.data.notificationId) &&
+                            request.resource.data.uid == request.auth.uid &&
+                            request.resource.data.userEmail == getUserEmail();
+
+      allow delete: if isAdmin();
+    }
+
+    match /pushSubscriptions/{tokenHash} {
+      allow read, delete: if isAdmin() ||
+                          (isAuthenticated() && resource.data.uid == request.auth.uid);
+
+      allow create, update: if isAuthenticated() &&
+                            request.resource.data.uid == request.auth.uid &&
+                            request.resource.data.userEmail == getUserEmail();
+    }
+
+    // ============================================================
+    // Semester Promotion, Provisioning Recovery & Migration Audits (Admin Only)
+    // ============================================================
+
+    match /promotionConfigs/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /promotionJobs/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /provisioningFailures/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /migrationAudit/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    // ============================================================
+    // Laboratories & Lab Problem Reports
+    // ============================================================
+
+    match /laboratories/{labId} {
+      allow read: if isAdmin() || isLabAssistant() || isFaculty();
+      allow write: if isAdmin() || isLabAssistant();
+
+      match /equipment/{eqId} {
+        allow read: if isAdmin() || isLabAssistant() || isFaculty();
+        allow write: if isAdmin() || isLabAssistant();
+      }
+
+      match /instructions/{instId} {
+        allow read: if isAdmin() || isLabAssistant() || isFaculty();
+        allow write: if isAdmin() || isLabAssistant();
+      }
+    }
+
+    match /labProblemReports/{docId} {
+      allow read: if isAdmin() ||
+                  (isLabAssistant() && resource.data.reportedByUid == request.auth.uid);
+
+      allow create: if isAdmin() ||
+                    (isLabAssistant() && request.resource.data.reportedByUid == request.auth.uid);
+
+      allow update, delete: if isAdmin();
+    }
+
+    match /labProblems/{docId} {
+      allow read: if isAdmin() ||
+                  (isLabAssistant() && resource.data.reportedByUid == request.auth.uid);
+
+      allow create: if isAdmin() ||
+                    (isLabAssistant() && request.resource.data.reportedByUid == request.auth.uid);
+
+      allow update, delete: if isAdmin();
+    }
+
     // ============================================================
     // Default Deny
     // ============================================================
@@ -258,6 +602,5 @@ service cloud.firestore {
     match /{document=**} {
       allow read, write: if false;
     }
-
   }
 }

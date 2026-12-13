@@ -126,7 +126,11 @@ const ExamResultService = {
       updatedAt: new Date().toISOString().split('T')[0]
     };
 
-    return this.repository.create(newResult);
+    const created = await this.repository.create(newResult);
+    if (created && created.status === 'PUBLISHED') {
+      this._notifyResultPublished(created).catch(() => {});
+    }
+    return created;
   },
 
   calculateGrade(marks, maxMarks = 100) {
@@ -162,20 +166,43 @@ const ExamResultService = {
     return this.repository.update(id, data);
   },
 
-  publishResult(id, actorUser = null) {
+  async publishResult(id, actorUser = null) {
     const user = actorUser || (typeof authService !== 'undefined' ? authService.getCurrentUser() : null);
-    const existing = this.getResultById(id);
+    const existing = await this.getResultById(id);
     if (!existing) throw new Error("Result record not found.");
 
     if (user && typeof AuthorizationService !== 'undefined') {
-      if (!AuthorizationService.canEditResult(user, existing.subjectId, existing.sectionId)) {
+      if (!(await AuthorizationService.canEditResult(user, existing.subjectId, existing.sectionId))) {
         throw new Error("Access Denied: You are not authorized to publish results for this subject.");
       }
     }
 
-    return this.repository.update(id, {
+    const updated = await this.repository.update(id, {
       status: 'PUBLISHED',
       publishedAt: new Date().toISOString().split('T')[0]
+    });
+    if (updated) {
+      this._notifyResultPublished({ ...existing, ...updated }).catch(() => {});
+    }
+    return updated;
+  },
+
+  async _notifyResultPublished(resultDoc) {
+    if (!window.notificationService || !window.notificationService.createDeterministicNotification || !resultDoc || !resultDoc.studentId) return;
+    const stuSlug = String(resultDoc.studentId).toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+    const sem = resultDoc.semester || 'cur';
+    const sub = String(resultDoc.subjectId || 'all').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const docId = `exam-result-pub-${stuSlug}-sem${sem}-${sub}`;
+    await window.notificationService.createDeterministicNotification(docId, {
+      title: 'Examination Results Published',
+      message: `Your Semester ${sem} examination results have been published. Open Exam Results to view details.`,
+      recipientId: resultDoc.studentEmail || resultDoc.studentId,
+      recipientEmail: resultDoc.studentEmail || (String(resultDoc.studentId).includes('@') ? String(resultDoc.studentId).toLowerCase() : ''),
+      recipientRole: 'STUDENT',
+      type: 'SUCCESS',
+      priority: 'HIGH',
+      category: 'EXAM_RESULTS_PUBLISHED',
+      relatedModule: 'exam-results'
     });
   },
 

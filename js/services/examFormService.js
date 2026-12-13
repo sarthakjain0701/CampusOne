@@ -10,7 +10,7 @@ const ExamFormService = {
   async getExamPeriods() {
     if (!this.db) return [];
     try {
-      const snap = await this.db.collection('examPeriods').get();
+      const snap = await this.db.collection('examPeriods').limit(100).get();
       return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     } catch (e) {
       console.error(e);
@@ -26,7 +26,7 @@ const ExamFormService = {
   async getAllSubmissions() {
     if (!this.db) return [];
     try {
-      const snap = await this.db.collection('examForms').get();
+      const snap = await this.db.collection('examForms').limit(200).get();
       return snap.docs.map(d => ({ id: d.id, ...d.data() }));
     } catch (e) {
       console.error(e);
@@ -34,21 +34,55 @@ const ExamFormService = {
     }
   },
 
-  async getStudentExamForms(studentId) {
+  subscribeSubmissions(onUpdate, viewId = 'exam-form-management') {
+    if (!this.db || !window.RealtimeSyncService) return () => {};
+    return window.RealtimeSyncService.registerListener(
+      'examForms:admin-list',
+      ({ onNext, onError }) => this.db.collection('examForms').limit(200).onSnapshot(onNext, onError),
+      {
+        scope: 'VIEW',
+        viewId,
+        onData: (snap) => {
+          const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          if (typeof onUpdate === 'function') onUpdate(rows);
+        },
+        onError: () => {}
+      }
+    );
+  },
+
+  async getStudentExamForms(studentId, studentEmail = null) {
     if (!this.db) return [];
+    const results = new Map();
+    const cleanEmail = studentEmail ? String(studentEmail).toLowerCase().trim() : '';
+    const cleanId = studentId ? String(studentId).trim() : '';
+
     try {
-      const snap = await this.db.collection('examForms')
-        .where('studentId', 'in', [studentId, 'STU001'])
-        .get();
-      return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (cleanEmail) {
+        const byEmail = await this.db.collection('examForms')
+          .where('studentEmail', '==', cleanEmail)
+          .limit(50)
+          .get();
+        byEmail.docs.forEach(d => results.set(d.id, { id: d.id, ...d.data() }));
+      }
+      if (cleanId) {
+        const byId = await this.db.collection('examForms')
+          .where('studentId', '==', cleanId)
+          .limit(50)
+          .get();
+        byId.docs.forEach(d => results.set(d.id, { id: d.id, ...d.data() }));
+      }
     } catch (e) {
       console.error(e);
-      return [];
     }
+
+    return Array.from(results.values()).toSorted((a, b) =>
+      String(b.createdAt || '').localeCompare(String(a.createdAt || ''))
+    );
   },
 
   async getExamFormById(id) {
-    if (!this.db) return null;
+    if (!this.db || !id) return null;
     try {
       const doc = await this.db.collection('examForms').doc(id).get();
       return doc.exists ? { id: doc.id, ...doc.data() } : null;
@@ -58,13 +92,17 @@ const ExamFormService = {
     }
   },
 
-  async checkStudentEligibility(studentId, examId) {
-    const submissions = await this.getStudentExamForms(studentId);
+  async checkStudentEligibility(studentId, examId, studentEmail = null) {
+    const submissions = await this.getStudentExamForms(studentId, studentEmail);
     const existing = submissions.find(s => s.examId === examId && s.status !== 'REJECTED' && s.status !== 'NOT_SUBMITTED');
     return !existing;
   },
 
   async createExamForm(data) {
+    const user = (typeof authService !== 'undefined' && authService.getCurrentUser)
+      ? authService.getCurrentUser()
+      : null;
+
     if (!Validation.isRequired(data.studentId)) throw new Error("Student ID is required.");
     if (!Validation.isRequired(data.examId)) throw new Error("Exam selection is required.");
     if (!data.selectedSubjectIds || data.selectedSubjectIds.length === 0) {
@@ -75,25 +113,31 @@ const ExamFormService = {
     const examPeriod = periods.find(p => p.id === data.examId);
     if (!examPeriod) throw new Error("Exam period not found.");
 
-    const submissions = await this.getAllSubmissions();
-    const count = submissions.length + 1;
+    const studentEmail = String(
+      data.studentEmail ||
+      (String(data.studentId).includes('@') ? data.studentId : (user && user.email) || '')
+    ).toLowerCase().trim();
+
     const year = new Date().getFullYear();
-    const appNum = `EXF-${year}-${String(count).padStart(4, '0')}`;
+    const randomSuffix = `${Date.now().toString(36).toUpperCase().slice(-4)}${Math.random().toString(36).substring(2, 4).toUpperCase()}`;
+    const appNum = `EXF-${year}-${randomSuffix}`;
+    const nowDate = new Date().toISOString().split('T')[0];
 
     const newForm = {
       applicationNumber: appNum,
       studentId: data.studentId,
+      studentEmail: studentEmail,
       examId: data.examId,
       semester: Number(examPeriod.semester),
-      academicYear: examPeriod.academicYear,
+      academicYear: examPeriod.academicYear || (window.PAMS_CONFIG && window.PAMS_CONFIG.ACADEMIC_YEAR) || '2025–26',
       selectedSubjectIds: data.selectedSubjectIds,
       status: 'NOT_SUBMITTED',
       submittedAt: null,
       reviewedAt: null,
       reviewedBy: null,
       adminComment: null,
-      createdAt: new Date().toISOString().split('T')[0],
-      updatedAt: new Date().toISOString().split('T')[0]
+      createdAt: nowDate,
+      updatedAt: nowDate
     };
 
     const docRef = await this.db.collection('examForms').add(newForm);
@@ -105,98 +149,99 @@ const ExamFormService = {
     if (!form) throw new Error("Examination form not found.");
     if (form.status !== 'NOT_SUBMITTED') throw new Error("Form is already submitted or reviewed.");
 
-    let isAutoApproved = false;
+    let student = null;
+    const lookupEmail = String(form.studentEmail || (String(form.studentId || '').includes('@') ? form.studentId : '')).toLowerCase().trim();
+    try {
+      if (lookupEmail) {
+        const authDoc = await this.db.collection('authorizedUsers').doc(lookupEmail).get();
+        if (authDoc.exists) student = { id: authDoc.id, ...authDoc.data() };
+      }
+      if (!student && form.studentId) {
+        const stuDoc = await this.db.collection('students').doc(form.studentId).get();
+        if (stuDoc.exists) student = { id: stuDoc.id, ...stuDoc.data() };
+      }
+    } catch (_) {}
+
     let manualReviewReason = null;
     let newStatus = 'SUBMITTED';
 
-    let student = null;
-    try {
-      const stuDoc = await this.db.collection('students').doc(form.studentId).get();
-      if (stuDoc.exists) student = { id: stuDoc.id, ...stuDoc.data() };
-    } catch(e) {}
-
     if (!student) {
       newStatus = 'MANUAL_REVIEW_REQUIRED';
-      manualReviewReason = "Student record not found in database.";
+      manualReviewReason = "Student record could not be verified automatically.";
     } else if (frontendPayload) {
-      const dbReg = (student.registrationNumber || student.rollNo || student.rollNumber || '').toLowerCase().trim();
+      const dbReg = (student.registrationNumber || student.registrationNo || student.rollNo || student.rollNumber || '').toLowerCase().trim();
       const payloadReg = (frontendPayload.registrationNumber || '').toLowerCase().trim();
       const dbName = (student.name || '').toLowerCase().trim();
       const payloadName = (frontendPayload.name || '').toLowerCase().trim();
 
-      if (payloadReg && payloadReg !== dbReg) {
+      if (payloadReg && dbReg && payloadReg !== dbReg) {
         newStatus = 'MANUAL_REVIEW_REQUIRED';
         manualReviewReason = "Registration number mismatch.";
-      } else if (payloadName && payloadName !== dbName) {
+      } else if (payloadName && dbName && payloadName !== dbName) {
         newStatus = 'MANUAL_REVIEW_REQUIRED';
         manualReviewReason = "Student identity mismatch.";
-      } else {
-        isAutoApproved = true;
       }
-    } else {
-      isAutoApproved = true;
     }
 
-    if (isAutoApproved) {
-      newStatus = 'APPROVED';
-    }
-
+    const nowDate = new Date().toISOString().split('T')[0];
     const updates = {
       status: newStatus,
-      isAutoApproved: isAutoApproved,
-      adminComment: manualReviewReason || (isAutoApproved ? "Auto Approved. Hall Ticket Generated." : null),
-      submittedAt: new Date().toISOString().split('T')[0],
-      updatedAt: new Date().toISOString().split('T')[0]
+      isAutoApproved: false,
+      adminComment: manualReviewReason || "Submitted. Pending administrator review & fee/hall ticket verification.",
+      submittedAt: nowDate,
+      updatedAt: nowDate
     };
 
     await this.db.collection('examForms').doc(id).update(updates);
-
-    if (isAutoApproved && window.hallTicketService) {
-      await hallTicketService.generateHallTicket(form.studentId, form.examId, id);
-    }
-
-    if (window.notificationService) {
-      // Best effort notification
-    }
-
     return { id, ...form, ...updates };
   },
 
-  async approveExamForm(id, reviewerId = "USR_ADMIN_01") {
+  async approveExamForm(id, actorUser = null) {
+    const user = actorUser && actorUser.role ? actorUser : (typeof authService !== 'undefined' ? authService.getCurrentUser() : null);
+    if (!user || user.role !== 'ADMIN') {
+      throw new Error("Access Denied: Only Administrators can approve exam forms.");
+    }
+
     const form = await this.getExamFormById(id);
     if (!form) throw new Error("Form not found.");
 
+    const nowDate = new Date().toISOString().split('T')[0];
     const updates = {
       status: 'APPROVED',
       isAutoApproved: false,
-      reviewedAt: new Date().toISOString().split('T')[0],
-      reviewedBy: reviewerId,
-      adminComment: "Approved manually. Hall ticket generated.",
-      updatedAt: new Date().toISOString().split('T')[0]
+      reviewedAt: nowDate,
+      reviewedBy: user.email || user.uid || 'ADMIN',
+      adminComment: "Exam application approved. Hall ticket eligibility governed by fee payment or explicit admin approval.",
+      updatedAt: nowDate
     };
 
     await this.db.collection('examForms').doc(id).update(updates);
 
-    if (window.hallTicketService) {
-      await hallTicketService.generateHallTicket(form.studentId, form.examId, id);
+    if (window.hallTicketService && window.hallTicketService.generateHallTicket) {
+      await window.hallTicketService.generateHallTicket(form.studentEmail || form.studentId, form.examId, id, user);
     }
 
     return { id, ...form, ...updates };
   },
 
-  async rejectExamForm(id, comment, reviewerId = "USR_ADMIN_01") {
+  async rejectExamForm(id, comment, actorUser = null) {
+    const user = actorUser && actorUser.role ? actorUser : (typeof authService !== 'undefined' ? authService.getCurrentUser() : null);
+    if (!user || user.role !== 'ADMIN') {
+      throw new Error("Access Denied: Only Administrators can reject exam forms.");
+    }
     if (!comment || comment.trim() === '') {
       throw new Error("Rejection reason / admin remark is mandatory.");
     }
     const form = await this.getExamFormById(id);
     if (!form) throw new Error("Form not found.");
 
+    const nowDate = new Date().toISOString().split('T')[0];
     const updates = {
       status: 'REJECTED',
-      reviewedAt: new Date().toISOString().split('T')[0],
-      reviewedBy: reviewerId,
+      reviewedAt: nowDate,
+      reviewedBy: user.email || user.uid || 'ADMIN',
       adminComment: comment.trim(),
-      updatedAt: new Date().toISOString().split('T')[0]
+      updatedAt: nowDate
     };
 
     await this.db.collection('examForms').doc(id).update(updates);
@@ -205,15 +250,13 @@ const ExamFormService = {
 
   async searchExamForms({ examId, semester, status, departmentId, query }) {
     let list = await this.getAllSubmissions();
-    
-    // Fallback if no db
     if (!this.db) return list;
 
     let students = [];
     try {
-      const sSnap = await this.db.collection('students').get();
-      students = sSnap.docs.map(d => ({id: d.id, ...d.data()}));
-    } catch(e) {}
+      const sSnap = await this.db.collection('authorizedUsers').where('role', '==', 'STUDENT').limit(250).get();
+      students = sSnap.docs.map(d => ({ id: d.id, email: d.id, ...d.data() }));
+    } catch (_) {}
 
     if (examId && examId !== 'ALL') {
       list = list.filter(f => f.examId === examId);
@@ -226,7 +269,7 @@ const ExamFormService = {
     }
     if (departmentId && departmentId !== 'ALL') {
       list = list.filter(f => {
-        const student = students.find(s => s.id === f.studentId);
+        const student = students.find(s => s.id === f.studentId || s.email === f.studentEmail || s.id === f.studentEmail);
         return student && (student.departmentId === departmentId || student.department === departmentId);
       });
     }
@@ -234,12 +277,13 @@ const ExamFormService = {
     if (query && query.trim() !== '') {
       const q = query.toLowerCase().trim();
       list = list.filter(f => {
-        const student = students.find(s => s.id === f.studentId);
+        const student = students.find(s => s.id === f.studentId || s.email === f.studentEmail || s.id === f.studentEmail);
         const nameMatch = student && student.name && student.name.toLowerCase().includes(q);
         const roll = student ? (student.rollNo || student.rollNumber || '') : '';
         const rollMatch = roll.toLowerCase().includes(q);
         const appMatch = (f.applicationNumber || '').toLowerCase().includes(q);
-        return nameMatch || rollMatch || appMatch;
+        const emailMatch = (f.studentEmail || f.studentId || '').toLowerCase().includes(q);
+        return nameMatch || rollMatch || appMatch || emailMatch;
       });
     }
 
@@ -251,18 +295,34 @@ const ExamFormService = {
     if (!Validation.isRequired(data.startDate)) throw new Error("Start Date is required.");
     if (!Validation.isRequired(data.endDate)) throw new Error("End Date is required.");
 
+    const nowDate = new Date().toISOString().split('T')[0];
     const newPeriod = {
       name: data.name.trim(),
-      academicYear: data.academicYear || "2026-27",
+      academicYear: data.academicYear || (window.PAMS_CONFIG && window.PAMS_CONFIG.ACADEMIC_YEAR) || "2025–26",
       semester: Number(data.semester || 2),
       startDate: data.startDate,
       endDate: data.endDate,
       status: data.status || 'OPEN',
-      createdAt: new Date().toISOString().split('T')[0],
-      updatedAt: new Date().toISOString().split('T')[0]
+      createdAt: nowDate,
+      updatedAt: nowDate
     };
 
     const docRef = await this.db.collection('examPeriods').add(newPeriod);
+
+    // Event #2: Exam form released
+    if (newPeriod.status === 'OPEN' && window.notificationService && window.notificationService.createDeterministicNotification) {
+      window.notificationService.createDeterministicNotification(`exam-form-open-${docRef.id}`, {
+        title: 'Examination Form Released',
+        message: `${newPeriod.name} (Semester ${newPeriod.semester}) examination form is open until ${newPeriod.endDate}.`,
+        recipientId: 'ALL',
+        recipientRole: 'STUDENT',
+        type: 'INFO',
+        priority: 'HIGH',
+        category: 'EXAM_FORM_RELEASED',
+        relatedModule: 'exam-form'
+      }).catch(() => {});
+    }
+
     return { id: docRef.id, ...newPeriod };
   },
 

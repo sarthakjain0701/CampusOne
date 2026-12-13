@@ -1,24 +1,76 @@
 /* ==========================================================================
    POORNIMA GROUP OF COLLEGE — HALL TICKET VIEW
-   Professional A4 Examination Hall Ticket with Print/PDF Support
+   Authoritative Eligibility Enforcement:
+   - feePaid === true OR adminApproved === true -> UNLOCKED (only when PUBLISHED)
+   - Locked or unpublished tickets never display subjects, codes, dates,
+     timings, hall ticket numbers, or Print/PDF controls.
    ========================================================================== */
 
 const HallTicketView = {
   loading: true,
   hasError: false,
+  tickets: [],
+  selectedTicketId: null,
   ticket: null,
   studentInfo: null,
   examForm: null,
   examPeriod: null,
-  allSubjects: [],
-  departments: [],
+  _listenerAttached: false,
+
+  _escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  },
 
   afterRender() {
+    const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
+    if (user && user.role === 'STUDENT' && !this._listenerAttached && typeof hallTicketService !== 'undefined' && hallTicketService.subscribeStudentHallTickets) {
+      this._listenerAttached = true;
+      hallTicketService.subscribeStudentHallTickets(user, (hydratedTickets) => {
+        if (typeof App !== 'undefined' && App.currentView === 'hall-ticket') {
+          this.tickets = hydratedTickets || [];
+          this._syncSelectedTicket();
+          this.loading = false;
+          App.renderCurrentView();
+        } else {
+          this._listenerAttached = false;
+        }
+      }, 'hall-ticket');
+    }
+
     if (this.loading) {
       this.fetchData();
     }
-    // Re-initialize Lucide icons injected by no-print header
     if (typeof lucide !== 'undefined') lucide.createIcons();
+  },
+
+  _syncSelectedTicket() {
+    if (!Array.isArray(this.tickets) || this.tickets.length === 0) {
+      this.ticket = null;
+      this.selectedTicketId = null;
+      return;
+    }
+    if (this.selectedTicketId) {
+      const found = this.tickets.find(t => t.id === this.selectedTicketId);
+      if (found) {
+        this.ticket = found;
+        return;
+      }
+    }
+    const publishedList = this.tickets.filter(t => t._isPublished);
+    const chosen = publishedList[0] || this.tickets[0];
+    this.ticket = chosen;
+    this.selectedTicketId = chosen ? chosen.id : null;
+  },
+
+  selectTicket(ticketId) {
+    this.selectedTicketId = ticketId;
+    this._syncSelectedTicket();
+    App.renderCurrentView();
   },
 
   async fetchData() {
@@ -35,71 +87,29 @@ const HallTicketView = {
           return false;
         }
 
-        // Fetch all needed data in parallel
-        const [students, departments, allSubjects] = await Promise.all([
-          (typeof studentService !== 'undefined' && studentService.getStudentsFromFirestore)
-            ? studentService.getStudentsFromFirestore()
-            : (typeof studentService !== 'undefined' ? studentService.getStudents() : []),
-          (typeof departmentService !== 'undefined' && departmentService.getDepartmentsFromFirestore)
-            ? departmentService.getDepartmentsFromFirestore()
-            : (typeof departmentService !== 'undefined' ? departmentService.getDepartments() : []),
-          (typeof subjectService !== 'undefined' && subjectService.getSubjectsFromFirestore)
-            ? subjectService.getSubjectsFromFirestore()
-            : (typeof subjectService !== 'undefined' ? subjectService.getSubjects() : [])
-        ]);
-
-        // Map student by auth uid/email fallback chain
         if (typeof studentService !== 'undefined' && studentService.resolveStudentProfile) {
           this.studentInfo = await studentService.resolveStudentProfile(user);
         }
-        if (!this.studentInfo) {
-          this.studentInfo = students.find(s =>
-            s.id === user.id ||
-            s.id === user.uid ||
-            s.email === user.email ||
-            s.userId === user.uid
-          ) || null;
-        }
 
-        this.departments = departments;
-        this.allSubjects = allSubjects;
+        this.tickets = (typeof hallTicketService !== 'undefined' && hallTicketService.getStudentHallTickets)
+          ? await hallTicketService.getStudentHallTickets(user)
+          : [];
 
-        // Fetch hall ticket
-        this.ticket = (typeof hallTicketService !== 'undefined')
-          ? await hallTicketService.getHallTicket(this.studentInfo?.id || user.id)
-          : null;
+        this._syncSelectedTicket();
 
-        if (this.ticket && this.ticket.isMockData) {
-          // If we fell back to a mock ticket, map the mock student data
-          this.studentInfo = students.find(s => s.id === this.ticket.studentId) || this.studentInfo;
-        }
-
-        // Fetch exam form & period if ticket exists
         if (this.ticket && typeof ExamFormService !== 'undefined') {
           try {
-            if (this.ticket.examFormId) {
-              this.examForm = await ExamFormService.getExamFormById(this.ticket.examFormId);
-            }
             if (this.ticket.examId) {
               const periods = await ExamFormService.getExamPeriods();
               this.examPeriod = periods.find(p => p.id === this.ticket.examId) || null;
             }
-          } catch (e) {
-            console.warn('Could not fetch exam form/period:', e);
-          }
+          } catch (_) {}
         }
         return true;
       })();
-      
+
       const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Request timed out')), 10000));
-      const shouldContinue = await Promise.race([fetchPromise, timeoutPromise]);
-      
-      if (shouldContinue === false) {
-        this.loading = false;
-        this._isFetching = false;
-        App.renderCurrentView();
-        return;
-      }
+      await Promise.race([fetchPromise, timeoutPromise]);
 
       this.loading = false;
       this._isFetching = false;
@@ -117,12 +127,11 @@ const HallTicketView = {
     const user = authService.getCurrentUser();
     if (!user) return `<div class="card" style="padding:2rem; text-align:center;">Please log in to view your hall ticket.</div>`;
 
-    // Non-student roles get redirected message
     if (user.role !== 'STUDENT') {
       return `
         <div class="page-header">
           <h1 style="font-size:1.75rem; font-weight:800; color:var(--color-navy-dark);">Hall Ticket Management</h1>
-          <p style="color:var(--color-text-muted);">Admin features for publishing hall tickets are located in Exam Form Management.</p>
+          <p style="color:var(--color-text-muted);">Admin features for publishing and unlocking hall tickets are located in Exam Form Management.</p>
         </div>
       `;
     }
@@ -156,7 +165,7 @@ const HallTicketView = {
       `;
     }
 
-    if (!this.ticket || this.ticket.status === 'NOT_AVAILABLE') {
+    if (!this.ticket || !this.ticket._isPublished) {
       return `
         <div class="page-header no-print" style="margin-bottom:2rem;">
           <h1 style="font-size:1.75rem; font-weight:800; color:var(--color-navy-dark); margin:0 0 0.25rem 0;">Hall Ticket</h1>
@@ -164,8 +173,8 @@ const HallTicketView = {
         </div>
         <div class="card" style="text-align:center; padding:4rem 2rem;">
           <div style="font-size:3rem; margin-bottom:1rem;">📄</div>
-          <h2 style="font-size:1.4rem; font-weight:700; color:var(--color-navy-dark); margin-bottom:0.5rem;">No hall ticket has been generated for this examination.</h2>
-          <p style="color:var(--color-text-muted); max-width:420px; margin:0 auto;">Please check back later or wait for a notification from the administration.</p>
+          <h2 style="font-size:1.35rem; font-weight:700; color:var(--color-navy-dark); margin-bottom:0.5rem;">No published hall ticket is available for this examination.</h2>
+          <p style="color:var(--color-text-muted); max-width:440px; margin:0 auto;">Hall tickets become visible once released and published by the examination office.</p>
         </div>
       `;
     }
@@ -175,48 +184,100 @@ const HallTicketView = {
 
   renderHallTicket(user) {
     const si = this.studentInfo || {};
-    const examForm = this.examForm;
-    const examPeriod = this.examPeriod;
-    const allSubjects = this.allSubjects || [];
+    const t = this.ticket || {};
+    const isEligible = Boolean(t._isEligible && t.schedule);
+    const sched = isEligible ? t.schedule : null;
 
-    // --- Resolve all display values safely ---
-    const candidateName = (si.name || user.name || user.displayName || '—').toUpperCase();
-    const rollNumber    = si.rollNumber || si.rollNo || '—';
-    const regNumber     = si.registrationNumber || '—';
-    const course        = si.course || 'B.Tech';
-    const section       = si.section || '—';
-    const semester      = examPeriod?.semester || examForm?.semester || si.semester || '—';
-    const academicYear  = examPeriod?.academicYear || si.academicYear || si.academicSession || '2026-27';
-    const examName      = examPeriod?.name || 'End Semester Examination';
-    const hallTicketNo  = this.ticket?.hallTicketNo || `HT-${new Date().getFullYear()}-${regNumber !== '—' ? regNumber : 'N/A'}`;
+    const candidateName = this._escapeHtml((t.candidateName || si.name || user.name || '—').toUpperCase());
+    const rollNumber = this._escapeHtml(t.rollNumber || si.rollNumber || si.rollNo || '—');
+    const enrollmentNo = this._escapeHtml(t.enrollmentNumber || si.enrollmentNumber || t.registrationNumber || si.registrationNumber || '—');
+    const programme = this._escapeHtml(t.programme || si.programme || si.course || 'B.Tech');
+    const branchDept = this._escapeHtml(t.branch || t.department || si.department || '—');
+    const section = this._escapeHtml(t.section || si.section || '—');
+    const semester = this._escapeHtml(t.semester || si.currentSemester || si.semester || '—');
+    const academicYear = this._escapeHtml(t.academicYear || si.academicYear || '2025–26');
+    const examName = this._escapeHtml((sched && sched.examName) || (this.examPeriod && this.examPeriod.name) || 'End Semester Examination');
 
-    // Department resolution
-    let deptName = si.department || '—';
-    if (si.departmentId && this.departments.length > 0) {
-      const d = this.departments.find(d => d.id === si.departmentId);
-      if (d) deptName = d.name;
+    const publishedTickets = (this.tickets || []).filter(tk => tk._isPublished);
+    const semesterSelectorHtml = publishedTickets.length > 1 ? `
+      <select class="form-control" aria-label="Select examination semester hall ticket" onchange="HallTicketView.selectTicket(this.value)" style="min-width:180px;">
+        ${publishedTickets.map(tk => `
+          <option value="${this._escapeHtml(tk.id)}" ${tk.id === t.id ? 'selected' : ''}>
+            Semester ${this._escapeHtml(tk.semester || '—')} (${this._escapeHtml(tk.academicYear || '—')})
+          </option>
+        `).join('')}
+      </select>
+    ` : '';
+
+    // -----------------------------------------------------------------------
+    // STATE A: LOCKED PREVIEW (feePaid !== true && adminApproved !== true)
+    // Subjects, codes, dates, timings, hallTicketNo & Print/PDF strictly OMITTED
+    // -----------------------------------------------------------------------
+    if (!isEligible) {
+      return `
+        <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.25rem;">
+          <div>
+            <h1 style="font-size:1.65rem; font-weight:800; color:var(--color-navy-dark); margin:0 0 0.25rem 0;">Hall Ticket (Locked Preview)</h1>
+            <p style="color:var(--color-text-muted); font-size:0.9rem; margin:0;">Complete examination fee payment or obtain Admin approval to unlock your full Hall Ticket.</p>
+          </div>
+          ${semesterSelectorHtml}
+        </div>
+
+        <div class="card" style="max-width:740px; margin:0 auto 1.25rem; border:1px solid #FCA5A5; background:#FEF2F2; padding:1rem 1.25rem;">
+          <div style="display:flex; align-items:flex-start; gap:0.75rem;">
+            <i data-lucide="lock" style="width:22px; height:22px; color:#B91C1C; flex-shrink:0; margin-top:2px;"></i>
+            <div>
+              <div style="font-weight:800; color:#991B1B; font-size:0.98rem;">Hall Ticket Locked — Pending Eligibility Clearance</div>
+              <p style="margin:4px 0 0; font-size:0.86rem; color:#7F1D1D;">
+                Your examination schedule, subject codes, dates, timings, and Print/PDF download controls remain restricted until examination fees are marked <strong>PAID</strong> or an Administrator grants <strong>Hall Ticket Approval</strong>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="max-width:740px; margin:0 auto;">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #E2E8F0; padding-bottom:0.85rem; margin-bottom:1rem;">
+            <div>
+              <div style="font-size:0.75rem; font-weight:800; letter-spacing:0.8px; text-transform:uppercase; color:#1D4ED8;">Poornima Group of College</div>
+              <h2 style="margin:2px 0 0; font-size:1.15rem; font-weight:800; color:#071D49;">Candidate Eligibility Preview</h2>
+            </div>
+            <span class="status-badge absent" style="font-weight:800;">LOCKED</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:0.85rem; margin-bottom:1.25rem; font-size:0.9rem;">
+            <div><div style="font-size:0.72rem; color:#64748B; text-transform:uppercase; font-weight:700;">Candidate Name</div><strong>${candidateName}</strong></div>
+            <div><div style="font-size:0.72rem; color:#64748B; text-transform:uppercase; font-weight:700;">Roll Number</div><strong>${rollNumber}</strong></div>
+            <div><div style="font-size:0.72rem; color:#64748B; text-transform:uppercase; font-weight:700;">Enrollment / Reg. No.</div><strong>${enrollmentNo}</strong></div>
+            <div><div style="font-size:0.72rem; color:#64748B; text-transform:uppercase; font-weight:700;">Programme &amp; Branch</div><strong>${programme} — ${branchDept}</strong></div>
+            <div><div style="font-size:0.72rem; color:#64748B; text-transform:uppercase; font-weight:700;">Semester / Section</div><strong>Semester ${semester} (Sec ${section})</strong></div>
+            <div><div style="font-size:0.72rem; color:#64748B; text-transform:uppercase; font-weight:700;">Academic Year</div><strong>${academicYear}</strong></div>
+          </div>
+
+          <div style="border:1px solid #E2E8F0; border-radius:8px; padding:0.9rem 1.1rem; background:#FFFBEB;">
+            <h3 style="margin:0 0 0.5rem; font-size:0.88rem; font-weight:800; color:#92400E; text-transform:uppercase;">General Examination Instructions</h3>
+            <ol style="margin:0; padding-left:1.2rem; font-size:0.84rem; color:#475569; line-height:1.55;">
+              <li>Candidates must carry an unlocked Hall Ticket and a valid College ID Card to every examination.</li>
+              <li>Report to the examination hall at least 30 minutes before commencement.</li>
+              <li>Mobile phones, smartwatches, and unauthorized electronic devices are strictly prohibited.</li>
+              <li>Malpractice of any form will result in disciplinary action per university rules.</li>
+            </ol>
+          </div>
+        </div>
+      `;
     }
 
-    // --- Build subjects list & classify into Theory / Practical ---
-    let subjectList = [];
-    if (examForm?.selectedSubjectIds && examForm.selectedSubjectIds.length > 0) {
-      subjectList = allSubjects.filter(s => examForm.selectedSubjectIds.includes(s.id));
-    }
-
-    const examStartDate = examPeriod?.startDate
-      ? new Date(examPeriod.startDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+    // -----------------------------------------------------------------------
+    // STATE B: UNLOCKED & PUBLISHED FULL A4 HALL TICKET
+    // -----------------------------------------------------------------------
+    const hallTicketNo = this._escapeHtml(sched.hallTicketNo || `HT-${new Date().getFullYear()}-${rollNumber}`);
+    const subjectList = Array.isArray(sched.subjects) ? sched.subjects : [];
+    const examStartDate = sched.startDate
+      ? new Date(sched.startDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
       : 'TBA';
 
-    // Classify: practical if type contains 'practical' / 'lab' (case-insensitive) or isLab flag
-    const isLabSubject = s => {
-      const t = (s.type || '').toLowerCase();
-      return t.includes('practical') || t.includes('lab') || s.isLab === true;
-    };
+    const theorySubjects = subjectList.filter(s => !s.isLab && !String(s.type || '').toLowerCase().includes('lab') && !String(s.type || '').toLowerCase().includes('practical'));
+    const practicalSubjects = subjectList.filter(s => s.isLab || String(s.type || '').toLowerCase().includes('lab') || String(s.type || '').toLowerCase().includes('practical'));
 
-    const theorySubjects    = subjectList.filter(s => !isLabSubject(s));
-    const practicalSubjects = subjectList.filter(s =>  isLabSubject(s));
-
-    // Row builder — compact, alternating stripe
     const buildRows = (list, emptyMsg) => {
       if (list.length === 0) {
         return `<tr><td colspan="5" style="border:1px solid #ccc; padding:8px; text-align:center; font-size:10.5px; color:#888; font-style:italic;">${emptyMsg}</td></tr>`;
@@ -224,26 +285,23 @@ const HallTicketView = {
       return list.map((s, i) => `
         <tr style="background:${i % 2 === 0 ? '#fff' : '#f4f6ff'};">
           <td style="border:1px solid #ccc; padding:4px 5px; text-align:center; font-size:10px;">${i + 1}</td>
-          <td style="border:1px solid #ccc; padding:4px 6px; font-size:10px; font-weight:700; font-family:monospace; white-space:nowrap;">${s.code || '—'}</td>
-          <td style="border:1px solid #ccc; padding:4px 6px; font-size:10px;">${s.name || '—'}</td>
-          <td style="border:1px solid #ccc; padding:4px 5px; text-align:center; font-size:10px; white-space:nowrap;">${s.date || examStartDate}</td>
-          <td style="border:1px solid #ccc; padding:4px 5px; text-align:center; font-size:10px; white-space:nowrap;">${s.time || '10:00 AM'}</td>
+          <td style="border:1px solid #ccc; padding:4px 6px; font-size:10px; font-weight:700; font-family:monospace; white-space:nowrap;">${this._escapeHtml(s.code || '—')}</td>
+          <td style="border:1px solid #ccc; padding:4px 6px; font-size:10px;">${this._escapeHtml(s.name || '—')}</td>
+          <td style="border:1px solid #ccc; padding:4px 5px; text-align:center; font-size:10px; white-space:nowrap;">${this._escapeHtml(s.date || examStartDate)}</td>
+          <td style="border:1px solid #ccc; padding:4px 5px; text-align:center; font-size:10px; white-space:nowrap;">${this._escapeHtml(s.time || '10:00 AM')}</td>
         </tr>`).join('');
     };
 
-    const theoryRows    = buildRows(theorySubjects,    'No Theory Subjects');
+    const theoryRows = buildRows(theorySubjects, 'No Theory Subjects');
     const practicalRows = buildRows(practicalSubjects, 'No Practical Subjects');
 
-    const photoSrc = si.photoUrl || si.photo || null;
+    const photoSrc = t.photoUrl || si.photoUrl || si.photo || null;
     const photoHtml = photoSrc
-      ? `<img src="${photoSrc}" alt="Student Photo" style="width:100%; height:100%; object-fit:cover;">`
+      ? `<img src="${this._escapeHtml(photoSrc)}" alt="Student Photo" style="width:100%; height:100%; object-fit:cover;">`
       : `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; color:#aaa; gap:4px;"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><span style="font-size:10px; letter-spacing:0.5px;">PHOTO</span></div>`;
 
     return `
       <style>
-        /* =========================================================
-           HALL TICKET — SCREEN + PRINT STYLES
-           ========================================================= */
         .ht-wrap {
           max-width: 720px;
           margin: 0 auto 2rem auto;
@@ -255,326 +313,57 @@ const HallTicketView = {
           color: #111;
           line-height: 1.4;
         }
-
-        .ht-inner {
-          padding: 20px 24px;
-        }
-
-        /* ---- header ---- */
-        .ht-header {
-          display: flex;
-          align-items: center;
-          border-bottom: 3px double #1a237e;
-          padding-bottom: 12px;
-          margin-bottom: 12px;
-        }
-        .ht-logo {
-          width: 62px;
-          height: 62px;
-          object-fit: contain;
-          flex-shrink: 0;
-        }
-        .ht-title-block {
-          flex: 1;
-          text-align: center;
-          padding: 0 10px;
-        }
-        .ht-college-name {
-          font-size: 15px;
-          font-weight: 900;
-          letter-spacing: 1.5px;
-          text-transform: uppercase;
-          color: #1a237e;
-          margin: 0 0 2px 0;
-          font-family: Arial, sans-serif;
-        }
-        .ht-doc-title {
-          font-size: 13px;
-          font-weight: bold;
-          text-decoration: underline;
-          letter-spacing: 1px;
-          margin: 0 0 3px 0;
-        }
-        .ht-exam-title {
-          font-size: 11.5px;
-          font-weight: bold;
-          margin: 0;
-        }
-        .ht-ticket-no {
-          font-size: 10px;
-          color: #555;
-          margin-top: 3px;
-        }
-
-        /* ---- student section ---- */
-        .ht-student-section {
-          display: flex;
-          gap: 12px;
-          border: 1.5px solid #1a237e;
-          border-radius: 4px;
-          padding: 10px;
-          margin-bottom: 10px;
-          background: #fafbff;
-        }
-        .ht-info-table {
-          flex: 1;
-          border-collapse: collapse;
-          font-size: 11.5px;
-        }
-        .ht-info-table td {
-          padding: 3px 6px 3px 0;
-          vertical-align: top;
-        }
-        .ht-info-table td:first-child {
-          font-weight: bold;
-          width: 135px;
-          white-space: nowrap;
-        }
-        .ht-photo-col {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 6px;
-          flex-shrink: 0;
-        }
-        .ht-photo-box {
-          width: 88px;
-          height: 108px;
-          border: 2px solid #1a237e;
-          overflow: hidden;
-          background: #f0f0f0;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-        .ht-sig-box {
-          width: 88px;
-          border-top: 1.5px solid #333;
-          padding-top: 4px;
-          text-align: center;
-          font-size: 10px;
-          font-weight: bold;
-          color: #333;
-        }
-
-        /* ---- schedule ---- */
-        .ht-section-label {
-          font-size: 11px;
-          font-weight: 900;
-          text-transform: uppercase;
-          letter-spacing: 1px;
-          color: #1a237e;
-          border-bottom: 1.5px solid #1a237e;
-          padding-bottom: 3px;
-          margin: 10px 0 6px 0;
-        }
-
-        /* Side-by-side schedule wrapper */
-        .ht-schedule-row {
-          display: flex;
-          gap: 8px;
-          margin-bottom: 0;
-        }
-        .ht-schedule-panel {
-          flex: 1;
-          min-width: 0;
-        }
-        .ht-panel-header {
-          display: flex;
-          align-items: center;
-          gap: 5px;
-          padding: 4px 7px;
-          font-size: 10px;
-          font-weight: 900;
-          text-transform: uppercase;
-          letter-spacing: 0.8px;
-          border-radius: 3px 3px 0 0;
-          margin-bottom: 0;
-        }
-        .ht-panel-theory   { background: #1a237e; color: #fff; border: 1px solid #1a237e; }
+        .ht-inner { padding: 20px 24px; }
+        .ht-header { display: flex; align-items: center; border-bottom: 3px double #1a237e; padding-bottom: 12px; margin-bottom: 12px; }
+        .ht-logo { width: 62px; height: 62px; object-fit: contain; flex-shrink: 0; }
+        .ht-title-block { flex: 1; text-align: center; padding: 0 10px; }
+        .ht-college-name { font-size: 15px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: #1a237e; margin: 0 0 2px 0; font-family: Arial, sans-serif; }
+        .ht-doc-title { font-size: 13px; font-weight: bold; text-decoration: underline; letter-spacing: 1px; margin: 0 0 3px 0; }
+        .ht-exam-title { font-size: 11.5px; font-weight: bold; margin: 0; }
+        .ht-student-section { display: flex; gap: 12px; border: 1.5px solid #1a237e; border-radius: 4px; padding: 10px; margin-bottom: 10px; background: #fafbff; }
+        .ht-info-table { flex: 1; border-collapse: collapse; font-size: 11.5px; }
+        .ht-info-table td { padding: 3px 6px 3px 0; vertical-align: top; }
+        .ht-info-table td:first-child { font-weight: bold; width: 135px; white-space: nowrap; }
+        .ht-photo-col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; }
+        .ht-photo-box { width: 88px; height: 108px; border: 2px solid #1a237e; overflow: hidden; background: #f0f0f0; display: flex; align-items: center; justify-content: center; }
+        .ht-sig-box { width: 88px; border-top: 1.5px solid #333; padding-top: 4px; text-align: center; font-size: 10px; font-weight: bold; color: #333; }
+        .ht-section-label { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; color: #1a237e; border-bottom: 1.5px solid #1a237e; padding-bottom: 3px; margin: 10px 0 6px 0; }
+        .ht-schedule-row { display: flex; gap: 8px; margin-bottom: 0; }
+        .ht-schedule-panel { flex: 1; min-width: 0; }
+        .ht-panel-header { display: flex; align-items: center; gap: 5px; padding: 4px 7px; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.8px; border-radius: 3px 3px 0 0; }
+        .ht-panel-theory { background: #1a237e; color: #fff; border: 1px solid #1a237e; }
         .ht-panel-practical { background: #1b5e20; color: #fff; border: 1px solid #1b5e20; }
-
-        .ht-schedule-table {
-          width: 100%;
-          border-collapse: collapse;
-          font-size: 10.5px;
-        }
-        .ht-schedule-table th {
-          color: #fff;
-          border: 1px solid #555;
-          padding: 4px 6px;
-          text-align: left;
-          font-weight: 700;
-          font-size: 10px;
-        }
-        .ht-theory-th    { background: #283593 !important; border-color: #1a237e !important; }
+        .ht-schedule-table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+        .ht-schedule-table th { color: #fff; border: 1px solid #555; padding: 4px 6px; text-align: left; font-weight: 700; font-size: 10px; }
+        .ht-theory-th { background: #283593 !important; border-color: #1a237e !important; }
         .ht-practical-th { background: #2e7d32 !important; border-color: #1b5e20 !important; }
-        .ht-schedule-table th:nth-child(1),
-        .ht-schedule-table th:nth-child(4),
-        .ht-schedule-table th:nth-child(5) { text-align: center; }
-
-        /* ---- instructions ---- */
-        .ht-instructions {
-          border: 1px solid #aaa;
-          border-radius: 3px;
-          padding: 7px 10px;
-          margin-top: 8px;
-          font-size: 10.5px;
-          background: #fffef5;
-        }
-        .ht-instructions h4 {
-          font-size: 10.5px;
-          font-weight: 900;
-          text-transform: uppercase;
-          text-decoration: underline;
-          margin: 0 0 4px 0;
-        }
-        .ht-instructions ol {
-          margin: 0;
-          padding-left: 18px;
-          line-height: 1.55;
-        }
-
-        /* ---- footer ---- */
-        .ht-footer {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-end;
-          margin-top: 10px;
-          padding-top: 8px;
-          border-top: 1px dashed #bbb;
-        }
-        .ht-sig-line {
-          text-align: center;
-          font-size: 10.5px;
-          font-weight: bold;
-        }
-        .ht-sig-line div {
-          width: 140px;
-          border-top: 1.5px solid #333;
-          padding-top: 4px;
-          margin: 0 auto;
-        }
-        .ht-seal {
-          text-align: center;
-          font-size: 10px;
-          color: #777;
-        }
-        .ht-seal-circle {
-          width: 60px;
-          height: 60px;
-          border: 2px dashed #bbb;
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin: 0 auto 4px auto;
-          font-size: 9px;
-          color: #999;
-        }
-
-        /* =========================================================
-           PRINT CSS
-           ========================================================= */
+        .ht-schedule-table th:nth-child(1), .ht-schedule-table th:nth-child(4), .ht-schedule-table th:nth-child(5) { text-align: center; }
+        .ht-instructions { border: 1px solid #aaa; border-radius: 3px; padding: 7px 10px; margin-top: 8px; font-size: 10.5px; background: #fffef5; }
+        .ht-instructions h4 { font-size: 10.5px; font-weight: 900; text-transform: uppercase; text-decoration: underline; margin: 0 0 4px 0; }
+        .ht-instructions ol { margin: 0; padding-left: 18px; line-height: 1.55; }
+        .ht-footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #bbb; }
+        .ht-sig-line { text-align: center; font-size: 10.5px; font-weight: bold; }
+        .ht-sig-line div { width: 140px; border-top: 1.5px solid #333; padding-top: 4px; margin: 0 auto; }
         @media print {
-          @page {
-            size: A4 portrait;
-            margin: 8mm;
+          @page { size: A4 portrait; margin: 8mm; }
+          html, body { width: 100%; margin: 0 !important; padding: 0 !important; background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          body > *, .sidebar, .stu-sidebar, .stu-header, .navbar, .sidebar-overlay, .no-print { display: none !important; }
+          #app, #view-container, .main-layout, .main-wrapper, .content-area, .stu-shell, .stu-body, .stu-main-wrapper, .stu-content-area {
+            all: unset !important; display: block !important; padding: 0 !important; margin: 0 !important; width: 100% !important; background: #fff !important;
           }
-
-          html, body {
-            width: 100%;
-            margin: 0 !important;
-            padding: 0 !important;
-            background: #fff !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
-
-          /* Hide everything except the hall ticket */
-          body > *,
-          .sidebar,
-          .navbar,
-          .sidebar-overlay,
-          .no-print {
-            display: none !important;
-          }
-
-          /* Ensure main container shows */
-          #app,
-          #view-container,
-          .main-layout,
-          .main-wrapper,
-          .main-content {
-            all: unset !important;
-            display: block !important;
-            padding: 0 !important;
-            margin: 0 !important;
-            width: 100% !important;
-            background: #fff !important;
-          }
-
-          /* The ticket wrapper fills the page */
-          .ht-wrap {
-            max-width: 100% !important;
-            width: 100% !important;
-            margin: 0 !important;
-            box-shadow: none !important;
-            border: none !important;
-            border-radius: 0 !important;
-          }
-
-          .ht-inner {
-            padding: 0 !important;
-          }
-
-          /* Kill any page breaks inside sections */
-          .ht-header,
-          .ht-student-section,
-          .ht-schedule-row,
-          .ht-instructions,
-          .ht-footer {
-            break-inside: avoid;
-            page-break-inside: avoid;
-          }
-
-          /* Force background colors */
-          .ht-theory-th {
-            background: #283593 !important;
-            color: #fff !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
-          .ht-practical-th {
-            background: #2e7d32 !important;
-            color: #fff !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
-          .ht-panel-theory {
-            background: #1a237e !important;
-            color: #fff !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
-          .ht-panel-practical {
-            background: #1b5e20 !important;
-            color: #fff !important;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
+          .ht-wrap { max-width: 100% !important; width: 100% !important; margin: 0 !important; box-shadow: none !important; border: none !important; border-radius: 0 !important; }
+          .ht-inner { padding: 0 !important; }
+          .ht-header, .ht-student-section, .ht-schedule-row, .ht-instructions, .ht-footer { break-inside: avoid; page-break-inside: avoid; }
         }
       </style>
 
-      <!-- ============================================================
-           PAGE HEADER  (screen only — hidden on print)
-           ============================================================ -->
       <div class="no-print" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
         <div>
           <h1 style="font-size:1.75rem; font-weight:800; color:var(--color-navy-dark); margin:0 0 0.25rem 0;">Hall Ticket</h1>
-          <p style="color:var(--color-text-muted); font-size:0.9rem; margin:0;">Download and print your examination hall ticket.</p>
+          <p style="color:var(--color-text-muted); font-size:0.9rem; margin:0;">Download and print your verified examination hall ticket.</p>
         </div>
-        <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
+          ${semesterSelectorHtml}
           <button class="btn btn-secondary" onclick="window.print()" style="display:flex; align-items:center; gap:0.5rem;">
             <i data-lucide="download" style="width:16px; height:16px;"></i> Save as PDF
           </button>
@@ -584,18 +373,10 @@ const HallTicketView = {
         </div>
       </div>
 
-      <!-- ============================================================
-           A4 HALL TICKET DOCUMENT
-           ============================================================ -->
       <div class="ht-wrap">
         <div class="ht-inner">
-
-          <!-- HEADER -->
           <div class="ht-header">
-            <img class="ht-logo"
-              src="https://images.shiksha.com/mediadata/images/1684410058phpjSEJOU.jpeg"
-              alt="Poornima Logo"
-              onerror="this.style.display='none'">
+            <img class="ht-logo" src="assets/logo/poornima_logo_transparent.png" alt="Poornima Logo" onerror="this.style.display='none'">
             <div class="ht-title-block">
               <p class="ht-college-name">Poornima Group of College</p>
               <p class="ht-doc-title">Examination Hall Ticket</p>
@@ -607,17 +388,15 @@ const HallTicketView = {
             </div>
           </div>
 
-          <!-- STUDENT INFORMATION + PHOTO -->
           <div class="ht-student-section">
-            <!-- Left: info table -->
             <div style="flex:1;">
               <div style="font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:1px; color:#1a237e; margin-bottom:6px;">Student Information</div>
               <table class="ht-info-table">
                 <tr>
                   <td>Candidate Name:</td>
                   <td><strong>${candidateName}</strong></td>
-                  <td style="padding-left:16px;">Course:</td>
-                  <td>${course}</td>
+                  <td style="padding-left:16px;">Programme:</td>
+                  <td>${programme}</td>
                 </tr>
                 <tr>
                   <td>Roll Number:</td>
@@ -626,36 +405,27 @@ const HallTicketView = {
                   <td>${section}</td>
                 </tr>
                 <tr>
-                  <td>Registration No.:</td>
-                  <td><strong>${regNumber}</strong></td>
+                  <td>Enrollment / Reg.:</td>
+                  <td><strong>${enrollmentNo}</strong></td>
                   <td style="padding-left:16px;">Semester:</td>
                   <td>${semester}</td>
                 </tr>
                 <tr>
-                  <td>Department:</td>
-                  <td colspan="3">${deptName}</td>
+                  <td>Branch / Dept.:</td>
+                  <td colspan="3">${branchDept}</td>
                 </tr>
               </table>
             </div>
-
-            <!-- Right: photo + student signature -->
             <div class="ht-photo-col">
               <div class="ht-photo-box">${photoHtml}</div>
               <div class="ht-sig-box">Student Signature</div>
             </div>
           </div>
 
-          <!-- EXAMINATION SCHEDULE -->
           <div class="ht-section-label">Examination Schedule</div>
-
           <div class="ht-schedule-row">
-
-            <!-- THEORY PANEL -->
             <div class="ht-schedule-panel">
-              <div class="ht-panel-header ht-panel-theory">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-                Theory Subjects
-              </div>
+              <div class="ht-panel-header ht-panel-theory">Theory Subjects</div>
               <table class="ht-schedule-table">
                 <thead>
                   <tr>
@@ -669,13 +439,8 @@ const HallTicketView = {
                 <tbody>${theoryRows}</tbody>
               </table>
             </div>
-
-            <!-- PRACTICAL PANEL -->
             <div class="ht-schedule-panel">
-              <div class="ht-panel-header ht-panel-practical">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v11m0 0H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h10a2 2 0 0 1 2-2v-4a2 2 0 0 0-2-2h-4m-4 0V9"/></svg>
-                Practical Subjects
-              </div>
+              <div class="ht-panel-header ht-panel-practical">Practical Subjects</div>
               <table class="ht-schedule-table">
                 <thead>
                   <tr>
@@ -689,10 +454,8 @@ const HallTicketView = {
                 <tbody>${practicalRows}</tbody>
               </table>
             </div>
+          </div>
 
-          </div><!-- /ht-schedule-row -->
-
-          <!-- IMPORTANT INSTRUCTIONS -->
           <div class="ht-instructions">
             <h4>Important Instructions to Candidates</h4>
             <ol>
@@ -704,24 +467,13 @@ const HallTicketView = {
             </ol>
           </div>
 
-          <!-- FOOTER / SIGNATURES -->
           <div class="ht-footer">
-            <div class="ht-sig-line">
-              <div>&nbsp;</div>
-              Candidate Signature
-            </div>
-            <div class="ht-sig-line">
-              <div>&nbsp;</div>
-              Controller of Examination
-            </div>
-            <div class="ht-sig-line">
-              <div>&nbsp;</div>
-              Principal
-            </div>
+            <div class="ht-sig-line"><div>&nbsp;</div>Candidate Signature</div>
+            <div class="ht-sig-line"><div>&nbsp;</div>Controller of Examination</div>
+            <div class="ht-sig-line"><div>&nbsp;</div>Principal</div>
           </div>
-
-        </div><!-- /ht-inner -->
-      </div><!-- /ht-wrap -->
+        </div>
+      </div>
     `;
   }
 };

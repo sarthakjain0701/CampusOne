@@ -784,39 +784,48 @@ const DashboardStudent = {
       `;
     }
 
-    // Academic Overview Fields (§19 — real student profile data only)
+    // Academic Snapshot fields for compact Welcome Banner
     const stu = this.myStudent || {};
-    const programme = (!this.profileMissing && (stu.programme || stu.course || stu.degree)) ? (stu.programme || stu.course || stu.degree) : 'Unavailable';
-    const department = (!this.profileMissing && stu.department) ? stu.department : '—';
-    const semester = (!this.profileMissing && stu.semester) ? `Semester ${stu.semester}` : '—';
-    const section = (!this.profileMissing && stu.section) ? stu.section : '—';
+    const department = (!this.profileMissing && stu.department) ? stu.department : '';
+    const semester = (!this.profileMissing && stu.semester) ? `Sem ${stu.semester}` : '';
+    const section = (!this.profileMissing && stu.section) ? `Sec ${stu.section}` : '';
     const rollNumber = (!this.profileMissing && (stu.rollNumber || stu.rollNo))
       ? (stu.rollNumber || stu.rollNo)
-      : '—';
+      : '';
     const registrationNumber = (!this.profileMissing && (stu.registrationNumber || stu.registrationNo || stu.regNo))
       ? (stu.registrationNumber || stu.registrationNo || stu.regNo)
-      : '—';
-    const academicYear = stu.academicYear || stu.enrollmentYear || (window.PAMS_CONFIG && window.PAMS_CONFIG.ACADEMIC_YEAR) || '2025-26';
+      : '';
 
-    // Recent Academic Activity (§20 — real student notifications)
+    // Recent Updates (top 3 real student notifications)
     const notifications = (typeof notificationService !== 'undefined')
-      ? notificationService.getNotifications(user).slice(0, 5)
+      ? notificationService.getNotifications(user).slice(0, 3)
       : [];
 
+    const snapshotChips = [
+      rollNumber ? `Roll: ${rollNumber}` : '',
+      registrationNumber ? `Reg: ${registrationNumber}` : '',
+      department,
+      [semester, section].filter(Boolean).join(' · ')
+    ].filter(Boolean);
+
     return `
-      <!-- ERP WELCOME BANNER -->
+      <!-- COMPACT ERP WELCOME BANNER -->
       <section class="stu-banner stu-erp-banner" aria-label="Student ERP Overview">
         <div class="stu-banner-copy">
           <div class="stu-banner-eyebrow">STUDENT ERP</div>
-          <h1 class="stu-banner-title">Welcome to Campus Services</h1>
-          <div class="stu-banner-greeting">Welcome back, ${firstName} (${studentName})</div>
+          <h1 class="stu-banner-title">Welcome, ${firstName}</h1>
           <p class="stu-banner-desc">
-            Manage your academic records, attendance, examinations, fees and other campus services in one place.
+            ${studentName} — View attendance, timetable, exams, and library services in one place.
           </p>
+          ${snapshotChips.length > 0 ? `
+            <div class="stu-snapshot-chips">
+              ${snapshotChips.map(c => `<span class="stu-snapshot-chip">${this._escapeHtml(c)}</span>`).join('')}
+            </div>
+          ` : ''}
         </div>
       </section>
 
-      <!-- 4-COLUMN ERP STATISTIC CARDS -->
+      <!-- 4-COLUMN COMPACT ERP STATISTIC CARDS -->
       <section class="stu-stats-grid" aria-label="ERP Summary Statistics">
         <article class="stu-stat-card stu-stat-card--sky">
           <div class="stu-stat-top">
@@ -826,7 +835,7 @@ const DashboardStudent = {
           <div class="stu-stat-value">${attValueHtml}</div>
           <div class="stu-stat-note">${this._escapeHtml(attNote)}</div>
           <button type="button" class="stu-stat-btn" onclick="App.navigateTo('attendance-history')">
-            <span>Attendance History</span>
+            <span>Subject-Wise Attendance</span>
             <i data-lucide="arrow-right" style="width:14px; height:14px;" aria-hidden="true"></i>
           </button>
         </article>
@@ -839,7 +848,7 @@ const DashboardStudent = {
           <div class="stu-stat-value">${examValueHtml}</div>
           <div class="stu-stat-note">${examNote}</div>
           <button type="button" class="stu-stat-btn" onclick="App.navigateTo('hall-ticket')">
-            <span>Exam & Hall Ticket</span>
+            <span>Hall Ticket</span>
             <i data-lucide="arrow-right" style="width:14px; height:14px;" aria-hidden="true"></i>
           </button>
         </article>
@@ -867,7 +876,7 @@ const DashboardStudent = {
         </article>
       </section>
 
-      <!-- TWO-COLUMN ERP PANELS -->
+      <!-- TWO-COLUMN SIMPLIFIED ERP PANELS -->
       <div class="stu-panels-grid">
         <div class="stu-panel-col">
           <!-- TODAY'S TIMETABLE -->
@@ -878,36 +887,21 @@ const DashboardStudent = {
                 Today's Timetable ${this.todayTimetableDay ? `<small style="font-size:0.78rem; color:#64748B; font-weight:600;">(${this._escapeHtml(this.todayTimetableDay)})</small>` : ''}
               </h2>
               <button type="button" class="stu-link-btn" onclick="App.navigateTo('timetable')">
-                <span>View Timetable</span>
+                <span>Full Timetable</span>
                 <i data-lucide="arrow-right" style="width:14px; height:14px;" aria-hidden="true"></i>
               </button>
             </div>
             ${timetableBodyHtml}
           </section>
-
-          <!-- ATTENDANCE BREAKDOWN & CAMPUS INTELLIGENCE -->
-          <section class="stu-panel">
-            <div class="stu-panel-header">
-              <h2 class="stu-panel-title">
-                <i data-lucide="brain-circuit" aria-hidden="true"></i>
-                Subject Attendance & Intelligence
-              </h2>
-              <button type="button" class="stu-link-btn" onclick="App.navigateTo('attendance-history')">
-                <i data-lucide="history" style="width:14px; height:14px;" aria-hidden="true"></i>
-                <span>View History</span>
-              </button>
-            </div>
-            ${subjectAndIntelHtml}
-          </section>
         </div>
 
         <div class="stu-panel-col">
-          <!-- EXAMINATION PANEL -->
+          <!-- QUICK CAMPUS ACTIONS -->
           <section class="stu-panel">
             <div class="stu-panel-header">
               <h2 class="stu-panel-title">
                 <i data-lucide="award" aria-hidden="true"></i>
-                Examination
+                Quick Campus Actions
               </h2>
             </div>
             <div class="stu-exam-actions-grid">
@@ -915,98 +909,54 @@ const DashboardStudent = {
                 <span class="stu-exam-action-icon" aria-hidden="true"><i data-lucide="ticket"></i></span>
                 <span>
                   <span class="stu-exam-action-title">Hall Ticket</span>
-                  <span class="stu-exam-action-sub">Download & Print A4</span>
+                  <span class="stu-exam-action-sub">View & Print</span>
                 </span>
               </button>
               <button type="button" class="stu-exam-action-card stu-exam-action-card--priority" onclick="App.navigateTo('exam-results')">
                 <span class="stu-exam-action-icon" aria-hidden="true"><i data-lucide="graduation-cap"></i></span>
                 <span>
-                  <span class="stu-exam-action-title">Examination Results</span>
-                  <span class="stu-exam-action-sub">Semester Grades & SGPA</span>
+                  <span class="stu-exam-action-title">Exam Results</span>
+                  <span class="stu-exam-action-sub">Grades & SGPA</span>
                 </span>
               </button>
               <button type="button" class="stu-exam-action-card" onclick="App.navigateTo('mid-term-marks')">
                 <span class="stu-exam-action-icon" aria-hidden="true"><i data-lucide="file-spreadsheet"></i></span>
                 <span>
                   <span class="stu-exam-action-title">Mid-Term Marks</span>
-                  <span class="stu-exam-action-sub">Internal Assessments</span>
+                  <span class="stu-exam-action-sub">Internal Scores</span>
                 </span>
               </button>
               <button type="button" class="stu-exam-action-card" onclick="App.navigateTo('exam-form')">
                 <span class="stu-exam-action-icon" aria-hidden="true"><i data-lucide="file-text"></i></span>
                 <span>
                   <span class="stu-exam-action-title">Exam Forms</span>
-                  <span class="stu-exam-action-sub">Form & Schedule Info</span>
+                  <span class="stu-exam-action-sub">Registration</span>
                 </span>
               </button>
             </div>
           </section>
 
-          <!-- ACADEMIC OVERVIEW -->
-          <section class="stu-panel">
-            <div class="stu-panel-header">
-              <h2 class="stu-panel-title">
-                <i data-lucide="user-check" aria-hidden="true"></i>
-                Academic Overview
-              </h2>
-              <button type="button" class="stu-link-btn" onclick="App.navigateTo('digital-id')">
-                <span>Digital ID</span>
-              </button>
-            </div>
-            <dl class="stu-overview-dl">
-              <div class="stu-overview-item">
-                <dt>Programme</dt>
-                <dd>${this._escapeHtml(programme)}</dd>
-              </div>
-              <div class="stu-overview-item">
-                <dt>Department</dt>
-                <dd>${this._escapeHtml(department)}</dd>
-              </div>
-              <div class="stu-overview-item">
-                <dt>Semester</dt>
-                <dd>${this._escapeHtml(semester)}</dd>
-              </div>
-              <div class="stu-overview-item">
-                <dt>Section</dt>
-                <dd>${this._escapeHtml(section)}</dd>
-              </div>
-              <div class="stu-overview-item">
-                <dt>Roll Number</dt>
-                <dd>${this._escapeHtml(rollNumber)}</dd>
-              </div>
-              <div class="stu-overview-item">
-                <dt>Registration Number</dt>
-                <dd>${this._escapeHtml(registrationNumber)}</dd>
-              </div>
-              <div class="stu-overview-item">
-                <dt>Academic Year</dt>
-                <dd>${this._escapeHtml(academicYear)}</dd>
-              </div>
-            </dl>
-          </section>
-
-          <!-- RECENT ACADEMIC ACTIVITY -->
+          <!-- RECENT UPDATES -->
           <section class="stu-panel">
             <div class="stu-panel-header">
               <h2 class="stu-panel-title">
                 <i data-lucide="bell" aria-hidden="true"></i>
-                Recent Academic Activity
+                Recent Updates
               </h2>
               <button type="button" class="stu-link-btn" onclick="App.navigateTo('notifications')">
                 <span>View All</span>
               </button>
             </div>
             ${notifications.length === 0 ? `
-              <div class="stu-state-box">No recent academic notices or updates.</div>
+              <div class="stu-state-box" style="padding:16px;">No recent notices or updates.</div>
             ` : `
               <div class="stu-activity-list">
                 ${notifications.map(n => `
                   <button type="button" class="stu-activity-item" onclick="App.handleNotificationClick('${this._escapeHtml(n.id)}', '${this._escapeHtml(n.relatedModule || '')}')">
-                    <i data-lucide="${n.isRead ? 'bell' : 'bell-ring'}" style="width:18px; height:18px; color:var(--workspace-primary); margin-top:2px; flex-shrink:0;" aria-hidden="true"></i>
+                    <i data-lucide="${n.isRead ? 'bell' : 'bell-ring'}" style="width:16px; height:16px; color:var(--workspace-primary); margin-top:2px; flex-shrink:0;" aria-hidden="true"></i>
                     <span style="min-width:0; flex:1;">
-                      <strong style="display:block; font-size:0.87rem; color:#071D49;">${this._escapeHtml(n.title || 'Academic Notice')}</strong>
-                      <span style="display:block; font-size:0.8rem; color:#475569; margin-top:2px;">${this._escapeHtml(n.message || '')}</span>
-                      <span style="display:block; font-size:0.72rem; color:#64748B; margin-top:4px;">${this._escapeHtml(n.createdAt || '')}${n.relatedModule ? ` · ${this._escapeHtml(n.relatedModule)}` : ''}</span>
+                      <strong style="display:block; font-size:0.84rem; color:#071D49;">${this._escapeHtml(n.title || 'Academic Notice')}</strong>
+                      <span style="display:block; font-size:0.78rem; color:#475569; margin-top:1px;">${this._escapeHtml(n.message || '')}</span>
                     </span>
                   </button>
                 `).join('')}
@@ -1168,18 +1118,15 @@ const DashboardStudent = {
               <div class="stu-courses-grid">
                 ${courses.map(sub => {
                   const subCount = resources.filter(r => r.subjectId === sub.id).length;
-                  const firstResWithFaculty = resources.find(r => r.subjectId === sub.id && (r.facultyName || r.uploadedBy));
-                  const facText = sub.facultyName || (firstResWithFaculty ? (firstResWithFaculty.facultyName || firstResWithFaculty.uploadedBy) : '');
                   return `
                     <article class="stu-course-card">
                       <div>
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
                           <span class="stu-file-badge">${this._escapeHtml(sub.code || 'SUB')}</span>
-                          <span style="font-size:0.76rem; font-weight:600; color:#64748B;">Sem ${this._escapeHtml(sub.semester || '—')}</span>
+                          <span style="font-size:0.75rem; font-weight:600; color:#64748B;">Sem ${this._escapeHtml(sub.semester || '—')}</span>
                         </div>
-                        <h3 style="margin:0 0 6px; font-size:0.98rem; font-weight:800; color:#071D49;">${this._escapeHtml(sub.name || 'Course')}</h3>
-                        ${facText ? `<div style="font-size:0.78rem; color:#475569; margin-bottom:4px;">Faculty: ${this._escapeHtml(facText)}</div>` : ''}
-                        <div style="font-size:0.78rem; color:#0F766E; font-weight:700;">${subCount} Learning Resources</div>
+                        <h3 style="margin:0 0 4px; font-size:0.94rem; font-weight:800; color:#071D49;">${this._escapeHtml(sub.name || 'Course')}</h3>
+                        <div style="font-size:0.76rem; color:#0F766E; font-weight:700;">${subCount} Learning Resources</div>
                       </div>
                       <button type="button" class="btn btn-primary btn-sm" style="width:100%; justify-content:center;" onclick="App.openStudentLmsSection('courses', { subjectId: '${this._escapeHtml(sub.id)}' })">
                         <span>Open Course</span>
@@ -1190,118 +1137,44 @@ const DashboardStudent = {
               </div>
             `)}
           </section>
+        </div>
 
-          <!-- RECENTLY ADDED MATERIALS -->
+        <div class="stu-panel-col">
+          <!-- RECENT STUDY & LAB MATERIALS -->
           <section class="stu-panel">
             <div class="stu-panel-header">
               <h2 class="stu-panel-title">
                 <i data-lucide="folder-open" aria-hidden="true"></i>
-                Recently Added Materials
+                Recent Study & Lab Materials
               </h2>
-              <button type="button" class="stu-link-btn" onclick="App.openStudentLmsSection('materials')">
-                <span>Browse All</span>
-              </button>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="stu-link-btn" onclick="App.openStudentLmsSection('materials')">Materials</button>
+                <button type="button" class="stu-link-btn" onclick="App.openStudentLmsSection('lab')">Labs</button>
+              </div>
             </div>
             ${this.loading.lms ? `<div class="stu-state-box">Loading learning materials...</div>` : (recentMaterials.length === 0 ? `
-              <div class="stu-state-box">No study materials have been uploaded yet for your courses.</div>
+              <div class="stu-state-box">No study or lab materials uploaded yet for your courses.</div>
             ` : `
-              <div class="stu-materials-grid">
-                ${recentMaterials.map(r => {
+              <div class="stu-activity-list">
+                ${recentMaterials.slice(0, 5).map(r => {
                   const fInfo = this._getFileBadgeInfo(r);
                   const sub = courses.find(s => s.id === r.subjectId);
                   return `
-                    <article class="stu-material-card">
-                      <div>
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-                          <span class="stu-file-badge">
-                            <i data-lucide="${fInfo.icon}" style="width:12px; height:12px;" aria-hidden="true"></i>
-                            ${this._escapeHtml(fInfo.label)}
-                          </span>
-                          <span style="font-size:0.73rem; color:#64748B;">${this._escapeHtml(r.uploadedAt || '')}</span>
+                    <div class="stu-deadline-item">
+                      <div style="min-width:0; flex:1;">
+                        <div style="display:flex; align-items:center; gap:6px; margin-bottom:3px;">
+                          <span class="stu-file-badge">${this._escapeHtml(fInfo.label)}</span>
+                          <span style="font-size:0.74rem; color:#0F766E; font-weight:700;">${this._escapeHtml(sub ? sub.code || sub.name : (r.laboratoryName || 'Resource'))}</span>
                         </div>
-                        <h3 style="margin:0 0 4px; font-size:0.94rem; font-weight:700; color:#071D49;">${this._escapeHtml(r.title || 'Learning Resource')}</h3>
-                        <div style="font-size:0.78rem; color:#0F766E; font-weight:600; margin-bottom:4px;">
-                          ${this._escapeHtml(sub ? sub.name : (r.laboratoryName || r.resourceType || 'Resource'))}
-                        </div>
-                        <div style="font-size:0.76rem; color:#64748B;">
-                          ${r.uploadedBy ? `Uploaded by ${this._escapeHtml(r.uploadedBy)}` : this._escapeHtml(r.resourceType || '')}
-                        </div>
+                        <strong style="display:block; font-size:0.86rem; color:#071D49;">${this._escapeHtml(r.title || 'Learning Resource')}</strong>
                       </div>
-                      <div style="display:flex; gap:8px; padding-top:8px; border-top:1px solid #F1F5F9;">
-                        <button type="button" class="btn btn-secondary btn-sm" style="flex:1; justify-content:center;" onclick="DigitalLearningView.openResourceModal('${this._escapeHtml(r.id)}')">
-                          <i data-lucide="eye" style="width:14px; height:14px;" aria-hidden="true"></i> Open
-                        </button>
-                        <button type="button" class="btn btn-primary btn-sm" style="flex:1; justify-content:center;" onclick="DigitalLearningView.downloadResource('${this._escapeHtml(r.id)}')">
-                          <i data-lucide="download" style="width:14px; height:14px;" aria-hidden="true"></i> Download
-                        </button>
+                      <div style="display:flex; gap:6px; flex-shrink:0;">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="DigitalLearningView.openResourceModal('${this._escapeHtml(r.id)}')">Open</button>
+                        <button type="button" class="btn btn-primary btn-sm" onclick="DigitalLearningView.downloadResource('${this._escapeHtml(r.id)}')">Download</button>
                       </div>
-                    </article>
+                    </div>
                   `;
                 }).join('')}
-              </div>
-            `)}
-          </section>
-        </div>
-
-        <div class="stu-panel-col">
-          <!-- UPCOMING DEADLINES -->
-          <section class="stu-panel">
-            <div class="stu-panel-header">
-              <h2 class="stu-panel-title">
-                <i data-lucide="clock" aria-hidden="true"></i>
-                Upcoming Deadlines
-              </h2>
-              <button type="button" class="stu-link-btn" onclick="App.openStudentLmsSection('assignments')">
-                <span>Assignments</span>
-              </button>
-            </div>
-            ${this.loading.lms ? `<div class="stu-state-box">Checking assignment deadlines...</div>` : (assignmentDeadlines.length === 0 ? `
-              <div class="stu-state-box">No assignment deadlines published for your courses.</div>
-            ` : `
-              <div class="stu-activity-list">
-                ${assignmentDeadlines.map(d => `
-                  <div class="stu-deadline-item">
-                    <div style="min-width:0;">
-                      <strong style="display:block; font-size:0.86rem; color:#071D49;">${this._escapeHtml(d.title)}</strong>
-                      <span style="font-size:0.76rem; color:#64748B;">${this._escapeHtml(d.subjectName)} · Due ${this._escapeHtml(d.dueText)}</span>
-                    </div>
-                    <span class="stu-deadline-pill ${d.statusCls}">${this._escapeHtml(d.statusLabel)}</span>
-                  </div>
-                `).join('')}
-              </div>
-            `)}
-          </section>
-
-          <!-- LAB RESOURCES -->
-          <section class="stu-panel">
-            <div class="stu-panel-header">
-              <h2 class="stu-panel-title">
-                <i data-lucide="flask-conical" aria-hidden="true"></i>
-                Lab Resources
-              </h2>
-              <button type="button" class="stu-link-btn" onclick="App.openStudentLmsSection('lab')">
-                <span>All Lab Manuals</span>
-              </button>
-            </div>
-            ${this.loading.lms ? `<div class="stu-state-box">Loading laboratory resources...</div>` : (labResources.length === 0 ? `
-              <div class="stu-state-box">
-                No laboratory manuals or guides published yet.
-                <div style="margin-top:10px;">
-                  <button type="button" class="btn btn-secondary btn-sm" onclick="App.openStudentLmsSection('lab')">Open Lab Resources</button>
-                </div>
-              </div>
-            ` : `
-              <div class="stu-activity-list">
-                ${labResources.map(lr => `
-                  <div class="stu-deadline-item">
-                    <div style="min-width:0;">
-                      <strong style="display:block; font-size:0.86rem; color:#071D49;">${this._escapeHtml(lr.title || 'Lab Material')}</strong>
-                      <span style="font-size:0.75rem; color:#0F766E; font-weight:700;">${this._escapeHtml(lr.resourceType || 'LAB')}</span>
-                      ${lr.laboratoryName ? `<span style="font-size:0.75rem; color:#64748B;"> · ${this._escapeHtml(lr.laboratoryName)}</span>` : ''}
-                    </div>
-                    <button type="button" class="btn btn-secondary btn-sm" onclick="DigitalLearningView.openResourceModal('${this._escapeHtml(lr.id)}')">View</button>
-                  </div>
-                `).join('')}
               </div>
             `)}
           </section>

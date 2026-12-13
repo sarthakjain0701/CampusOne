@@ -57,10 +57,12 @@ const MasterTimetableService = {
 
     if (existing) {
       await this.db.collection('masterTimetables').doc(existing.id).update(payload);
+      this._notifyTimetableChange(`master-${existing.id}`, `Class schedule updated for section ${data.sectionId || ''}.`).catch(() => {});
       return { id: existing.id, ...payload };
     } else {
       payload.createdAt = new Date().toISOString();
       const docRef = await this.db.collection('masterTimetables').add(payload);
+      this._notifyTimetableChange(`master-${docRef.id}`, `New class timetable published for section ${data.sectionId || ''}.`).catch(() => {});
       return { id: docRef.id, ...payload };
     }
   },
@@ -91,7 +93,23 @@ const MasterTimetableService = {
     if (!this.db) throw new Error("Database not available.");
     data.createdAt = new Date().toISOString();
     const docRef = await this.db.collection('timetableExceptions').add(data);
+    this._notifyTimetableChange(`exc-${docRef.id}`, `Schedule update on ${data.date || 'upcoming date'} for section ${data.sectionId || ''}.`).catch(() => {});
     return { id: docRef.id, ...data };
+  },
+
+  async _notifyTimetableChange(key, message) {
+    if (!window.notificationService || !window.notificationService.createDeterministicNotification) return;
+    const istDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    await window.notificationService.createDeterministicNotification(`tt-change-${key}-${istDate}`, {
+      title: 'Timetable Updated',
+      message,
+      recipientId: 'ALL',
+      recipientRole: 'STUDENT',
+      type: 'INFO',
+      priority: 'MEDIUM',
+      category: 'TIMETABLE_CHANGE',
+      relatedModule: 'timetable'
+    });
   },
 
   async deleteException(id) {

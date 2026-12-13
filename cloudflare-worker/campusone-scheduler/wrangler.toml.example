@@ -1,0 +1,8 @@
+# Reference configuration — DO NOT DEPLOY without separate production approval
+name = "campusone-scheduler"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+# Runs daily at 00:00 Asia/Kolkata (18:30 UTC)
+crons = ["30 18 * * *"]

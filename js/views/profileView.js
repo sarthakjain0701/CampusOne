@@ -275,6 +275,14 @@ const ProfileView = {
             <p><code>${this._escapeHtml(regNo)}</code></p>
           </div>
           <div class="info-group">
+            <label>Enrollment Number</label>
+            <p>${this._escapeHtml(s.enrollmentNumber || regNo)}</p>
+          </div>
+          <div class="info-group">
+            <label>Programme &amp; Branch</label>
+            <p>${this._escapeHtml(s.programme || 'B.Tech')} — ${this._escapeHtml(s.branch || dept)}</p>
+          </div>
+          <div class="info-group">
             <label>Department</label>
             <p>${this._escapeHtml(dept)}</p>
           </div>
@@ -287,9 +295,16 @@ const ProfileView = {
             <p>${this._escapeHtml(sec)}</p>
           </div>
           <div class="info-group">
-            <label>Enrollment Year / Batch</label>
-            <p>${this._escapeHtml(batchOrYear)}</p>
+            <label>Academic Year / Batch</label>
+            <p>${this._escapeHtml(s.academicYear || batchOrYear)}</p>
           </div>
+          ${s.dob || s.dateOfBirth ? `<div class="info-group"><label>Date of Birth</label><p>${this._escapeHtml(s.dob || s.dateOfBirth)}</p></div>` : ''}
+          ${s.gender ? `<div class="info-group"><label>Gender</label><p>${this._escapeHtml(s.gender)}</p></div>` : ''}
+          ${s.fatherName ? `<div class="info-group"><label>Father's Name</label><p>${this._escapeHtml(s.fatherName)}${s.fatherPhone ? ` (${this._escapeHtml(s.fatherPhone)})` : ''}</p></div>` : ''}
+          ${s.motherName ? `<div class="info-group"><label>Mother's Name</label><p>${this._escapeHtml(s.motherName)}${s.motherPhone ? ` (${this._escapeHtml(s.motherPhone)})` : ''}</p></div>` : ''}
+          ${s.permanentAddress ? `<div class="info-group"><label>Permanent Address</label><p>${this._escapeHtml(s.permanentAddress)}</p></div>` : ''}
+          ${s.city || s.state || s.pinCode ? `<div class="info-group"><label>City / State / PIN</label><p>${this._escapeHtml([s.city, s.state, s.pinCode].filter(Boolean).join(', '))}</p></div>` : ''}
+          ${s.admissionNumber ? `<div class="info-group"><label>Admission No / Date</label><p>${this._escapeHtml(s.admissionNumber)}${s.admissionDate ? ` (${this._escapeHtml(s.admissionDate)})` : ''}</p></div>` : ''}
         `;
       } else {
         roleDetails = `

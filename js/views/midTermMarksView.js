@@ -13,6 +13,7 @@ const MidTermMarksView = {
   selectedYear: 'ALL',
   selectedDepartment: 'ALL',
   selectedSemester: 'ALL',
+  selectedStudentSemester: null,
   selectedSection: 'ALL',
   selectedAssessment: '',
   selectedSubject: 'ALL',
@@ -73,6 +74,9 @@ const MidTermMarksView = {
           student = this.students.find(s => s.email === user.email || s.userId === user.uid || s.id === user.id) || this.students[0];
         }
         this.myStudent = student;
+        if (this.selectedStudentSemester === null) {
+          this.selectedStudentSemester = String((student && (student.currentSemester || student.semester)) || 'ALL');
+        }
         this.marksData = await midTermMarksService.getMarksForStudent(student ? student.id : user.id);
       }
 
@@ -97,6 +101,11 @@ const MidTermMarksView = {
     }
   },
 
+  selectStudentSemester(sem) {
+    this.selectedStudentSemester = sem || 'ALL';
+    App.renderCurrentView();
+  },
+
   // =========================================================================
   // STUDENT ROLE VIEW (READ ONLY SELF MARKS)
   // =========================================================================
@@ -105,18 +114,48 @@ const MidTermMarksView = {
     const student = this.myStudent || students.find(s => s.email === user.email || s.userId === user.uid || s.id === user.id) || students[0];
 
     const marks = this.marksData || [];
-    const published = marks.filter(m => m.status === 'PUBLISHED');
+    const allPublished = marks.filter(m => m.status === 'PUBLISHED');
+    const curSem = student ? Number(student.currentSemester || student.semester || 0) : 0;
+    const selSem = this.selectedStudentSemester || (curSem ? String(curSem) : 'ALL');
+
+    const semSet = new Set();
+    if (curSem > 0) {
+      for (let i = 1; i <= curSem; i++) semSet.add(i);
+    }
+    allPublished.forEach(m => {
+      if (m.semester !== undefined && m.semester !== null && m.semester !== '') semSet.add(Number(m.semester));
+    });
+    const sortedSems = Array.from(semSet).toSorted((a, b) => a - b);
+    const hasUntagged = allPublished.some(m => m.semester === undefined || m.semester === null || m.semester === '');
+
+    const published = allPublished.filter(m => {
+      if (selSem === 'ALL') return true;
+      if (selSem === 'LEGACY') return m.semester === undefined || m.semester === null || m.semester === '';
+      return Number(m.semester) === Number(selSem);
+    });
+
+    const isHistorical = curSem > 0 && selSem !== 'ALL' && selSem !== 'LEGACY' && Number(selSem) < curSem;
+    const semesterSelectorHtml = `
+      <select class="form-control" aria-label="Filter mid-term marks by semester" onchange="MidTermMarksView.selectStudentSemester(this.value)" style="min-width:165px; font-weight:600;">
+        ${sortedSems.map(s => `<option value="${s}" ${String(selSem) === String(s) ? 'selected' : ''}>Semester ${s}${s === curSem ? ' (Current)' : ''}</option>`).join('')}
+        <option value="ALL" ${selSem === 'ALL' ? 'selected' : ''}>All Semesters</option>
+        ${hasUntagged ? `<option value="LEGACY" ${selSem === 'LEGACY' ? 'selected' : ''}>Legacy / Unspecified</option>` : ''}
+      </select>
+    `;
 
     if (published.length === 0) {
       return `
-        <div class="page-header">
-          <h1 style="font-size:1.75rem; font-weight:800; color:var(--color-navy-dark);">Mid-Term Marks</h1>
-          <p style="color:var(--color-text-muted);">View your mid-term examination performance.</p>
+        <div class="page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+          <div>
+            <h1 style="font-size:1.75rem; font-weight:800; color:var(--color-navy-dark); margin:0;">Mid-Term Marks</h1>
+            <p style="color:var(--color-text-muted); margin:0;">View your mid-term examination performance.</p>
+          </div>
+          ${semesterSelectorHtml}
         </div>
         <div class="card" style="text-align:center; padding:3.5rem 2rem; margin-top:1rem;">
           <i data-lucide="file-spreadsheet" style="width:48px; height:48px; stroke-width:1.5; color:#94A3B8; margin-bottom:1rem;"></i>
           <h3 style="font-size:1.25rem; font-weight:700; color:var(--color-navy-dark); margin-bottom:0.5rem;">Mid-Term Marks Not Published</h3>
-          <p style="color:var(--color-text-muted); font-size:0.9rem; max-width:400px; margin:0 auto;">Your mid-term evaluation marks have not been published by the academic department yet.</p>
+          <p style="color:var(--color-text-muted); font-size:0.9rem; max-width:420px; margin:0 auto;">No published mid-term evaluation marks found for this semester selection.</p>
         </div>
       `;
     }
@@ -139,11 +178,15 @@ const MidTermMarksView = {
     const percentage = totalMax > 0 ? ((totalObt / totalMax) * 100).toFixed(2) : 0;
 
     return `
-      <div class="page-header" style="margin-bottom:1.5rem;">
-        <h1 style="font-size:1.75rem; font-weight:800; color:var(--color-navy-dark); margin:0 0 0.25rem 0;">MID-TERM MARKS</h1>
-        <p style="color:var(--color-text-muted); font-size:0.9rem; margin:0;">
-          Academic Session: <strong>${student ? student.academicSession || '2026-27' : '2026-27'}</strong> | Semester: <strong>${student ? student.semester || 2 : 2}</strong>
-        </p>
+      <div class="page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+        <div>
+          <h1 style="font-size:1.75rem; font-weight:800; color:var(--color-navy-dark); margin:0 0 0.25rem 0;">MID-TERM MARKS</h1>
+          <p style="color:var(--color-text-muted); font-size:0.9rem; margin:0;">
+            Academic Session: <strong>${student ? student.academicYear || student.academicSession || '2025–26' : '2025–26'}</strong> | Viewing: <strong>${selSem === 'ALL' ? 'All Semesters' : (selSem === 'LEGACY' ? 'Legacy Records' : `Semester ${selSem}`)}</strong>
+            ${isHistorical ? '<span class="status-badge active" style="margin-left:6px;">Historical (Read-Only)</span>' : ''}
+          </p>
+        </div>
+        ${semesterSelectorHtml}
       </div>
 
       <div class="card" style="max-width:800px; margin:0 auto; padding:2rem;">

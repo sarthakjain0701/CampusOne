@@ -34,14 +34,25 @@ const App = {
     // Subscribe to centralized auth state changes
     if (window.FirebaseService && window.FirebaseService.subscribeAuthState) {
       window.FirebaseService.subscribeAuthState((user) => {
-        if (!user && this.currentView !== 'login') {
-          // If signed out, redirect to login
-          if (authService.getCurrentUser() === null) {
+        if (!user) {
+          if (window.RealtimeSyncService && window.RealtimeSyncService.unsubscribeAll) {
+            window.RealtimeSyncService.unsubscribeAll();
+          }
+          if (window.notificationService && window.notificationService.clearCache) {
+            window.notificationService.clearCache();
+          }
+          if (this.currentView !== 'login' && authService.getCurrentUser() === null) {
             this.renderLogin();
           }
-        } else if (user && this.currentView === 'login') {
-          // Firebase restored session while on login screen
-          this.onLoginSuccess(user);
+        } else if (user) {
+          if (window.notificationService && window.notificationService.subscribeNotifications) {
+            window.notificationService.subscribeNotifications(user, () => {
+              if (this.currentView !== 'login') this.renderMainLayout();
+            });
+          }
+          if (this.currentView === 'login') {
+            this.onLoginSuccess(user);
+          }
         }
       });
     }
@@ -611,7 +622,13 @@ const App = {
   },
 
   postRenderView() {
-    // Clean up real-time Firestore listeners from previous views
+    // Clean up real-time Firestore listeners from previous views / inactive workspaces
+    const activeWorkspace = (this.getStudentWorkspace && typeof this.getStudentWorkspace === 'function')
+      ? this.getStudentWorkspace()
+      : null;
+    if (window.RealtimeSyncService && window.RealtimeSyncService.cleanupInactiveViewListeners) {
+      window.RealtimeSyncService.cleanupInactiveViewListeners(this.currentView, activeWorkspace);
+    }
     if (this.currentView !== 'students' && window.studentService && window.studentService.stopListening) {
       window.studentService.stopListening();
     }
@@ -623,6 +640,9 @@ const App = {
     }
     if (this.currentView !== 'library-circulation' && window.LibraryService && window.LibraryService.stopListening) {
       window.LibraryService.stopListening();
+    }
+    if (!['my-lab-reports', 'admin-lab-reports'].includes(this.currentView) && window.LabProblemService && window.LabProblemService.stopListening) {
+      window.LabProblemService.stopListening();
     }
 
     const user = authService.getCurrentUser();
@@ -683,8 +703,12 @@ const App = {
       window.ClassesView.afterRender();
     } else if (this.currentView === 'exam-form-management' && window.ExamFormManagementView && window.ExamFormManagementView.afterRender) {
       window.ExamFormManagementView.afterRender();
+    } else if (this.currentView === 'exam-form' && window.ExamFormView && window.ExamFormView.afterRender) {
+      window.ExamFormView.afterRender();
     } else if (this.currentView === 'hall-ticket' && window.HallTicketView && window.HallTicketView.afterRender) {
       window.HallTicketView.afterRender();
+    } else if (this.currentView === 'holiday-calendar' && window.HolidayCalendarView && window.HolidayCalendarView.afterRender) {
+      window.HolidayCalendarView.afterRender();
     } else if (this.currentView === 'digital-learning') {
       if (user && user.role === 'LAB_ASSISTANT' && window.DigitalLearningLabAssistantView && window.DigitalLearningLabAssistantView.afterRender) {
         window.DigitalLearningLabAssistantView.afterRender();
@@ -1092,6 +1116,7 @@ const App = {
   syncStudentWorkspaceForRoute(viewId, params = {}) {
     const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
     const state = this.ensureStudentWorkspaceState(user);
+    const previousWs = state.workspace;
 
     if (ERP_STUDENT_ROUTES.includes(viewId)) {
       state.workspace = 'erp';
@@ -1117,6 +1142,10 @@ const App = {
     }
     // SHARED_STUDENT_ROUTES ('notifications', 'profile', 'change-password') keep state.workspace intact
 
+    if (previousWs !== state.workspace && window.RealtimeSyncService && window.RealtimeSyncService.cleanupWorkspaceListeners) {
+      window.RealtimeSyncService.cleanupWorkspaceListeners(previousWs);
+    }
+
     this._saveStudentWorkspaceState();
     return state.workspace;
   },
@@ -1127,6 +1156,10 @@ const App = {
     if (targetWs !== 'erp' && targetWs !== 'lms') return;
 
     const state = this.ensureStudentWorkspaceState(user);
+    const previousWs = state.workspace;
+    if (previousWs !== targetWs && window.RealtimeSyncService && window.RealtimeSyncService.cleanupWorkspaceListeners) {
+      window.RealtimeSyncService.cleanupWorkspaceListeners(previousWs);
+    }
     if (this.currentView === 'dashboard') {
       if (state.workspace === 'erp') state.lastErpRoute = 'dashboard';
       else {
@@ -1155,6 +1188,10 @@ const App = {
     const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
     if (!user || user.role !== 'STUDENT') return;
     const state = this.ensureStudentWorkspaceState(user);
+    const previousWs = state.workspace;
+    if (previousWs !== 'lms' && window.RealtimeSyncService && window.RealtimeSyncService.cleanupWorkspaceListeners) {
+      window.RealtimeSyncService.cleanupWorkspaceListeners(previousWs);
+    }
     state.workspace = 'lms';
 
     if (section === 'dashboard') {
@@ -1816,7 +1853,8 @@ const App = {
   handleNotificationClick(id, relatedModule) {
     notificationService.markAsRead(id);
     this.closeNotificationDropdown();
-    if (relatedModule && relatedModule !== 'null' && relatedModule !== 'undefined') {
+    const user = authService.getCurrentUser();
+    if (relatedModule && relatedModule !== 'null' && relatedModule !== 'undefined' && user && this.isRouteAllowed(relatedModule, user.role)) {
       this.navigateTo(relatedModule);
     } else {
       this.navigateTo('notifications');

@@ -23,6 +23,8 @@ window.PAMS_CONFIG = {
     WARNING: 65
   },
 
+  FCM_VAPID_PUBLIC_KEY: null,
+
   FIREBASE_CONFIG: {
     apiKey: "AIzaSyCxbPjFbFhdczPtqigpiJi8NmZHnVuB-M8",
     authDomain: "poornima-attendance-syst-aa3f1.firebaseapp.com",

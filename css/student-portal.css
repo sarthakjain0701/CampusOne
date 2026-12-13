@@ -81,7 +81,9 @@
   display: flex;
   flex-direction: column;
   width: 100%;
+  max-width: 100%;
   min-height: 100dvh;
+  overflow-x: clip;
   background: var(--workspace-background);
   color: var(--workspace-text-primary);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -97,13 +99,13 @@
 }
 
 /* ==========================================================================
-   3. GLOBAL STUDENT PORTAL HEADER (76px, CONSISTENT ACROSS ERP & LMS)
+   3. GLOBAL STUDENT PORTAL HEADER (68px, CONSISTENT ACROSS ERP & LMS)
    ========================================================================== */
 #app[data-role="STUDENT"] .stu-header {
   position: sticky;
   top: 0;
   z-index: 98;
-  min-block-size: 76px;
+  min-block-size: 68px;
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 251, 255, 0.98) 100%);
   border-bottom: 1px solid var(--workspace-border);
   box-shadow: 0 4px 18px rgba(7, 29, 73, 0.06);
@@ -118,9 +120,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  min-block-size: 76px;
-  padding: 10px 24px;
+  gap: 14px;
+  min-block-size: 68px;
+  padding: 8px 20px;
   width: 100%;
   box-sizing: border-box;
 }
@@ -255,10 +257,10 @@
 
 #app[data-role="STUDENT"] .stu-search-input {
   width: 100%;
-  height: 45px;
-  min-height: 45px;
-  padding: 0 16px 0 42px;
-  border-radius: 12px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 14px 0 40px;
+  border-radius: 11px;
   border: 1px solid var(--workspace-border);
   background: #F8FAFC;
   color: var(--workspace-text-primary);
@@ -518,10 +520,13 @@
 
 #app[data-role="STUDENT"] .sidebar.stu-sidebar {
   position: sticky;
-  top: 76px;
-  height: calc(100dvh - 76px);
-  width: 256px;
-  flex: 0 0 256px;
+  top: 68px;
+  bottom: auto;
+  left: auto;
+  height: calc(100dvh - 68px);
+  max-height: calc(100dvh - 68px);
+  width: 248px;
+  flex: 0 0 248px;
   display: flex;
   flex-direction: column;
   background: var(--workspace-sidebar-gradient) !important;
@@ -535,7 +540,7 @@
 }
 
 #app[data-role="STUDENT"] .stu-sidebar-top {
-  padding: 18px 16px 14px;
+  padding: 12px 14px 10px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   flex-shrink: 0;
 }
@@ -545,8 +550,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin: 0 0 12px;
-  font-size: 0.72rem;
+  margin: 0 0 8px;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -576,13 +581,13 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
-  padding: 6px 10px;
+  min-height: 36px;
+  padding: 5px 10px;
   border: 0;
   border-radius: 10px;
   background: transparent;
   color: #1E293B;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 800;
   letter-spacing: 0.02em;
   cursor: pointer;
@@ -623,19 +628,20 @@
 #app[data-role="STUDENT"] .stu-sidebar-scroll {
   position: relative;
   z-index: 2;
-  flex: 1 1 auto;
+  flex: 1 1 0%;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
-  padding: 14px 12px 18px;
+  scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+  padding: 10px 10px 28px;
 }
 
 #app[data-role="STUDENT"] .stu-nav-group-label {
-  padding: 6px 10px 6px;
-  font-size: 0.69rem;
+  padding: 4px 10px 4px;
+  font-size: 0.67rem;
   font-weight: 800;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -643,8 +649,8 @@
 }
 
 #app[data-role="STUDENT"] .stu-nav-group-label--account {
-  margin-top: 14px;
-  padding-top: 14px;
+  margin-top: 10px;
+  padding-top: 10px;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 
@@ -654,7 +660,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 #app[data-role="STUDENT"] .sidebar.stu-sidebar .nav-item,
@@ -664,14 +670,14 @@
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 42px;
-  padding: 9px 12px;
+  gap: 9px;
+  min-height: 38px;
+  padding: 7px 10px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 10px;
   background: transparent;
   color: rgba(255, 255, 255, 0.9) !important;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: 600;
   text-decoration: none;
   text-align: left;
@@ -725,10 +731,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 36px;
-  padding: 6px 10px;
+  min-height: 33px;
+  padding: 5px 10px;
   border-radius: 9px;
-  font-size: 0.83rem;
+  font-size: 0.81rem;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.85);
   text-decoration: none;
@@ -797,10 +803,10 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 78px;
+  height: 48px;
   pointer-events: none;
   z-index: 1;
-  opacity: 0.3;
+  opacity: 0.22;
 }
 
 /* ==========================================================================
@@ -810,6 +816,8 @@
   flex: 1 1 0%;
   min-width: 0;
   width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   margin-left: 0 !important;
   padding-left: 0 !important;
   display: flex;
@@ -822,7 +830,7 @@
   width: 100%;
   max-width: 1440px;
   margin-inline: auto;
-  padding: 24px 24px 44px;
+  padding: 16px 20px 28px;
   box-sizing: border-box;
   min-width: 0;
   animation: stuFadeIn 200ms ease-out;
@@ -845,16 +853,16 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border-radius: 22px;
-  min-block-size: 192px;
-  padding: 26px 30px;
-  margin-bottom: 24px;
+  border-radius: 18px;
+  min-block-size: 108px;
+  padding: 16px 22px;
+  margin-bottom: 16px;
   border-left: 5px solid #D4AF37;
-  box-shadow: 0 10px 28px rgba(7, 29, 73, 0.08);
+  box-shadow: 0 8px 22px rgba(7, 29, 73, 0.07);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 18px;
 }
 
 #app[data-role="STUDENT"] .stu-erp-banner {
@@ -920,30 +928,51 @@
 }
 
 #app[data-role="STUDENT"] .stu-banner-title {
-  margin: 0 0 6px;
-  font-size: clamp(1.55rem, 2.3vw, 2.05rem);
+  margin: 0 0 4px;
+  font-size: clamp(1.25rem, 1.8vw, 1.55rem);
   font-weight: 800;
   color: #071D49;
   line-height: 1.18;
 }
 
 #app[data-role="STUDENT"] .stu-banner-greeting {
-  margin: 0 0 8px;
-  font-size: 0.95rem;
+  margin: 0 0 4px;
+  font-size: 0.9rem;
   font-weight: 700;
   color: var(--workspace-primary-dark);
 }
 
 #app[data-role="STUDENT"] .stu-banner-desc {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: 0.85rem;
   color: #334155;
-  line-height: 1.5;
+  line-height: 1.4;
+}
+
+#app[data-role="STUDENT"] .stu-snapshot-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+#app[data-role="STUDENT"] .stu-snapshot-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #BFDBFE;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #071D49;
+  white-space: nowrap;
 }
 
 #app[data-role="STUDENT"] .stu-lms-illustration {
-  width: 170px;
-  height: 136px;
+  width: 120px;
+  height: 92px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -956,8 +985,8 @@
 #app[data-role="STUDENT"] .stu-stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
-  margin-bottom: 24px;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
 #app[data-role="STUDENT"] .stu-stat-card {
@@ -965,12 +994,12 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
-  padding: 18px 20px;
-  border-radius: 16px;
+  gap: 6px;
+  padding: 12px 15px;
+  border-radius: 14px;
   background: #FFFFFF;
   border: 1px solid var(--stu-stat-border, var(--workspace-border));
-  box-shadow: 0 6px 18px rgba(7, 29, 73, 0.05);
+  box-shadow: 0 4px 14px rgba(7, 29, 73, 0.05);
   transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
 }
 
@@ -1025,9 +1054,9 @@
 }
 
 #app[data-role="STUDENT"] .stu-stat-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   background: var(--stu-stat-icon-bg, rgba(29, 78, 216, 0.12));
   color: var(--stu-stat-accent, var(--workspace-primary));
   display: inline-flex;
@@ -1037,7 +1066,7 @@
 }
 
 #app[data-role="STUDENT"] .stu-stat-value {
-  font-size: clamp(1.5rem, 2.2vw, 1.95rem);
+  font-size: clamp(1.25rem, 1.7vw, 1.55rem);
   font-weight: 800;
   color: #071D49;
   line-height: 1.15;
@@ -1077,24 +1106,24 @@
 #app[data-role="STUDENT"] .stu-panels-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 22px;
-  margin-bottom: 22px;
+  gap: 16px;
+  margin-bottom: 16px;
   align-items: start;
 }
 
 #app[data-role="STUDENT"] .stu-panel-col {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   min-width: 0;
 }
 
 #app[data-role="STUDENT"] .stu-panel {
   background: #FFFFFF;
   border: 1px solid var(--workspace-border);
-  border-radius: 16px;
-  padding: 20px 22px;
-  box-shadow: 0 6px 20px rgba(7, 29, 73, 0.05);
+  border-radius: 14px;
+  padding: 15px 18px;
+  box-shadow: 0 4px 16px rgba(7, 29, 73, 0.05);
   min-width: 0;
 }
 
@@ -1102,10 +1131,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
   border-bottom: 1px solid #EEF2F7;
 }
 
@@ -1347,8 +1376,8 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 20px;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
 #app[data-role="STUDENT"] .stu-content-area .page-header:has(> p):not(:has(> div)) {
@@ -1435,7 +1464,7 @@
 }
 
 #app[data-role="STUDENT"] .stu-content-area :where(.card, .glass-panel, .glass-card):not(.ht-wrap *) {
-  padding: 20px 22px;
+  padding: 16px 18px;
   box-sizing: border-box;
 }
 
@@ -1483,21 +1512,48 @@
 #app[data-role="STUDENT"] .stu-content-area .data-table:not(.ht-wrap *) th {
   background: var(--workspace-surface-tint) !important;
   color: var(--workspace-navy) !important;
-  font-size: 0.77rem;
+  font-size: 0.75rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  padding: 13px 16px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--workspace-border) !important;
   white-space: nowrap;
 }
 
 #app[data-role="STUDENT"] .stu-content-area .data-table:not(.ht-wrap *) td {
-  padding: 13px 16px;
-  font-size: 0.89rem;
+  padding: 9px 12px;
+  font-size: 0.85rem;
   border-bottom: 1px solid #EEF2F7 !important;
   color: var(--workspace-text-primary);
   vertical-align: middle;
+}
+
+/* Subject-Wise Attendance Layout */
+#app[data-role="STUDENT"] .stu-subj-att-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+#app[data-role="STUDENT"] .stu-subj-att-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1px solid var(--workspace-border);
+  box-shadow: 0 4px 14px rgba(7, 29, 73, 0.04);
+}
+
+#app[data-role="STUDENT"] .stu-subj-history-panel {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
 }
 
 #app[data-role="STUDENT"] .stu-content-area .data-table:not(.ht-wrap *) tbody tr:hover td {
@@ -1591,9 +1647,10 @@
 
   #app[data-role="STUDENT"] .sidebar.stu-sidebar {
     position: fixed;
-    top: 76px;
+    top: 68px;
     left: 0;
-    height: calc(100dvh - 76px);
+    height: calc(100dvh - 68px);
+    max-height: calc(100dvh - 68px);
     transform: translateX(-100%);
     z-index: 120;
   }
