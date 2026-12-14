@@ -5,11 +5,11 @@
 
 const STU_WS_STORAGE_KEY = 'campusone_student_ws_pref';
 const ERP_STUDENT_ROUTES = [
-  'attendance-history', 'mark-attendance', 'timetable',
+  'attendance-history', 'mark-attendance',
   'exam-results', 'mid-term-marks', 'hall-ticket', 'exam-form',
   'library', 'digital-id', 'holiday-calendar'
 ];
-const LMS_STUDENT_ROUTES = ['digital-learning'];
+const LMS_STUDENT_ROUTES = ['digital-learning', 'timetable'];
 const SHARED_STUDENT_ROUTES = ['notifications', 'profile', 'change-password'];
 
 const App = {
@@ -17,10 +17,12 @@ const App = {
   viewParams: {},
   mobileSidebarOpen: false,
   _isNavigatingFromHash: false,
+  _attendancePushedFromLms: false,
   studentWorkspaceState: null,
   studentSubmenus: {
     attendance: false,
-    examination: true
+    examination: true,
+    lmsResources: true
   },
 
   async init() {
@@ -100,6 +102,43 @@ const App = {
 
     if (targetRoute && targetRoute !== this.currentView) {
       if (this.isRouteAllowed(targetRoute, user.role)) {
+        this.viewParams = {};
+        if (user.role === 'STUDENT') {
+          const state = this.ensureStudentWorkspaceState(user);
+          const histWs = (typeof window !== 'undefined' && window.history && window.history.state && window.history.state.campusOneWorkspace) || null;
+          if (targetRoute === 'dashboard' && (histWs === 'lms' || state.returnToLmsFromAttendance)) {
+            const prevWs = state.workspace;
+            state.workspace = 'lms';
+            state.lastLmsRoute = 'dashboard';
+            state.lastLmsParams = {};
+            if (state.prevLastErpBeforeQuickLink) {
+              state.lastErpRoute = state.prevLastErpBeforeQuickLink;
+            }
+            state.returnToLmsFromAttendance = false;
+            state.prevLastErpBeforeQuickLink = null;
+            this._attendancePushedFromLms = false;
+            if (prevWs !== 'lms' && window.RealtimeSyncService && window.RealtimeSyncService.cleanupWorkspaceListeners) {
+              window.RealtimeSyncService.cleanupWorkspaceListeners(prevWs);
+            }
+            this._saveStudentWorkspaceState();
+          } else if (targetRoute === 'dashboard' && histWs === 'erp') {
+            const prevWs = state.workspace;
+            state.workspace = 'erp';
+            state.lastErpRoute = 'dashboard';
+            state.returnToLmsFromAttendance = false;
+            state.prevLastErpBeforeQuickLink = null;
+            this._attendancePushedFromLms = false;
+            if (prevWs !== 'erp' && window.RealtimeSyncService && window.RealtimeSyncService.cleanupWorkspaceListeners) {
+              window.RealtimeSyncService.cleanupWorkspaceListeners(prevWs);
+            }
+            this._saveStudentWorkspaceState();
+          } else if (targetRoute !== 'attendance-history') {
+            state.returnToLmsFromAttendance = false;
+            state.prevLastErpBeforeQuickLink = null;
+            this._attendancePushedFromLms = false;
+            this._saveStudentWorkspaceState();
+          }
+        }
         this.currentView = targetRoute;
         this.renderMainLayout();
       } else {
@@ -212,6 +251,7 @@ const App = {
 
     if (user.role === 'STUDENT') {
       const ws = this.syncStudentWorkspaceForRoute(this.currentView, this.viewParams);
+      this._stampStudentHistoryWorkspace(this.currentView, ws);
       appEl.setAttribute('data-workspace', ws);
       const stuTitle = this.currentView === 'dashboard'
         ? (ws === 'lms' ? 'LMS Learning Dashboard' : 'ERP Dashboard')
@@ -644,6 +684,9 @@ const App = {
     if (!['my-lab-reports', 'admin-lab-reports'].includes(this.currentView) && window.LabProblemService && window.LabProblemService.stopListening) {
       window.LabProblemService.stopListening();
     }
+    if (this.currentView !== 'exam-form' && window.ExamFormView && window.ExamFormView._clearExpiryTimer) {
+      window.ExamFormView._clearExpiryTimer();
+    }
 
     const user = authService.getCurrentUser();
     if (this.currentView === 'dashboard') {
@@ -1072,7 +1115,9 @@ const App = {
             workspace: parsed.workspace,
             lastErpRoute: ERP_STUDENT_ROUTES.includes(parsed.lastErpRoute) || parsed.lastErpRoute === 'dashboard' ? parsed.lastErpRoute : 'dashboard',
             lastLmsRoute: LMS_STUDENT_ROUTES.includes(parsed.lastLmsRoute) || parsed.lastLmsRoute === 'dashboard' ? parsed.lastLmsRoute : 'dashboard',
-            lastLmsParams: (parsed.lastLmsParams && typeof parsed.lastLmsParams === 'object') ? parsed.lastLmsParams : {}
+            lastLmsParams: (parsed.lastLmsParams && typeof parsed.lastLmsParams === 'object') ? parsed.lastLmsParams : {},
+            returnToLmsFromAttendance: Boolean(parsed.returnToLmsFromAttendance),
+            prevLastErpBeforeQuickLink: parsed.prevLastErpBeforeQuickLink || null
           };
         }
       }
@@ -1089,7 +1134,9 @@ const App = {
         workspace: 'erp',
         lastErpRoute: 'dashboard',
         lastLmsRoute: 'dashboard',
-        lastLmsParams: {}
+        lastLmsParams: {},
+        returnToLmsFromAttendance: false,
+        prevLastErpBeforeQuickLink: null
       };
     }
 
@@ -1107,10 +1154,75 @@ const App = {
     }
   },
 
+  _stampStudentHistoryWorkspace(viewId, ws) {
+    if (typeof window !== 'undefined' && window.history && typeof window.history.replaceState === 'function') {
+      try {
+        const curState = (window.history.state && typeof window.history.state === 'object') ? window.history.state : {};
+        window.history.replaceState(
+          { ...curState, campusOneView: viewId, campusOneWorkspace: ws },
+          '',
+          `#/${viewId}`
+        );
+      } catch (_) {}
+    }
+  },
+
   getStudentWorkspace() {
     const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
     if (!user || user.role !== 'STUDENT') return 'erp';
     return this.ensureStudentWorkspaceState(user).workspace;
+  },
+
+  isAttendanceOpenedFromLms() {
+    const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
+    if (!user || user.role !== 'STUDENT' || this.currentView !== 'attendance-history') return false;
+    const state = this.ensureStudentWorkspaceState(user);
+    return Boolean((this.viewParams && this.viewParams.fromLmsDashboard) || state.returnToLmsFromAttendance);
+  },
+
+  openAttendanceFromLms(event = null) {
+    if (event && (event.metaKey || event.ctrlKey || event.shiftKey || (typeof event.button === 'number' && event.button !== 0))) {
+      return true;
+    }
+    if (event && typeof event.preventDefault === 'function') {
+      event.preventDefault();
+    }
+    const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
+    if (!user || user.role !== 'STUDENT') {
+      this.navigateTo('attendance-history');
+      return false;
+    }
+
+    const state = this.ensureStudentWorkspaceState(user);
+    this._stampStudentHistoryWorkspace('dashboard', 'lms');
+    state.prevLastErpBeforeQuickLink = state.lastErpRoute || 'dashboard';
+    state.returnToLmsFromAttendance = true;
+    this._attendancePushedFromLms = true;
+    this._saveStudentWorkspaceState();
+
+    this.navigateTo('attendance-history', { fromLmsDashboard: true });
+    return false;
+  },
+
+  returnFromAttendanceToLms() {
+    const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
+    if (!user || user.role !== 'STUDENT') {
+      this.navigateTo('dashboard');
+      return;
+    }
+    if (this._attendancePushedFromLms && typeof window !== 'undefined' && window.history && typeof window.history.back === 'function' && window.history.length > 1) {
+      window.history.back();
+      return;
+    }
+    const state = this.ensureStudentWorkspaceState(user);
+    if (state.prevLastErpBeforeQuickLink) {
+      state.lastErpRoute = state.prevLastErpBeforeQuickLink;
+    }
+    state.returnToLmsFromAttendance = false;
+    state.prevLastErpBeforeQuickLink = null;
+    this._attendancePushedFromLms = false;
+    this._saveStudentWorkspaceState();
+    this.openStudentLmsSection('dashboard');
   },
 
   syncStudentWorkspaceForRoute(viewId, params = {}) {
@@ -1120,7 +1232,14 @@ const App = {
 
     if (ERP_STUDENT_ROUTES.includes(viewId)) {
       state.workspace = 'erp';
-      state.lastErpRoute = viewId;
+      if (viewId === 'attendance-history' && ((params && params.fromLmsDashboard) || state.returnToLmsFromAttendance)) {
+        state.returnToLmsFromAttendance = true;
+      } else {
+        state.lastErpRoute = viewId;
+        state.returnToLmsFromAttendance = false;
+        state.prevLastErpBeforeQuickLink = null;
+        this._attendancePushedFromLms = false;
+      }
       if (viewId === 'attendance-history' || viewId === 'mark-attendance') {
         this.studentSubmenus.attendance = true;
       }
@@ -1129,9 +1248,15 @@ const App = {
       }
     } else if (LMS_STUDENT_ROUTES.includes(viewId)) {
       state.workspace = 'lms';
-      state.lastLmsRoute = 'digital-learning';
-      state.lastLmsParams = (params && typeof params === 'object') ? { ...params } : {};
+      state.lastLmsRoute = viewId;
+      state.lastLmsParams = (viewId === 'digital-learning' && params && typeof params === 'object') ? { ...params } : {};
+      state.returnToLmsFromAttendance = false;
+      state.prevLastErpBeforeQuickLink = null;
+      this._attendancePushedFromLms = false;
     } else if (viewId === 'dashboard') {
+      state.returnToLmsFromAttendance = false;
+      state.prevLastErpBeforeQuickLink = null;
+      this._attendancePushedFromLms = false;
       if (state.workspace === 'lms') {
         state.lastLmsRoute = 'dashboard';
         state.lastLmsParams = {};
@@ -1160,6 +1285,10 @@ const App = {
     if (previousWs !== targetWs && window.RealtimeSyncService && window.RealtimeSyncService.cleanupWorkspaceListeners) {
       window.RealtimeSyncService.cleanupWorkspaceListeners(previousWs);
     }
+    state.returnToLmsFromAttendance = false;
+    state.prevLastErpBeforeQuickLink = null;
+    this._attendancePushedFromLms = false;
+
     if (this.currentView === 'dashboard') {
       if (state.workspace === 'erp') state.lastErpRoute = 'dashboard';
       else {
@@ -1169,8 +1298,8 @@ const App = {
     } else if (ERP_STUDENT_ROUTES.includes(this.currentView)) {
       state.lastErpRoute = this.currentView;
     } else if (LMS_STUDENT_ROUTES.includes(this.currentView)) {
-      state.lastLmsRoute = 'digital-learning';
-      state.lastLmsParams = (this.viewParams && typeof this.viewParams === 'object') ? { ...this.viewParams } : {};
+      state.lastLmsRoute = this.currentView;
+      state.lastLmsParams = (this.currentView === 'digital-learning' && this.viewParams && typeof this.viewParams === 'object') ? { ...this.viewParams } : {};
     }
 
     state.workspace = targetWs;
@@ -1193,6 +1322,13 @@ const App = {
       window.RealtimeSyncService.cleanupWorkspaceListeners(previousWs);
     }
     state.workspace = 'lms';
+    state.returnToLmsFromAttendance = false;
+    state.prevLastErpBeforeQuickLink = null;
+    this._attendancePushedFromLms = false;
+
+    if (['materials', 'assignments', 'lab', 'videos'].includes(section)) {
+      this.studentSubmenus.lmsResources = true;
+    }
 
     if (section === 'dashboard') {
       state.lastLmsRoute = 'dashboard';
@@ -1221,7 +1357,8 @@ const App = {
       // Ignore storage errors
     }
     this.studentWorkspaceState = null;
-    this.studentSubmenus = { attendance: false, examination: true };
+    this._attendancePushedFromLms = false;
+    this.studentSubmenus = { attendance: false, examination: true, lmsResources: true };
     if (window.DashboardStudent && window.DashboardStudent.resetSessionState) {
       window.DashboardStudent.resetSessionState();
     }
@@ -1430,12 +1567,6 @@ const App = {
             </a>
           </li>
           <li>
-            <a href="#/timetable" class="stu-nav-link" ${cur === 'timetable' ? 'aria-current="page"' : ''} onclick="App.navigateTo('timetable'); return false;">
-              <i data-lucide="calendar" style="width:18px; height:18px;" aria-hidden="true"></i>
-              <span>Timetable</span>
-            </a>
-          </li>
-          <li>
             <button
               type="button"
               id="stu-trigger-examination"
@@ -1502,6 +1633,9 @@ const App = {
       </nav>
     `;
 
+    const isLmsSubRoute = cur === 'digital-learning' && ['materials', 'assignments', 'lab', 'videos'].includes(lmsSec);
+    const lmsSubExpanded = Boolean(this.studentSubmenus.lmsResources || isLmsSubRoute);
+
     const lmsNavHtml = `
       <nav aria-label="Learning Space LMS">
         <div class="stu-nav-group-label">Learning Space — LMS</div>
@@ -1519,43 +1653,52 @@ const App = {
             </a>
           </li>
           <li>
-            <a href="#/digital-learning" class="stu-nav-link" ${cur === 'digital-learning' && lmsSec === 'materials' ? 'aria-current="page"' : ''} onclick="App.openStudentLmsSection('materials'); return false;">
-              <i data-lucide="file-text" style="width:18px; height:18px;" aria-hidden="true"></i>
-              <span>Study Materials</span>
-            </a>
+            <button
+              type="button"
+              id="stu-trigger-lmsResources"
+              class="stu-nav-trigger ${isLmsSubRoute ? 'stu-nav-trigger--active' : ''}"
+              aria-expanded="${lmsSubExpanded ? 'true' : 'false'}"
+              aria-controls="stu-sub-lmsResources"
+              onclick="App.toggleStudentSubmenu('lmsResources')"
+            >
+              <i data-lucide="folder-open" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Study Resources</span>
+              <i data-lucide="chevron-down" class="stu-nav-trigger-chevron" aria-hidden="true"></i>
+            </button>
+            <ul id="stu-sub-lmsResources" class="stu-subnav-list" ${lmsSubExpanded ? '' : 'hidden'}>
+              <li>
+                <a href="#/digital-learning" class="stu-subnav-link" ${cur === 'digital-learning' && lmsSec === 'materials' ? 'aria-current="page"' : ''} onclick="App.openStudentLmsSection('materials'); return false;">
+                  <span>Books &amp; Notes</span>
+                </a>
+              </li>
+              <li>
+                <a href="#/digital-learning" class="stu-subnav-link" ${cur === 'digital-learning' && lmsSec === 'assignments' ? 'aria-current="page"' : ''} onclick="App.openStudentLmsSection('assignments'); return false;">
+                  <span>Assignments</span>
+                </a>
+              </li>
+              <li>
+                <a href="#/digital-learning" class="stu-subnav-link" ${cur === 'digital-learning' && lmsSec === 'lab' ? 'aria-current="page"' : ''} onclick="App.openStudentLmsSection('lab'); return false;">
+                  <span>Lab Resources</span>
+                </a>
+              </li>
+              <li>
+                <a href="#/digital-learning" class="stu-subnav-link" ${cur === 'digital-learning' && lmsSec === 'videos' ? 'aria-current="page"' : ''} onclick="App.openStudentLmsSection('videos'); return false;">
+                  <span>Video Lectures</span>
+                </a>
+              </li>
+            </ul>
           </li>
           <li>
-            <a href="#/digital-learning" class="stu-nav-link" ${cur === 'digital-learning' && lmsSec === 'assignments' ? 'aria-current="page"' : ''} onclick="App.openStudentLmsSection('assignments'); return false;">
-              <i data-lucide="clipboard-list" style="width:18px; height:18px;" aria-hidden="true"></i>
-              <span>Assignments</span>
-            </a>
-          </li>
-          <li>
-            <a href="#/digital-learning" class="stu-nav-link" ${cur === 'digital-learning' && lmsSec === 'lab' ? 'aria-current="page"' : ''} onclick="App.openStudentLmsSection('lab'); return false;">
-              <i data-lucide="flask-conical" style="width:18px; height:18px;" aria-hidden="true"></i>
-              <span>Lab Resources</span>
-            </a>
-          </li>
-          <li>
-            <div class="stu-nav-unavailable" aria-disabled="true" title="Standalone Video Lectures module is not yet configured">
-              <i data-lucide="play-circle" style="width:18px; height:18px;" aria-hidden="true"></i>
-              <span>Video Lectures</span>
-              <span class="stu-nav-soon-pill">Unavailable</span>
-            </div>
-          </li>
-          <li>
-            <div class="stu-nav-unavailable" aria-disabled="true" title="Quizzes & Assessments module is not yet configured">
+            <a href="#/digital-learning" class="stu-nav-link" ${cur === 'digital-learning' && lmsSec === 'quizzes' ? 'aria-current="page"' : ''} onclick="App.openStudentLmsSection('quizzes'); return false;">
               <i data-lucide="help-circle" style="width:18px; height:18px;" aria-hidden="true"></i>
-              <span>Quizzes & Assessments</span>
-              <span class="stu-nav-soon-pill">Unavailable</span>
-            </div>
+              <span>Quizzes &amp; Assessments</span>
+            </a>
           </li>
           <li>
-            <div class="stu-nav-unavailable" aria-disabled="true" title="Learning progress tracking is not yet supported by the backend">
-              <i data-lucide="trending-up" style="width:18px; height:18px;" aria-hidden="true"></i>
-              <span>Learning Progress</span>
-              <span class="stu-nav-soon-pill">Unavailable</span>
-            </div>
+            <a href="#/timetable" class="stu-nav-link" ${cur === 'timetable' ? 'aria-current="page"' : ''} onclick="App.navigateTo('timetable'); return false;">
+              <i data-lucide="calendar" style="width:18px; height:18px;" aria-hidden="true"></i>
+              <span>Timetable</span>
+            </a>
           </li>
         </ul>
 
@@ -1637,7 +1780,8 @@ const App = {
     const items = [
       { label: 'ERP Dashboard', category: 'ERP', route: 'dashboard', workspace: 'erp', keywords: 'dashboard home attendance library overview' },
       { label: 'Attendance History', category: 'ERP · Attendance', route: 'attendance-history', workspace: 'erp', keywords: 'attendance percentage present absent' },
-      { label: 'Timetable', category: 'ERP · Academics', route: 'timetable', workspace: 'erp', keywords: 'schedule classes weekly slots' },
+      { label: 'Timetable', category: 'LMS · Schedule', route: 'timetable', workspace: 'lms', keywords: 'timetable schedule classes weekly slots lms' },
+      { label: 'Attendance Record (ERP)', category: 'LMS · Quick Link', action: () => this.openAttendanceFromLms(), keywords: 'attendance record lms quick link erp' },
       { label: 'Hall Ticket', category: 'ERP · Examination', route: 'hall-ticket', workspace: 'erp', keywords: 'admit card exam schedule print' },
       { label: 'Examination Results', category: 'ERP · Examination', route: 'exam-results', workspace: 'erp', keywords: 'marks grade cgpa sgpa result' },
       { label: 'Mid-Term Marks', category: 'ERP · Examination', route: 'mid-term-marks', workspace: 'erp', keywords: 'midterm internal assessment' },
@@ -1647,9 +1791,11 @@ const App = {
       { label: 'Holiday Calendar', category: 'ERP · Calendar', route: 'holiday-calendar', workspace: 'erp', keywords: 'holidays events academic calendar' },
       { label: 'Learning Dashboard', category: 'LMS', action: () => this.openStudentLmsSection('dashboard'), keywords: 'lms learning home courses' },
       { label: 'My Courses', category: 'LMS · Courses', action: () => this.openStudentLmsSection('courses'), keywords: 'subjects courses syllabus' },
-      { label: 'Study Materials', category: 'LMS · Materials', action: () => this.openStudentLmsSection('materials'), keywords: 'notes books tutes pdf' },
+      { label: 'Study Materials & Books', category: 'LMS · Materials', action: () => this.openStudentLmsSection('materials'), keywords: 'notes books tutes pdf materials' },
       { label: 'Assignments', category: 'LMS · Coursework', action: () => this.openStudentLmsSection('assignments'), keywords: 'assignments homework tasks' },
       { label: 'Lab Resources', category: 'LMS · Labs', action: () => this.openStudentLmsSection('lab'), keywords: 'practical manuals lab guides safety' },
+      { label: 'Video Lectures', category: 'LMS · Videos', action: () => this.openStudentLmsSection('videos'), keywords: 'video lectures recordings classes' },
+      { label: 'Quizzes & Assessments', category: 'LMS · Assessments', action: () => this.openStudentLmsSection('quizzes'), keywords: 'quizzes assessments tests deadlines' },
       { label: 'Notifications', category: 'Account', route: 'notifications', keywords: 'alerts updates notices' },
       { label: 'My Profile', category: 'Account', route: 'profile', keywords: 'account profile details' }
     ];

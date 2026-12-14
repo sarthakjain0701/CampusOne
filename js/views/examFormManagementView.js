@@ -161,28 +161,33 @@ const ExamFormManagementView = {
             <h3 class="card-title"><i data-lucide="calendar"></i> Exam Registration Periods</h3>
           </div>
           <div class="exam-period-grid">
-            ${examPeriods.map(p => `
+            ${examPeriods.map(p => {
+              const isExpired = p.status !== 'CLOSED' && typeof ExamFormService !== 'undefined' && ExamFormService.isExamPeriodExpired && ExamFormService.isExamPeriodExpired(p);
+              const badgeCls = isExpired ? 'danger' : (p.status === 'OPEN' ? 'present' : p.status === 'UPCOMING' ? 'warning' : 'danger');
+              const badgeLabel = isExpired ? 'Form Expired' : p.status;
+              return `
               <div class="card exam-period-card">
                 <div style="min-width: 0; width: 100%;">
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; flex-wrap:wrap; gap:8px;">
-                    <span class="status-badge ${p.status === 'OPEN' ? 'present' : p.status === 'UPCOMING' ? 'warning' : 'danger'}">${this._escapeHtml(p.status)}</span>
+                    <span class="status-badge ${badgeCls}">${this._escapeHtml(badgeLabel)}</span>
                     <span style="font-size:0.75rem; color:var(--color-text-muted); white-space:nowrap;">Sem ${this._escapeHtml(p.semester)}</span>
                   </div>
                   <h4 style="font-weight:700; margin:0 0 0.5rem 0; color:var(--color-navy-dark); overflow-wrap: anywhere; word-break: break-word;">${this._escapeHtml(p.name)}</h4>
                   <p style="font-size:0.8rem; color:var(--color-text-muted); margin-bottom:1rem;">
                     Start: ${this.formatDateDisplay(p.startDate)}<br>
-                    End: ${this.formatDateDisplay(p.endDate)}
+                    End: ${this.formatDateDisplay(p.endDate)} (11:59 PM IST)
                   </p>
                 </div>
                 <div style="display:flex; gap:0.5rem; border-top:1px solid #E2E8F0; padding-top:0.75rem; width:100%;">
-                  ${p.status !== 'CLOSED' ? `
+                  ${p.status !== 'CLOSED' && !isExpired ? `
                     <button class="btn-secondary" style="width:100%; justify-content:center;" onclick="ExamFormManagementView.closePeriod('${this._escapeHtml(p.id)}')">
                       Close Period
                     </button>
-                  ` : `<span style="font-size:0.75rem; color:var(--color-text-light); text-align:center; width:100%;">Registration Closed</span>`}
+                  ` : `<span style="font-size:0.75rem; color:var(--color-text-light); text-align:center; width:100%;">${isExpired ? 'Expired Automatically (IST)' : 'Registration Closed'}</span>`}
                 </div>
               </div>
-            `).join('')}
+            `;
+            }).join('')}
           </div>
         </div>
 

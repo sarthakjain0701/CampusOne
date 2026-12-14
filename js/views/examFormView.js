@@ -18,6 +18,38 @@ const ExamFormView = {
   examPeriods: [],
   submissions: [],
   subjects: [],
+  _expiryTimerId: null,
+
+  _clearExpiryTimer() {
+    if (this._expiryTimerId) {
+      clearTimeout(this._expiryTimerId);
+      this._expiryTimerId = null;
+    }
+  },
+
+  _scheduleExpiryRefresh() {
+    this._clearExpiryTimer();
+    if (typeof ExamFormService === 'undefined' || !ExamFormService.getNextExpiryDelayMs) return;
+    const delayMs = ExamFormService.getNextExpiryDelayMs(this.examPeriods);
+    if (delayMs === null) return;
+
+    this._expiryTimerId = setTimeout(() => {
+      this._expiryTimerId = null;
+      if (typeof App === 'undefined' || App.currentView !== 'exam-form') return;
+      if (this.viewMode === 'fill' || this.viewMode === 'review') {
+        const activePeriod = (this.examPeriods || []).find(p => p.id === this.selectedExamPeriodId);
+        if (!activePeriod || (ExamFormService.isExamPeriodExpired && ExamFormService.isExamPeriodExpired(activePeriod))) {
+          if (window.UIService && UIService.closeModal) UIService.closeModal();
+          this.viewMode = 'dashboard';
+          if (window.UIService && UIService.showToast) {
+            UIService.showToast('Form Expired: The application deadline has passed.', 'danger');
+          }
+        }
+      }
+      App.renderCurrentView();
+      this._scheduleExpiryRefresh();
+    }, delayMs);
+  },
 
   retry() {
     this.loading = true;
@@ -132,6 +164,7 @@ const ExamFormView = {
       this.loading = false;
       this.initialized = true;
       this._isFetching = false;
+      this._scheduleExpiryRefresh();
       App.renderCurrentView();
     } catch (e) {
       console.error("ExamFormView fetchData Error:", e);
@@ -149,6 +182,8 @@ const ExamFormView = {
     const uidKey = String(user.uid || user.id || user.email || '');
     if ((!this.initialized || this._loadedForUid !== uidKey) && !this._isFetching && !this.error) {
        this.fetchData();
+    } else {
+       this._scheduleExpiryRefresh();
     }
   },
 
@@ -190,7 +225,10 @@ const ExamFormView = {
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; padding: 1rem 0;">
             ${activePeriods.map(p => {
               const eligible = (!this.submissions.find(s => s.examId === p.id && s.status !== 'REJECTED' && s.status !== 'NOT_SUBMITTED'));
-              const submittedForm = submissions.find(s => s.examId === p.id);
+              const submittedForm = submissions.find(s => s.examId === p.id && s.status !== 'NOT_SUBMITTED');
+              const isExpired = typeof ExamFormService !== 'undefined' && ExamFormService.isExamPeriodExpired
+                ? ExamFormService.isExamPeriodExpired(p)
+                : false;
               
               let actionBtnHtml = '';
               let statusLabelHtml = '';
@@ -205,6 +243,13 @@ const ExamFormView = {
                 actionBtnHtml = `
                   <button class="btn-secondary" style="width:100%; justify-content:center;" onclick="ExamFormView.viewSubmittedForm('${submittedForm.id}')">
                     <i data-lucide="eye"></i> View Submitted Form
+                  </button>
+                `;
+              } else if (isExpired) {
+                statusLabelHtml = `<span class="status-badge danger" style="font-size:0.75rem;">Form Expired</span>`;
+                actionBtnHtml = `
+                  <button type="button" class="btn-secondary" style="width:100%; justify-content:center; cursor:not-allowed; color:var(--color-danger); border-color:#FECACA; background:#FEF2F2; font-weight:700;" disabled aria-disabled="true">
+                    <i data-lucide="clock" style="width:16px; height:16px;" aria-hidden="true"></i> Form Expired
                   </button>
                 `;
               } else if (p.status === 'OPEN' && eligible) {
@@ -239,7 +284,7 @@ const ExamFormView = {
                   <div style="font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 1.25rem; line-height:1.6;">
                     <div>Semester: <strong>Semester ${p.semester}</strong></div>
                     <div>Academic Year: <strong>${p.academicYear}</strong></div>
-                    <div>Submission Deadline: <strong style="color: var(--color-danger);">${this.formatDateDisplay(p.endDate)}</strong></div>
+                    <div>Submission Deadline: <strong style="color: var(--color-danger);">${this.formatDateDisplay(p.endDate)} (11:59 PM IST)</strong></div>
                   </div>
                   ${actionBtnHtml}
                 </div>
@@ -498,7 +543,7 @@ const ExamFormView = {
         <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
           <button class="btn-secondary" onclick="ExamFormView.backToDashboard()">Return to Portal</button>
           <button class="btn-primary" onclick="ExamFormView.viewSubmittedForm('${sub ? sub.id : ''}')">View Application</button>
-          ${isApproved ? `<button class="btn-secondary" style="color:var(--color-primary); border-color:var(--color-primary);" onclick="App.navigate('hall-ticket')"><i data-lucide="file-text" style="width:16px; height:16px; display:inline; margin-right:4px;"></i> View Hall Ticket</button>` : ''}
+          ${isApproved ? `<button class="btn-secondary" style="color:var(--color-primary); border-color:var(--color-primary);" onclick="App.navigateTo('hall-ticket')"><i data-lucide="file-text" style="width:16px; height:16px; display:inline; margin-right:4px;"></i> View Hall Ticket</button>` : ''}
         </div>
       </div>
     `;
@@ -532,7 +577,7 @@ const ExamFormView = {
         <div style="display:flex; align-items:center; gap:1rem;">
           <p style="margin:0;">Status: <span class="status-badge ${badgeClass}" style="font-weight:700;">${displayStatus}</span></p>
           ${submission.status === 'APPROVED' ? `
-            <button class="btn-primary btn-sm" onclick="App.navigate('hall-ticket')">
+            <button class="btn-primary btn-sm" onclick="App.navigateTo('hall-ticket')">
               <i data-lucide="download" style="width:14px; height:14px; display:inline;"></i> Download Hall Ticket
             </button>
           ` : ''}
@@ -581,8 +626,26 @@ const ExamFormView = {
   // --------------------------------------------------------------------------
   // CONTROLLER LOGIC METHODS
   // --------------------------------------------------------------------------
+  _ensurePeriodStillOpen(examId = null) {
+    const targetId = examId || this.selectedExamPeriodId;
+    const examPeriod = (this.examPeriods || []).find(p => p.id === targetId);
+    const expired = typeof ExamFormService !== 'undefined' && ExamFormService.isExamPeriodExpired
+      ? ExamFormService.isExamPeriodExpired(examPeriod)
+      : false;
+    if (!examPeriod || examPeriod.status !== 'OPEN' || expired) {
+      this.viewMode = 'dashboard';
+      if (window.UIService && UIService.showToast) {
+        UIService.showToast('Form Expired: Applications are closed for this examination period.', 'danger');
+      }
+      if (typeof App !== 'undefined' && App.renderCurrentView) App.renderCurrentView();
+      return null;
+    }
+    return examPeriod;
+  },
+
   startApplication(examId) {
-    const examPeriod = this.examPeriods.find(p => p.id === examId);
+    const examPeriod = this._ensurePeriodStillOpen(examId);
+    if (!examPeriod) return;
     this.selectedExamPeriodId = examId;
     this.selectedSubjectIds = [];
     this.declarationAgreed = false;
@@ -606,6 +669,7 @@ const ExamFormView = {
   },
 
   proceedToReview() {
+    if (!this._ensurePeriodStillOpen()) return;
     if (this.selectedSubjectIds.length === 0) {
       UIService.showToast("At least one eligible subject must be selected.", "danger");
       return;
@@ -619,6 +683,7 @@ const ExamFormView = {
   },
 
   submitFormPrompt() {
+    if (!this._ensurePeriodStillOpen()) return;
     if (!this.declarationAgreed) {
       UIService.showToast("Please agree to the student declaration before submitting.", "warning");
       return;
@@ -642,6 +707,7 @@ const ExamFormView = {
   },
 
   async executeSubmission() {
+    if (!this._ensurePeriodStillOpen()) return;
     const user = authService.getCurrentUser();
     const student = this.student || {
       id: user ? (user.uid || user.id) : '',

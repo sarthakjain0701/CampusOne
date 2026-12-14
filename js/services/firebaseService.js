@@ -7,6 +7,7 @@ const FirebaseService = {
   isInitialized: false,
   auth: null,
   db: null,
+  storage: null,
   currentUser: null,
   rawFirebaseUser: null,
   isAuthReady: false,
@@ -33,6 +34,13 @@ const FirebaseService = {
         if (window.firebase) {
           this.auth = window.firebase.auth();
           this.db = window.firebase.firestore();
+          try {
+            if (typeof window.firebase.storage === 'function') {
+              this.storage = window.firebase.storage();
+            }
+          } catch (sErr) {
+            console.warn('Firebase Storage init notice:', sErr);
+          }
           
           // Enable offline cache if available
           try {

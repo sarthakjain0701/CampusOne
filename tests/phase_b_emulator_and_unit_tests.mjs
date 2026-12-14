@@ -700,4 +700,310 @@ await runScenario('17. Existing role permissions, Admin Action Cards & Student E
   assert.equal(erpCleaned, true, 'openStudentLmsSection transitioning ERP -> LMS cleans up ERP workspace listeners');
 });
 
+await runScenario('18. Timetable moved to LMS Portal (routes, sidebar, search catalog & workspace state)', async () => {
+  const { sandbox, load } = loadAppScripts({
+    document: { addEventListener: () => {}, getElementById: () => null, title: '' },
+    authService: { getCurrentUser: () => ({ uid: 'uid-stu-1', email: 'stu1@poornima.org', role: 'STUDENT' }) },
+    PAMS_CONFIG: { ROLES: { ADMIN: 'ADMIN', FACULTY: 'FACULTY', LAB_ASSISTANT: 'LAB_ASSISTANT', LIBRARIAN: 'LIBRARIAN', STUDENT: 'STUDENT' } }
+  });
+  load('js/services/realtimeSyncService.js');
+  load('js/app.js');
+
+  assert.equal(sandbox.App.syncStudentWorkspaceForRoute('timetable'), 'lms', 'timetable route activates LMS workspace');
+  const erpSidebar = sandbox.App.renderStudentSidebar('erp', 0, '');
+  const lmsSidebar = sandbox.App.renderStudentSidebar('lms', 0, '');
+  assert.equal(erpSidebar.includes('#/timetable'), false, 'ERP sidebar must not contain Timetable');
+  assert.equal(lmsSidebar.includes('#/timetable'), true, 'LMS sidebar must contain Timetable');
+
+  const ttSearchItem = sandbox.App.getStudentSearchCatalog().find(i => i.route === 'timetable');
+  assert.ok(ttSearchItem && ttSearchItem.workspace === 'lms', 'Search catalog classifies Timetable under LMS');
+
+  let destCaptured = null;
+  sandbox.App.navigateTo = (route) => { destCaptured = route; };
+  sandbox.App.currentView = 'timetable';
+  sandbox.App.switchStudentWorkspace('erp');
+  assert.equal(destCaptured, 'dashboard');
+  sandbox.App.currentView = 'dashboard';
+  sandbox.App.switchStudentWorkspace('lms');
+  assert.equal(destCaptured, 'timetable', 'Switching back to LMS remembers Timetable as lastLmsRoute');
+});
+
+await runScenario('19. LMS Dashboard Attendance Record quick link opens ERP Attendance & Back returns to LMS Dashboard', async () => {
+  let currentHash = '#/dashboard';
+  const histObj = {
+    state: { campusOneView: 'dashboard', campusOneWorkspace: 'lms' },
+    length: 2,
+    replaceState: (st, _t, url) => {
+      histObj.state = st;
+      if (url) currentHash = url;
+    },
+    back: () => {
+      currentHash = '#/dashboard';
+      histObj.state = { campusOneView: 'dashboard', campusOneWorkspace: 'lms' };
+      sandbox.location.hash = currentHash;
+      sandbox.App._isNavigatingFromHash = false;
+      sandbox.App.handleHashChange();
+    }
+  };
+  const stuUser = { uid: 'uid-stu-1', email: 'stu1@poornima.org', role: 'STUDENT', name: 'Student One' };
+  const { sandbox, load } = loadAppScripts({
+    location: { get hash() { return currentHash; }, set hash(v) { currentHash = v; } },
+    history: histObj,
+    document: { addEventListener: () => {}, getElementById: () => null, title: '' },
+    authService: { getCurrentUser: () => stuUser },
+    notificationService: { getNotifications: () => [], getUnreadCount: () => 0, getBadgeText: () => '' },
+    UIService: { showToast: () => {} },
+    PAMS_CONFIG: { ROLES: { ADMIN: 'ADMIN', FACULTY: 'FACULTY', LAB_ASSISTANT: 'LAB_ASSISTANT', LIBRARIAN: 'LIBRARIAN', STUDENT: 'STUDENT' } }
+  });
+  sandbox.window = sandbox;
+  load('js/services/realtimeSyncService.js');
+  load('js/views/dashboardStudent.js');
+  load('js/views/attendanceHistoryView.js');
+  load('js/app.js');
+
+  sandbox.App.getViewHtml = async () => '<div>stub</div>';
+  sandbox.App.renderMainLayout = async function () {
+    const ws = this.syncStudentWorkspaceForRoute(this.currentView, this.viewParams);
+    this._stampStudentHistoryWorkspace(this.currentView, ws);
+    return ws;
+  };
+  sandbox.App.setHashRoute = function (v) { currentHash = `#/${v}`; };
+
+  // Start in LMS Dashboard and verify quick link is rendered
+  sandbox.App.openStudentLmsSection('dashboard');
+  const lmsHtml = sandbox.DashboardStudent.renderLmsDashboard(stuUser);
+  assert.ok(lmsHtml.includes('Attendance Record') && lmsHtml.includes('openAttendanceFromLms'), 'LMS Dashboard renders Attendance Record quick link');
+  assert.equal(sandbox.DashboardStudent.renderErpDashboard(stuUser).includes("Today's Timetable"), false, 'Today Timetable removed from ERP Dashboard');
+  assert.equal(lmsHtml.includes("Today's Timetable"), true, 'Today Timetable moved to LMS Dashboard');
+
+  // Click Attendance Record quick link -> opens ERP AttendanceHistoryView with Back to LMS Dashboard
+  sandbox.App.openAttendanceFromLms();
+  assert.equal(sandbox.App.currentView, 'attendance-history');
+  assert.equal(sandbox.App.getStudentWorkspace(), 'erp');
+  assert.equal(sandbox.App.isAttendanceOpenedFromLms(), true);
+
+  sandbox.AttendanceHistoryView.state.loading = false;
+  const attHtml = sandbox.AttendanceHistoryView.render();
+  assert.ok(attHtml.includes('Back to LMS Dashboard') && attHtml.includes('returnFromAttendanceToLms'), 'Attendance view displays Back to LMS Dashboard control');
+
+  // Test explicit Back to LMS Dashboard button (uses history.back() -> handleHashChange -> restores LMS Dashboard)
+  sandbox.App.returnFromAttendanceToLms();
+  assert.equal(sandbox.App.currentView, 'dashboard');
+  assert.equal(sandbox.App.getStudentWorkspace(), 'lms', 'Returning from Attendance lands on LMS Dashboard');
+
+  // Re-open Attendance from LMS and test direct Browser Back (hashchange without returnFromAttendanceToLms)
+  sandbox.App.openAttendanceFromLms();
+  assert.equal(sandbox.App.getStudentWorkspace(), 'erp');
+  histObj.back();
+  assert.equal(sandbox.App.currentView, 'dashboard');
+  assert.equal(sandbox.App.getStudentWorkspace(), 'lms', 'Browser Back button redirects to LMS Dashboard instead of staying in ERP');
+});
+
+await runScenario('20. Exam Form auto-expires at 12:00 AM IST after deadline on Frontend, Service & Firestore Rules', async () => {
+  // 20a. Frontend IST boundary tests (last date = 23rd -> valid at 11:59:59.999 PM IST, expired at 12:00:00.000 AM IST on 24th)
+  const { sandbox, load } = loadAppScripts({
+    UIService: { showToast: () => {}, closeModal: () => {}, openModal: () => {} },
+    authService: { getCurrentUser: () => ({ uid: 'uid-stu-1', email: 'stu1@poornima.org', role: 'STUDENT', semester: 2 }) }
+  });
+  load('js/services/examFormService.js');
+  load('js/views/examFormView.js');
+
+  const dec23Period = { id: 'EP_DEC23', name: 'Sem Exam', semester: 2, academicYear: '2026-27', startDate: '2026-12-01', endDate: '2026-12-23', status: 'OPEN' };
+  const beforeMidnightMs = Date.parse('2026-12-23T23:59:59.999+05:30');
+  const atMidnight24Ms = Date.parse('2026-12-24T00:00:00.000+05:30');
+
+  assert.equal(sandbox.ExamFormService.isExamPeriodExpired(dec23Period, beforeMidnightMs), false, 'Must remain open at 11:59:59.999 PM IST on 23rd');
+  assert.equal(sandbox.ExamFormService.isExamPeriodExpired(dec23Period, atMidnight24Ms), true, 'Must expire at 12:00:00.000 AM IST on 24th');
+
+  // 20b. Render verification: expired period removes Apply Now and renders Form Expired
+  const pastOpenPeriod = { id: 'EP_PAST', name: 'Expired Exam', semester: 2, academicYear: '2020-21', startDate: '2020-05-01', endDate: '2020-05-23', status: 'OPEN' };
+  sandbox.ExamFormView.examPeriods = [pastOpenPeriod];
+  sandbox.ExamFormView.submissions = [];
+  const dashHtml = sandbox.ExamFormView.renderDashboard({ id: 'stu1@poornima.org', semester: 2 });
+  assert.equal(dashHtml.includes('Apply Now'), false, 'Apply Now button must be removed once expired');
+  assert.equal(dashHtml.includes('Form Expired'), true, 'Form Expired label must be shown automatically');
+
+  // Guard prevents starting application for expired period
+  sandbox.ExamFormView.viewMode = 'dashboard';
+  sandbox.ExamFormView.startApplication('EP_PAST');
+  assert.equal(sandbox.ExamFormView.viewMode, 'dashboard', 'Cannot enter fill view for expired exam period');
+
+  // Service createExamForm & submitExamForm enforce IST expiry
+  sandbox.ExamFormService.getExamPeriods = async () => [pastOpenPeriod];
+  await assert.rejects(
+    () => sandbox.ExamFormService.createExamForm({ studentId: 'stu1@poornima.org', examId: 'EP_PAST', selectedSubjectIds: ['CS201'] }),
+    /Form Expired/
+  );
+
+  // 20c. Live Firestore Emulator backend security rules enforcement (request.time against IST deadline)
+  await seedDoc('examPeriods/EP_OPEN_FUTURE', {
+    name: 'Future Open Exam', semester: 2, startDate: '2025-01-01', endDate: '2099-05-23', deadlineEpochMs: Date.parse('2099-05-23T23:59:59.999+05:30'), status: 'OPEN'
+  });
+  await seedDoc('examPeriods/EP_OPEN_PAST_LEGACY', {
+    name: 'Past Open Legacy Exam', semester: 2, startDate: '2020-05-01', endDate: '2020-05-09', status: 'OPEN'
+  });
+  await seedDoc('examPeriods/EP_OPEN_PAST_EPOCH', {
+    name: 'Past Open Epoch Exam', semester: 2, startDate: '2020-12-01', endDate: '2020-12-23', deadlineEpochMs: Date.parse('2020-12-23T23:59:59.999+05:30'), status: 'OPEN'
+  });
+  await seedDoc('examForms/EF_STALE_DRAFT', {
+    studentId: 'stu1@poornima.org', studentEmail: 'stu1@poornima.org', examId: 'EP_OPEN_PAST_LEGACY', semester: 2, status: 'NOT_SUBMITTED'
+  });
+
+  // Valid unexpired open period: student create & submit succeed (200)
+  const validCreate = await fsReq('PATCH', 'examForms/EF_VALID_1', TOKENS.student1, toFsDoc({
+    studentId: 'stu1@poornima.org', studentEmail: 'stu1@poornima.org', examId: 'EP_OPEN_FUTURE', semester: 2, status: 'NOT_SUBMITTED'
+  }));
+  assert.equal(validCreate.status, 200, `Student create on unexpired OPEN period must be 200, got ${JSON.stringify(validCreate.data)}`);
+  const validSubmit = await fsReq('PATCH', 'examForms/EF_VALID_1?updateMask.fieldPaths=status', TOKENS.student1, toFsDoc({ status: 'SUBMITTED' }));
+  assert.equal(validSubmit.status, 200, `Student submit on unexpired OPEN period must be 200, got ${JSON.stringify(validSubmit.data)}`);
+
+  // Expired period (status STILL 'OPEN', no manual admin close): student create DENIED (403)
+  const lateLegacy = await fsReq('PATCH', 'examForms/EF_LATE_1', TOKENS.student1, toFsDoc({
+    studentId: 'stu1@poornima.org', studentEmail: 'stu1@poornima.org', examId: 'EP_OPEN_PAST_LEGACY', semester: 2, status: 'SUBMITTED'
+  }));
+  assert.equal(lateLegacy.status, 403, `Student create on expired endDate period must be 403, got ${lateLegacy.status}`);
+
+  const lateEpoch = await fsReq('PATCH', 'examForms/EF_LATE_2', TOKENS.student1, toFsDoc({
+    studentId: 'stu1@poornima.org', studentEmail: 'stu1@poornima.org', examId: 'EP_OPEN_PAST_EPOCH', semester: 2, status: 'SUBMITTED'
+  }));
+  assert.equal(lateEpoch.status, 403, `Student create on expired deadlineEpochMs period must be 403, got ${lateEpoch.status}`);
+
+  // Pre-created NOT_SUBMITTED draft cannot be submitted by student after deadline (403), while Admin can still manage (200)
+  const lateSubmit = await fsReq('PATCH', 'examForms/EF_STALE_DRAFT?updateMask.fieldPaths=status', TOKENS.student1, toFsDoc({ status: 'SUBMITTED' }));
+  assert.equal(lateSubmit.status, 403, `Student update/submit after deadline must be 403, got ${lateSubmit.status}`);
+
+  const adminManageLate = await fsReq('PATCH', 'examForms/EF_STALE_DRAFT?updateMask.fieldPaths=status', TOKENS.admin, toFsDoc({ status: 'REJECTED' }));
+  assert.equal(adminManageLate.status, 200, `Admin can still manage forms after deadline (got ${adminManageLate.status})`);
+});
+
+await runScenario('21. LMS Sidebar submenu, Redesigned LMS Dashboard, My Courses lazy loading, caching, 12-item pagination & metadata-only guard', async () => {
+  const triggerAttrs = new Map();
+  const listProps = { hidden: false };
+  const stuUser = { uid: 'uid-stu-1', email: 'stu1@poornima.org', role: 'STUDENT', name: 'Student One' };
+  let firestoreSubQueries = 0;
+
+  const stubResources = Array.from({ length: 28 }, (_, idx) => ({
+    id: `RES_${idx + 1}`,
+    subjectId: 'SUB_CS201',
+    title: `Book Chapter ${idx + 1}`,
+    description: `Detailed topic ${idx + 1}`,
+    resourceType: idx % 3 === 0 ? 'BOOK' : (idx % 3 === 1 ? 'NOTES' : 'ASSIGNMENT'),
+    fileName: `chapter_${idx + 1}.pdf`,
+    fileUrl: `https://firebasestorage.googleapis.com/v0/b/demo/o/ch${idx + 1}.pdf`,
+    status: 'ACTIVE',
+    uploadedAt: `2026-12-${String((idx % 28) + 1).padStart(2, '0')}`
+  }));
+
+  const { sandbox, load } = loadAppScripts({
+    document: {
+      addEventListener: () => {},
+      title: '',
+      getElementById: (id) => {
+        if (id === 'stu-trigger-lmsResources') return { setAttribute: (k, v) => triggerAttrs.set(k, v) };
+        if (id === 'stu-sub-lmsResources') return listProps;
+        return null;
+      }
+    },
+    authService: { getCurrentUser: () => stuUser },
+    notificationService: {
+      getNotifications: () => [{ id: 'N1', title: 'Exam Notice', message: 'Notice body', category: 'COLLEGE_ANNOUNCEMENT', isRead: false }],
+      getUnreadCount: () => 1,
+      getBadgeText: () => '1'
+    },
+    UIService: { showToast: () => {}, openModal: () => {}, closeModal: () => {} },
+    PAMS_CONFIG: { ROLES: { ADMIN: 'ADMIN', FACULTY: 'FACULTY', LAB_ASSISTANT: 'LAB_ASSISTANT', LIBRARIAN: 'LIBRARIAN', STUDENT: 'STUDENT' } },
+    FirebaseService: {
+      db: {
+        collection: (col) => ({
+          where: () => ({
+            where: () => ({
+              get: async () => {
+                if (col === 'learningResources') {
+                  firestoreSubQueries++;
+                  return { docs: stubResources.map(r => ({ id: r.id, data: () => r })) };
+                }
+                return { docs: [] };
+              },
+              limit: () => ({
+                get: async () => ({ docs: [] })
+              })
+            })
+          })
+        })
+      }
+    }
+  });
+  sandbox.window = sandbox;
+
+  load('js/services/realtimeSyncService.js');
+  load('js/services/learningService.js');
+  load('js/views/dashboardStudent.js');
+  load('js/views/digitalLearningView.js');
+  load('js/app.js');
+
+  // 21a. LMS Sidebar structure & non-destructive submenu toggle
+  const lmsSidebar = sandbox.App.renderStudentSidebar('lms', 1, '1');
+  assert.equal(lmsSidebar.includes('Unavailable'), false, 'LMS sidebar removes dead Unavailable clutter');
+  assert.ok(lmsSidebar.includes('stu-trigger-lmsResources') && lmsSidebar.includes('Books &amp; Notes') && lmsSidebar.includes('Quizzes &amp; Assessments'));
+  assert.ok(lmsSidebar.includes('Notifications') && lmsSidebar.includes('My Profile') && lmsSidebar.includes('Logout'));
+  sandbox.App.toggleStudentSubmenu('lmsResources');
+  assert.equal(triggerAttrs.get('aria-expanded'), 'false');
+  assert.equal(listProps.hidden, true);
+  sandbox.App.toggleStudentSubmenu('lmsResources');
+  assert.equal(triggerAttrs.get('aria-expanded'), 'true');
+  assert.equal(listProps.hidden, false);
+
+  // 21b. Metadata-only guard rejects embedded binary/data: URLs in Firestore
+  assert.throws(
+    () => sandbox.LearningResourceService.validateMetadataOnlyPayload({ title: 'Bad PDF', fileUrl: 'data:application/pdf;base64,AAAA' }),
+    /Firebase Storage/
+  );
+  assert.throws(
+    () => sandbox.LearningResourceService.validateMetadataOnlyPayload({ title: 'Bad Blob', fileContent: 'rawbytes' }),
+    /Firebase Storage/
+  );
+
+  // 21c. Lazy loading + caching + 12-item pagination
+  sandbox.App.renderCurrentView = () => {};
+  sandbox.DigitalLearningView.initialized = true;
+  sandbox.DigitalLearningView.error = null;
+  sandbox.DigitalLearningView.students = [{ id: 'stu1@poornima.org', email: 'stu1@poornima.org', department: 'CSE', semester: 2 }];
+  sandbox.DigitalLearningView.subjects = [{ id: 'SUB_CS201', code: 'CS201', name: 'Data Structures', department: 'CSE', semester: 2 }];
+  sandbox.DigitalLearningView.lmsSection = 'courses';
+  sandbox.DigitalLearningView.activeSubjectId = null;
+
+  // Course overview does not query learningResources eagerly
+  const overviewHtml = sandbox.DigitalLearningView.renderStudentView(stuUser);
+  assert.equal(firestoreSubQueries, 0, 'Course list must not query learningResources eagerly');
+  assert.ok(overviewHtml.includes('Data Structures') && overviewHtml.includes('Open Course'));
+
+  // Open single course -> queries Firestore once; second open hits cache (0 new reads)
+  await sandbox.DigitalLearningView.openSubject('SUB_CS201');
+  assert.equal(firestoreSubQueries, 1, 'Opening a single course queries Firestore once');
+  await sandbox.DigitalLearningView.openSubject('SUB_CS201');
+  assert.equal(firestoreSubQueries, 1, 'Re-opening cached course uses TTL cache with 0 extra reads');
+
+  // Verify 12-item pagination across 28 resources
+  const page1Html = sandbox.DigitalLearningView.renderStudentView(stuUser);
+  const page1Cards = (page1Html.match(/class="resource-card stu-material-card"/g) || []).length;
+  assert.equal(page1Cards, 12, `Page 1 must render 12 cards (got ${page1Cards})`);
+  assert.ok(page1Html.includes('Showing <strong>1–12</strong> of <strong>28</strong> resources'));
+
+  sandbox.DigitalLearningView.goToPage(3);
+  const page3Html = sandbox.DigitalLearningView.renderStudentView(stuUser);
+  const page3Cards = (page3Html.match(/class="resource-card stu-material-card"/g) || []).length;
+  assert.equal(page3Cards, 4, `Page 3 must render remaining 4 cards (got ${page3Cards})`);
+
+  // 21d. Redesigned LMS Dashboard widgets + real Learning Progress + ERP Attendance Quick Link
+  sandbox.DashboardStudent.loading.lms = false;
+  sandbox.DashboardStudent.errors.lms = false;
+  sandbox.DashboardStudent.myStudent = { id: 'stu1@poornima.org', name: 'Student One', department: 'CSE', semester: 2 };
+  sandbox.DashboardStudent.lmsCourses = sandbox.DigitalLearningView.subjects;
+  sandbox.DashboardStudent.lmsResources = stubResources.slice(0, 5);
+  const lmsDashHtml = sandbox.DashboardStudent.renderLmsDashboard(stuUser);
+  assert.ok(lmsDashHtml.includes('Enrolled Courses') && lmsDashHtml.includes('Pending Assignments') && lmsDashHtml.includes('Upcoming Quizzes'));
+  assert.ok(lmsDashHtml.includes('<progress id="stu-lms-overall-progress"') && lmsDashHtml.includes('Announcements &amp; Notifications'));
+  assert.ok(lmsDashHtml.includes('openAttendanceFromLms') && lmsDashHtml.includes("Today's Timetable"));
+});
+
 console.log(`\nALL ${results.length} EMULATOR & UNIT SCENARIOS PASSED.`);

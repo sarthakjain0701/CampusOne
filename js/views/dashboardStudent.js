@@ -137,11 +137,9 @@ const DashboardStudent = {
     this._isFetchingErp = true;
     this.loading.attendance = true;
     this.loading.library = true;
-    this.loading.timetable = true;
     this.loading.exams = true;
     this.errors.attendance = false;
     this.errors.library = false;
-    this.errors.timetable = false;
     this.errors.exams = false;
     this._safeRefreshView();
 
@@ -149,7 +147,6 @@ const DashboardStudent = {
       await Promise.allSettled([
         this.fetchAttendance(this.myStudent),
         this.fetchLibrary(user),
-        this.fetchTodayTimetable(this.myStudent),
         this.fetchUpcomingExams(this.myStudent, user)
       ]);
       this.erpLoaded = true;
@@ -163,47 +160,50 @@ const DashboardStudent = {
     if (this._isFetchingLms) return;
     this._isFetchingLms = true;
     this.loading.lms = true;
+    this.loading.timetable = true;
     this.errors.lms = false;
+    this.errors.timetable = false;
     this._safeRefreshView();
 
     try {
-      if (window.DigitalLearningView) {
-        if (!window.DigitalLearningView.initialized) {
-          await window.DigitalLearningView.fetchData();
-        } else if (window.DigitalLearningView._isFetching) {
-          // Wait briefly if already in flight without triggering a second request
-          await new Promise(resolve => {
-            const started = Date.now();
-            const check = () => {
-              if (!window.DigitalLearningView._isFetching || Date.now() - started > 10500) {
-                resolve();
-              } else {
-                setTimeout(check, 120);
-              }
-            };
-            check();
-          });
-        }
+      const timetablePromise = this.fetchTodayTimetable(this.myStudent);
+      const st = this.myStudent;
+      const db = window.FirebaseService ? window.FirebaseService.db : null;
 
-        if (window.DigitalLearningView.error) {
-          this.errors.lms = true;
-        } else {
-          const allSubs = window.DigitalLearningView.subjects || [];
-          const st = this.myStudent;
-          this.lmsCourses = (st && st.department && st.semester && !this.profileMissing)
-            ? allSubs.filter(s => s.department === st.department && Number(s.semester) === Number(st.semester))
-            : allSubs;
-          this.lmsResources = (window.DigitalLearningView.allResources || []).filter(r => r && r.status === 'ACTIVE');
-          this.lmsLoaded = true;
-        }
-      } else {
-        this.errors.lms = true;
+      let allSubs = [];
+      if (db && st && st.department && !this.profileMissing) {
+        try {
+          const snap = await db.collection('subjects')
+            .where('department', '==', st.department)
+            .where('semester', '==', Number(st.semester || 1))
+            .get();
+          allSubs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        } catch (_) {}
       }
+      if (allSubs.length === 0 && typeof subjectService !== 'undefined') {
+        const fallback = subjectService.getSubjectsFromFirestore
+          ? await subjectService.getSubjectsFromFirestore().catch(() => [])
+          : (subjectService.getSubjects ? subjectService.getSubjects() : []);
+        allSubs = (st && st.department && st.semester && !this.profileMissing)
+          ? fallback.filter(s => s.department === st.department && Number(s.semester) === Number(st.semester))
+          : fallback;
+      }
+
+      this.lmsCourses = allSubs;
+      const courseIds = allSubs.map(s => s.id).filter(Boolean);
+      if (typeof LearningResourceService !== 'undefined' && LearningResourceService.getResourcesForSubjectsLazy) {
+        this.lmsResources = await LearningResourceService.getResourcesForSubjectsLazy(courseIds, { limitPerChunk: 20 });
+      } else {
+        this.lmsResources = [];
+      }
+      this.lmsLoaded = true;
+      await timetablePromise;
     } catch (err) {
       console.error('LMS dashboard load error:', err);
       this.errors.lms = true;
     } finally {
       this.loading.lms = false;
+      this.loading.timetable = false;
       this._isFetchingLms = false;
       this._safeRefreshView();
     }
@@ -225,9 +225,8 @@ const DashboardStudent = {
     const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
     if (!user) return;
     this.lmsLoaded = false;
-    if (window.DigitalLearningView) {
-      window.DigitalLearningView.initialized = false;
-      window.DigitalLearningView.error = null;
+    if (typeof LearningResourceService !== 'undefined' && LearningResourceService.clearCache) {
+      LearningResourceService.clearCache();
     }
     this.loadLmsData(user);
   },
@@ -514,7 +513,9 @@ const DashboardStudent = {
         }
         const periods = await ExamFormService.getExamPeriods();
         const openOrUpcoming = (periods || []).filter(p =>
-          p && (p.status === 'OPEN' || p.status === 'UPCOMING' || p.status === 'ACTIVE')
+          p &&
+          (p.status === 'OPEN' || p.status === 'UPCOMING' || p.status === 'ACTIVE') &&
+          !(ExamFormService.isExamPeriodExpired && ExamFormService.isExamPeriodExpired(p))
         );
         const sorted = openOrUpcoming.toSorted((a, b) =>
           String(a.startDate || a.examDate || '').localeCompare(String(b.startDate || b.examDate || ''))
@@ -595,6 +596,73 @@ const DashboardStudent = {
     return ws === 'lms' ? this.renderLmsDashboard(user) : this.renderErpDashboard(user);
   },
 
+  _renderTodayTimetablePanelHtml() {
+    let timetableBodyHtml = '';
+    if (this.loading.timetable) {
+      timetableBodyHtml = `<div class="stu-state-box">Loading today's schedule...</div>`;
+    } else if (this.errors.timetable) {
+      timetableBodyHtml = `
+        <div class="stu-state-box stu-state-box--error">
+          <p style="margin:0 0 10px; font-weight:600;">Unable to load today's timetable.</p>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="DashboardStudent.retryLms()">
+            <i data-lucide="refresh-cw" style="width:14px; height:14px;" aria-hidden="true"></i> Retry
+          </button>
+        </div>
+      `;
+    } else if (!this.todaySlots || this.todaySlots.length === 0) {
+      timetableBodyHtml = `
+        <div class="stu-state-box">
+          <i data-lucide="calendar-check" style="width:28px; height:28px; margin-bottom:6px; opacity:0.65;" aria-hidden="true"></i>
+          <div style="font-weight:700; color:#071D49;">No classes scheduled today.</div>
+          <div style="font-size:0.82rem; margin-top:4px;">Check the full weekly schedule for upcoming sessions.</div>
+        </div>
+      `;
+    } else {
+      timetableBodyHtml = `
+        <div class="table-container" role="region" aria-label="Today's Timetable" tabindex="0">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Time</th>
+                <th scope="col">Subject</th>
+                <th scope="col">Faculty</th>
+                <th scope="col">Room</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${this.todaySlots.map(slot => `
+                <tr>
+                  <td style="white-space:nowrap; font-weight:700;">${this._escapeHtml(slot.startTime)} – ${this._escapeHtml(slot.endTime)}</td>
+                  <td style="font-weight:700; color:#071D49;">${this._escapeHtml(slot.subjectName)}</td>
+                  <td>${this._escapeHtml(slot.facultyName)}</td>
+                  <td>${this._escapeHtml(slot.room)}</td>
+                  <td><span class="status-badge active">${this._escapeHtml(slot.status)}</span></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    return `
+      <section class="stu-panel">
+        <div class="stu-panel-header">
+          <h2 class="stu-panel-title">
+            <i data-lucide="calendar" aria-hidden="true"></i>
+            Today's Timetable ${this.todayTimetableDay ? `<small style="font-size:0.78rem; color:#64748B; font-weight:600;">(${this._escapeHtml(this.todayTimetableDay)})</small>` : ''}
+          </h2>
+          <button type="button" class="stu-link-btn" onclick="App.navigateTo('timetable')">
+            <span>Full Timetable</span>
+            <i data-lucide="arrow-right" style="width:14px; height:14px;" aria-hidden="true"></i>
+          </button>
+        </div>
+        ${timetableBodyHtml}
+      </section>
+    `;
+  },
+
   renderErpDashboard(user) {
     const rawName = (this.myStudent && !this.profileMissing && this.myStudent.name)
       ? this.myStudent.name
@@ -654,56 +722,6 @@ const DashboardStudent = {
         libValueHtml = `${l.issued} Issued`;
         libNote = `${l.overdue} Overdue · ₹${l.fine} Pending Fine`;
       }
-    }
-
-    // Today's Timetable Panel
-    let timetableBodyHtml = '';
-    if (this.loading.timetable) {
-      timetableBodyHtml = `<div class="stu-state-box">Loading today's schedule...</div>`;
-    } else if (this.errors.timetable) {
-      timetableBodyHtml = `
-        <div class="stu-state-box stu-state-box--error">
-          <p style="margin:0 0 10px; font-weight:600;">Unable to load today's timetable.</p>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="DashboardStudent.retryErp()">
-            <i data-lucide="refresh-cw" style="width:14px; height:14px;" aria-hidden="true"></i> Retry
-          </button>
-        </div>
-      `;
-    } else if (!this.todaySlots || this.todaySlots.length === 0) {
-      timetableBodyHtml = `
-        <div class="stu-state-box">
-          <i data-lucide="calendar-check" style="width:28px; height:28px; margin-bottom:6px; opacity:0.65;" aria-hidden="true"></i>
-          <div style="font-weight:700; color:#071D49;">No classes scheduled today.</div>
-          <div style="font-size:0.82rem; margin-top:4px;">Check the full weekly schedule for upcoming sessions.</div>
-        </div>
-      `;
-    } else {
-      timetableBodyHtml = `
-        <div class="table-container" role="region" aria-label="Today's Timetable" tabindex="0">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th scope="col">Time</th>
-                <th scope="col">Subject</th>
-                <th scope="col">Faculty</th>
-                <th scope="col">Room</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${this.todaySlots.map(slot => `
-                <tr>
-                  <td style="white-space:nowrap; font-weight:700;">${this._escapeHtml(slot.startTime)} – ${this._escapeHtml(slot.endTime)}</td>
-                  <td style="font-weight:700; color:#071D49;">${this._escapeHtml(slot.subjectName)}</td>
-                  <td>${this._escapeHtml(slot.facultyName)}</td>
-                  <td>${this._escapeHtml(slot.room)}</td>
-                  <td><span class="status-badge active">${this._escapeHtml(slot.status)}</span></td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      `;
     }
 
     // Subject Breakdown + Campus Intelligence
@@ -815,7 +833,7 @@ const DashboardStudent = {
           <div class="stu-banner-eyebrow">STUDENT ERP</div>
           <h1 class="stu-banner-title">Welcome, ${firstName}</h1>
           <p class="stu-banner-desc">
-            ${studentName} — View attendance, timetable, exams, and library services in one place.
+            ${studentName} — View attendance, examinations, and library services in one place.
           </p>
           ${snapshotChips.length > 0 ? `
             <div class="stu-snapshot-chips">
@@ -879,23 +897,6 @@ const DashboardStudent = {
       <!-- TWO-COLUMN SIMPLIFIED ERP PANELS -->
       <div class="stu-panels-grid">
         <div class="stu-panel-col">
-          <!-- TODAY'S TIMETABLE -->
-          <section class="stu-panel">
-            <div class="stu-panel-header">
-              <h2 class="stu-panel-title">
-                <i data-lucide="calendar" aria-hidden="true"></i>
-                Today's Timetable ${this.todayTimetableDay ? `<small style="font-size:0.78rem; color:#64748B; font-weight:600;">(${this._escapeHtml(this.todayTimetableDay)})</small>` : ''}
-              </h2>
-              <button type="button" class="stu-link-btn" onclick="App.navigateTo('timetable')">
-                <span>Full Timetable</span>
-                <i data-lucide="arrow-right" style="width:14px; height:14px;" aria-hidden="true"></i>
-              </button>
-            </div>
-            ${timetableBodyHtml}
-          </section>
-        </div>
-
-        <div class="stu-panel-col">
           <!-- QUICK CAMPUS ACTIONS -->
           <section class="stu-panel">
             <div class="stu-panel-header">
@@ -935,7 +936,9 @@ const DashboardStudent = {
               </button>
             </div>
           </section>
+        </div>
 
+        <div class="stu-panel-col">
           <!-- RECENT UPDATES -->
           <section class="stu-panel">
             <div class="stu-panel-header">
@@ -973,73 +976,127 @@ const DashboardStudent = {
       ? this.myStudent.name
       : (user.name || user.displayName || 'Student');
     const firstName = this._escapeHtml(String(rawName).split(' ')[0]);
+    const st = this.myStudent || {};
+    const deptText = (!this.profileMissing && st.department) ? st.department : '';
+    const semText = (!this.profileMissing && st.semester) ? `Semester ${st.semester}` : '';
 
     const courses = this.lmsCourses || [];
     const resources = this.lmsResources || [];
     const assignmentResources = resources.filter(r => r.resourceType === 'ASSIGNMENT');
-    const materialResources = resources.filter(r => r.resourceType !== 'ASSIGNMENT');
+    const quizResources = resources.filter(r => r.resourceType === 'QUIZ');
+    const materialResources = resources.filter(r => r.resourceType !== 'ASSIGNMENT' && r.resourceType !== 'QUIZ');
 
-    // Upcoming Deadlines (real deadline / dueDate fields on ASSIGNMENT resources only)
-    const assignmentDeadlines = assignmentResources
-      .filter(r => r.dueDate || r.deadline || r.submissionDate)
+    const reviewedSet = (typeof LearningResourceService !== 'undefined' && LearningResourceService.getReviewedResourceIds)
+      ? LearningResourceService.getReviewedResourceIds(user)
+      : new Set();
+    const totalResCount = resources.length;
+    const reviewedCount = resources.filter(r => reviewedSet.has(r.id)).length;
+    const progressPct = totalResCount > 0 ? Math.round((reviewedCount / totalResCount) * 100) : 0;
+
+    // Pending assignments (not marked completed/reviewed)
+    const pendingAssignments = assignmentResources
+      .filter(r => !r.isCompleted && !r.submitted && !reviewedSet.has(r.id))
       .map(r => {
         const sub = courses.find(s => s.id === r.subjectId);
-        const rawDue = r.dueDate || r.deadline || r.submissionDate;
-        const st = this._computeDeadlineStatus(rawDue, Boolean(r.isCompleted || r.submitted));
+        const rawDue = r.dueDate || r.deadline || r.submissionDate || '';
+        const dl = rawDue ? this._computeDeadlineStatus(rawDue, false) : { label: 'Assigned', cls: 'stu-deadline-pill--upcoming' };
         return {
           id: r.id,
+          kind: 'ASSIGNMENT',
           title: r.title || 'Assignment',
-          subjectName: sub ? sub.name : 'Course',
-          dueText: String(rawDue).split('T')[0],
-          statusLabel: st.label,
-          statusCls: st.cls
+          subjectCode: sub ? (sub.code || sub.name) : 'Course',
+          dueText: rawDue ? String(rawDue).split('T')[0] : (r.uploadedAt || 'No deadline'),
+          statusLabel: dl.label,
+          statusCls: dl.cls
         };
+      });
+
+    const upcomingQuizzes = quizResources
+      .filter(r => {
+        const rawDue = r.dueDate || r.deadline || '';
+        if (!rawDue) return true;
+        return Date.parse(`${String(rawDue).split('T')[0]}T23:59:59.999+05:30`) >= Date.now();
       })
-      .slice(0, 5);
+      .map(r => {
+        const sub = courses.find(s => s.id === r.subjectId);
+        const rawDue = r.dueDate || r.deadline || '';
+        return {
+          id: r.id,
+          kind: 'QUIZ',
+          title: r.title || 'Quiz',
+          subjectCode: sub ? (sub.code || sub.name) : 'Course',
+          dueText: rawDue ? String(rawDue).split('T')[0] : 'Scheduled',
+          statusLabel: 'Quiz',
+          statusCls: 'stu-deadline-pill--today'
+        };
+      });
 
-    const recentMaterials = resources
+    const pendingTasks = [...upcomingQuizzes, ...pendingAssignments].slice(0, 5);
+    const recentMaterials = materialResources
       .toSorted((a, b) => String(b.uploadedAt || '').localeCompare(String(a.uploadedAt || '')))
-      .slice(0, 6);
+      .slice(0, 4);
 
-    const facultyTypes = ['NOTES', 'BOOK', 'ASSIGNMENT', 'TUTE', 'OTHER'];
-    const labResources = resources.filter(r => !facultyTypes.includes(r.resourceType)).slice(0, 4);
+    // Highlighted Announcements & LMS Notifications
+    const allNotifs = (typeof notificationService !== 'undefined' && notificationService.getNotifications)
+      ? notificationService.getNotifications(user)
+      : [];
+    const lmsHighlights = allNotifs
+      .filter(n => ['COLLEGE_ANNOUNCEMENT', 'TIMETABLE_CHANGE', 'QUIZ_PUBLISHED', 'QUIZ_DEADLINE_REMINDER', 'EXAM_FORM_RELEASED'].includes(n.category) || !n.isRead)
+      .slice(0, 3);
+    const displayNotifs = lmsHighlights.length > 0 ? lmsHighlights : allNotifs.slice(0, 3);
 
-    let coursesValueHtml = this.loading.lms
+    const coursesValueHtml = this.loading.lms
       ? `<span style="font-size:0.95rem; color:#64748B;">Loading...</span>`
       : (this.errors.lms ? `<span class="stu-stat-value--unavailable">Unavailable</span>` : `${courses.length}`);
-    let assignValueHtml = this.loading.lms
+    const assignValueHtml = this.loading.lms
       ? `<span style="font-size:0.95rem; color:#64748B;">Loading...</span>`
-      : (this.errors.lms ? `<span class="stu-stat-value--unavailable">Unavailable</span>` : `${assignmentResources.length}`);
-    let materialsValueHtml = this.loading.lms
+      : (this.errors.lms ? `<span class="stu-stat-value--unavailable">Unavailable</span>` : `${pendingAssignments.length}`);
+    const quizValueHtml = this.loading.lms
+      ? `<span style="font-size:0.95rem; color:#64748B;">Loading...</span>`
+      : (this.errors.lms ? `<span class="stu-stat-value--unavailable">Unavailable</span>` : `${upcomingQuizzes.length}`);
+    const materialsValueHtml = this.loading.lms
       ? `<span style="font-size:0.95rem; color:#64748B;">Loading...</span>`
       : (this.errors.lms ? `<span class="stu-stat-value--unavailable">Unavailable</span>` : `${materialResources.length}`);
 
     return `
-      <!-- LMS WELCOME BANNER -->
-      <section class="stu-banner stu-lms-banner" aria-label="Student LMS Learning Space">
+      <!-- COMPACT LMS WELCOME STRIP + QUICK LINKS -->
+      <section class="stu-banner stu-lms-banner stu-lms-hero" aria-label="Student LMS Learning Space">
         <div class="stu-banner-copy">
-          <div class="stu-banner-eyebrow">STUDENT LMS</div>
-          <h1 class="stu-banner-title">Welcome to Your Learning Space</h1>
-          <div class="stu-banner-greeting">Ready to learn, ${firstName}?</div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+            <span class="stu-banner-eyebrow" style="margin-bottom:0;">STUDENT LMS</span>
+            ${[semText, deptText].filter(Boolean).length > 0 ? `<span class="stu-snapshot-chip">${this._escapeHtml([semText, deptText].filter(Boolean).join(' · '))}</span>` : ''}
+          </div>
+          <h1 class="stu-banner-title" style="margin-bottom:2px;">Welcome back, ${firstName}</h1>
           <p class="stu-banner-desc">
-            Access your courses, study materials, assignments, lab resources and track your learning progress.
+            Manage enrolled courses, study materials, assignments, quizzes, and your class timetable in one compact view.
           </p>
         </div>
-        <div class="stu-lms-illustration" aria-hidden="true">
-          <svg viewBox="0 0 180 140" width="170" height="136" fill="none">
-            <rect x="18" y="34" width="112" height="74" rx="12" fill="#FFFFFF" stroke="#0F766E" stroke-width="3"/>
-            <rect x="30" y="46" width="88" height="44" rx="6" fill="#CCFBF1"/>
-            <path d="M44 68 L62 56 L78 66 L102 52" stroke="#0F766E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-            <rect x="6" y="108" width="136" height="10" rx="5" fill="#0F766E"/>
-            <circle cx="136" cy="40" r="24" fill="#FEF3C7" stroke="#D4AF37" stroke-width="2.5"/>
-            <path d="M124 38 L136 32 L148 38 L136 44 Z" fill="#0F766E"/>
-            <path d="M129 41 V48 C129 50 143 50 143 48 V41" stroke="#0F766E" stroke-width="2"/>
-          </svg>
+        <div class="stu-lms-quick-actions" role="group" aria-label="LMS Quick Links">
+          <a
+            href="#/attendance-history"
+            class="stu-lms-quick-pill stu-lms-quick-pill--erp"
+            onclick="return App.openAttendanceFromLms(event);"
+          >
+            <i data-lucide="clipboard-check" style="width:15px; height:15px;" aria-hidden="true"></i>
+            <span>Attendance Record</span>
+          </a>
+          <a
+            href="#/timetable"
+            class="stu-lms-quick-pill"
+            onclick="if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return true; App.navigateTo('timetable'); return false;"
+          >
+            <i data-lucide="calendar" style="width:15px; height:15px;" aria-hidden="true"></i>
+            <span>Class Timetable</span>
+          </a>
+          <button type="button" class="stu-lms-quick-pill" onclick="App.openStudentLmsSection('lab')">
+            <i data-lucide="flask-conical" style="width:15px; height:15px;" aria-hidden="true"></i>
+            <span>Lab Resources</span>
+          </button>
         </div>
       </section>
 
       ${this.errors.lms ? `
-        <div class="stu-state-box stu-state-box--error" style="margin-bottom:20px;">
+        <div class="stu-state-box stu-state-box--error" style="margin-bottom:14px;">
           <p style="margin:0 0 10px; font-weight:700;">Unable to load courses and learning resources.</p>
           <button type="button" class="btn btn-secondary btn-sm" onclick="DashboardStudent.retryLms()">
             <i data-lucide="refresh-cw" style="width:14px; height:14px;" aria-hidden="true"></i> Retry
@@ -1047,15 +1104,15 @@ const DashboardStudent = {
         </div>
       ` : ''}
 
-      <!-- 4-COLUMN LMS STATISTIC CARDS -->
+      <!-- 4-COLUMN COMPACT LMS KPI STRIP -->
       <section class="stu-stats-grid" aria-label="LMS Summary Statistics">
         <article class="stu-stat-card stu-stat-card--teal">
           <div class="stu-stat-top">
-            <span class="stu-stat-label">Active Courses</span>
+            <span class="stu-stat-label">Enrolled Courses</span>
             <span class="stu-stat-icon" aria-hidden="true"><i data-lucide="book-open"></i></span>
           </div>
           <div class="stu-stat-value">${coursesValueHtml}</div>
-          <div class="stu-stat-note">Assigned courses for your current semester.</div>
+          <div class="stu-stat-note">Active semester courses</div>
           <button type="button" class="stu-stat-btn" onclick="App.openStudentLmsSection('courses')">
             <span>Open My Courses</span>
             <i data-lucide="arrow-right" style="width:14px; height:14px;" aria-hidden="true"></i>
@@ -1064,13 +1121,26 @@ const DashboardStudent = {
 
         <article class="stu-stat-card stu-stat-card--lavender">
           <div class="stu-stat-top">
-            <span class="stu-stat-label">Assignments</span>
+            <span class="stu-stat-label">Pending Assignments</span>
             <span class="stu-stat-icon" aria-hidden="true"><i data-lucide="clipboard-list"></i></span>
           </div>
           <div class="stu-stat-value">${assignValueHtml}</div>
-          <div class="stu-stat-note">Published assignment sheets across your courses.</div>
+          <div class="stu-stat-note">${assignmentResources.length} published total</div>
           <button type="button" class="stu-stat-btn" onclick="App.openStudentLmsSection('assignments')">
             <span>View Assignments</span>
+            <i data-lucide="arrow-right" style="width:14px; height:14px;" aria-hidden="true"></i>
+          </button>
+        </article>
+
+        <article class="stu-stat-card stu-stat-card--mint">
+          <div class="stu-stat-top">
+            <span class="stu-stat-label">Upcoming Quizzes</span>
+            <span class="stu-stat-icon" aria-hidden="true"><i data-lucide="help-circle"></i></span>
+          </div>
+          <div class="stu-stat-value">${quizValueHtml}</div>
+          <div class="stu-stat-note">${upcomingQuizzes.length === 0 ? 'No active quizzes' : 'Assessments due'}</div>
+          <button type="button" class="stu-stat-btn" onclick="App.openStudentLmsSection('quizzes')">
+            <span>Open Quizzes</span>
             <i data-lucide="arrow-right" style="width:14px; height:14px;" aria-hidden="true"></i>
           </button>
         </article>
@@ -1081,31 +1151,34 @@ const DashboardStudent = {
             <span class="stu-stat-icon" aria-hidden="true"><i data-lucide="files"></i></span>
           </div>
           <div class="stu-stat-value">${materialsValueHtml}</div>
-          <div class="stu-stat-note">Notes, books, tutes & laboratory manuals.</div>
+          <div class="stu-stat-note">Books, notes, tutes &amp; videos</div>
           <button type="button" class="stu-stat-btn" onclick="App.openStudentLmsSection('materials')">
-            <span>Browse Materials</span>
+            <span>Browse Library</span>
             <i data-lucide="arrow-right" style="width:14px; height:14px;" aria-hidden="true"></i>
           </button>
         </article>
+      </section>
 
-        <article class="stu-stat-card stu-stat-card--mint">
-          <div class="stu-stat-top">
-            <span class="stu-stat-label">Learning Progress</span>
-            <span class="stu-stat-icon" aria-hidden="true"><i data-lucide="trending-up"></i></span>
-          </div>
-          <div class="stu-stat-value"><span class="stu-stat-value--unavailable">Unavailable</span></div>
-          <div class="stu-stat-note">Course completion tracking is not enabled yet.</div>
-        </article>
+      <!-- COMPACT LEARNING PROGRESS SECTION -->
+      <section class="stu-panel stu-lms-progress-panel" aria-label="Learning Progress">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+          <label for="stu-lms-overall-progress" style="font-size:0.86rem; font-weight:800; color:#071D49; display:inline-flex; align-items:center; gap:6px; margin:0;">
+            <i data-lucide="trending-up" style="width:16px; height:16px; color:#0F766E;" aria-hidden="true"></i>
+            Learning Progress (${reviewedCount} of ${totalResCount} resources reviewed)
+          </label>
+          <span style="font-size:0.84rem; font-weight:800; color:#0F766E;">${progressPct}%</span>
+        </div>
+        <progress id="stu-lms-overall-progress" class="stu-lms-progress" value="${progressPct}" max="100"></progress>
       </section>
 
       <div class="stu-panels-grid">
         <div class="stu-panel-col">
-          <!-- MY COURSES -->
+          <!-- ENROLLED COURSES -->
           <section class="stu-panel">
             <div class="stu-panel-header">
               <h2 class="stu-panel-title">
                 <i data-lucide="book-open" aria-hidden="true"></i>
-                My Courses
+                Enrolled Courses (${courses.length})
               </h2>
               <button type="button" class="stu-link-btn" onclick="App.openStudentLmsSection('courses')">
                 <span>All Courses</span>
@@ -1113,20 +1186,23 @@ const DashboardStudent = {
               </button>
             </div>
             ${this.loading.lms ? `<div class="stu-state-box">Loading courses...</div>` : (courses.length === 0 ? `
-              <div class="stu-state-box">No active courses found for your department and semester.</div>
+              <div class="stu-state-box">No enrolled courses found for your department and semester.</div>
             ` : `
               <div class="stu-courses-grid">
-                ${courses.map(sub => {
-                  const subCount = resources.filter(r => r.subjectId === sub.id).length;
+                ${courses.slice(0, 6).map(sub => {
+                  const subRes = resources.filter(r => r.subjectId === sub.id);
+                  const subRev = subRes.filter(r => reviewedSet.has(r.id)).length;
                   return `
                     <article class="stu-course-card">
                       <div>
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
                           <span class="stu-file-badge">${this._escapeHtml(sub.code || 'SUB')}</span>
-                          <span style="font-size:0.75rem; font-weight:600; color:#64748B;">Sem ${this._escapeHtml(sub.semester || '—')}</span>
+                          <span style="font-size:0.74rem; font-weight:600; color:#64748B;">Sem ${this._escapeHtml(sub.semester || '—')}</span>
                         </div>
-                        <h3 style="margin:0 0 4px; font-size:0.94rem; font-weight:800; color:#071D49;">${this._escapeHtml(sub.name || 'Course')}</h3>
-                        <div style="font-size:0.76rem; color:#0F766E; font-weight:700;">${subCount} Learning Resources</div>
+                        <h3 style="margin:0 0 4px; font-size:0.92rem; font-weight:800; color:#071D49;">${this._escapeHtml(sub.name || 'Course')}</h3>
+                        <div style="font-size:0.75rem; color:#0F766E; font-weight:700;">
+                          ${subRes.length} Resources${subRes.length > 0 ? ` · ${subRev}/${subRes.length} Reviewed` : ''}
+                        </div>
                       </div>
                       <button type="button" class="btn btn-primary btn-sm" style="width:100%; justify-content:center;" onclick="App.openStudentLmsSection('courses', { subjectId: '${this._escapeHtml(sub.id)}' })">
                         <span>Open Course</span>
@@ -1137,36 +1213,34 @@ const DashboardStudent = {
               </div>
             `)}
           </section>
-        </div>
 
-        <div class="stu-panel-col">
-          <!-- RECENT STUDY & LAB MATERIALS -->
+          <!-- RECENT STUDY MATERIALS -->
           <section class="stu-panel">
             <div class="stu-panel-header">
               <h2 class="stu-panel-title">
                 <i data-lucide="folder-open" aria-hidden="true"></i>
-                Recent Study & Lab Materials
+                Recent Study Materials
               </h2>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="stu-link-btn" onclick="App.openStudentLmsSection('materials')">Materials</button>
-                <button type="button" class="stu-link-btn" onclick="App.openStudentLmsSection('lab')">Labs</button>
-              </div>
+              <button type="button" class="stu-link-btn" onclick="App.openStudentLmsSection('materials')">
+                <span>View All</span>
+                <i data-lucide="arrow-right" style="width:14px; height:14px;" aria-hidden="true"></i>
+              </button>
             </div>
-            ${this.loading.lms ? `<div class="stu-state-box">Loading learning materials...</div>` : (recentMaterials.length === 0 ? `
-              <div class="stu-state-box">No study or lab materials uploaded yet for your courses.</div>
+            ${this.loading.lms ? `<div class="stu-state-box">Loading study materials...</div>` : (recentMaterials.length === 0 ? `
+              <div class="stu-state-box" style="padding:14px;">No study materials uploaded yet for your courses.</div>
             ` : `
               <div class="stu-activity-list">
-                ${recentMaterials.slice(0, 5).map(r => {
+                ${recentMaterials.map(r => {
                   const fInfo = this._getFileBadgeInfo(r);
                   const sub = courses.find(s => s.id === r.subjectId);
                   return `
                     <div class="stu-deadline-item">
                       <div style="min-width:0; flex:1;">
-                        <div style="display:flex; align-items:center; gap:6px; margin-bottom:3px;">
+                        <div style="display:flex; align-items:center; gap:6px; margin-bottom:2px;">
                           <span class="stu-file-badge">${this._escapeHtml(fInfo.label)}</span>
-                          <span style="font-size:0.74rem; color:#0F766E; font-weight:700;">${this._escapeHtml(sub ? sub.code || sub.name : (r.laboratoryName || 'Resource'))}</span>
+                          <span style="font-size:0.73rem; color:#0F766E; font-weight:700;">${this._escapeHtml(sub ? (sub.code || sub.name) : (r.laboratoryName || 'Resource'))}</span>
                         </div>
-                        <strong style="display:block; font-size:0.86rem; color:#071D49;">${this._escapeHtml(r.title || 'Learning Resource')}</strong>
+                        <strong style="display:block; font-size:0.84rem; color:#071D49;">${this._escapeHtml(r.title || 'Learning Resource')}</strong>
                       </div>
                       <div style="display:flex; gap:6px; flex-shrink:0;">
                         <button type="button" class="btn btn-secondary btn-sm" onclick="DigitalLearningView.openResourceModal('${this._escapeHtml(r.id)}')">Open</button>
@@ -1178,6 +1252,67 @@ const DashboardStudent = {
               </div>
             `)}
           </section>
+        </div>
+
+        <div class="stu-panel-col">
+          <!-- PENDING ASSIGNMENTS & UPCOMING QUIZZES -->
+          <section class="stu-panel">
+            <div class="stu-panel-header">
+              <h2 class="stu-panel-title">
+                <i data-lucide="clipboard-list" aria-hidden="true"></i>
+                Pending Assignments &amp; Quizzes
+              </h2>
+              <button type="button" class="stu-link-btn" onclick="App.openStudentLmsSection('assignments')">
+                <span>View All</span>
+              </button>
+            </div>
+            ${this.loading.lms ? `<div class="stu-state-box">Checking deadlines...</div>` : (pendingTasks.length === 0 ? `
+              <div class="stu-state-box" style="padding:14px;">All caught up — no pending assignments or upcoming quizzes.</div>
+            ` : `
+              <div class="stu-activity-list">
+                ${pendingTasks.map(item => `
+                  <div class="stu-deadline-item">
+                    <div style="min-width:0; flex:1;">
+                      <strong style="display:block; font-size:0.84rem; color:#071D49;">${this._escapeHtml(item.title)}</strong>
+                      <span style="display:block; font-size:0.74rem; color:#64748B;">${this._escapeHtml(item.subjectCode)} · Due ${this._escapeHtml(item.dueText)}</span>
+                    </div>
+                    <span class="stu-deadline-pill ${item.statusCls}">${this._escapeHtml(item.statusLabel)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            `)}
+          </section>
+
+          <!-- ANNOUNCEMENTS & NOTIFICATIONS -->
+          <section class="stu-panel">
+            <div class="stu-panel-header">
+              <h2 class="stu-panel-title">
+                <i data-lucide="megaphone" aria-hidden="true"></i>
+                Announcements &amp; Notifications
+              </h2>
+              <button type="button" class="stu-link-btn" onclick="App.navigateTo('notifications')">
+                <span>All Notices</span>
+              </button>
+            </div>
+            ${displayNotifs.length === 0 ? `
+              <div class="stu-state-box" style="padding:14px;">No active announcements or notifications.</div>
+            ` : `
+              <div class="stu-activity-list">
+                ${displayNotifs.map(n => `
+                  <button type="button" class="stu-activity-item" onclick="App.handleNotificationClick('${this._escapeHtml(n.id)}', '${this._escapeHtml(n.relatedModule || '')}')">
+                    <i data-lucide="${n.isRead ? 'bell' : 'bell-ring'}" style="width:16px; height:16px; color:var(--workspace-primary); margin-top:2px; flex-shrink:0;" aria-hidden="true"></i>
+                    <span style="min-width:0; flex:1;">
+                      <strong style="display:block; font-size:0.83rem; color:#071D49;">${this._escapeHtml(n.title || 'Announcement')}</strong>
+                      <span style="display:block; font-size:0.76rem; color:#475569; margin-top:1px;">${this._escapeHtml(n.message || '')}</span>
+                    </span>
+                  </button>
+                `).join('')}
+              </div>
+            `}
+          </section>
+
+          <!-- TODAY'S TIMETABLE (MOVED TO LMS) -->
+          ${this._renderTodayTimetablePanelHtml()}
         </div>
       </div>
     `;

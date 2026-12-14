@@ -523,8 +523,10 @@
   top: 68px;
   bottom: auto;
   left: auto;
-  height: calc(100dvh - 68px);
-  max-height: calc(100dvh - 68px);
+  align-self: flex-start;
+  min-block-size: calc(100dvh - 68px);
+  block-size: auto;
+  max-block-size: none;
   width: 248px;
   flex: 0 0 248px;
   display: flex;
@@ -533,7 +535,7 @@
   color: #FFFFFF;
   border-right: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 4px 0 24px rgba(7, 29, 73, 0.12);
-  overflow: hidden;
+  overflow: visible;
   transition: background 220ms ease, transform 220ms ease;
   z-index: 90;
   padding: 0;
@@ -624,19 +626,14 @@
   display: inline-block;
 }
 
-/* Scrollable Menu Body */
+/* Expandable Menu Body (never clips expanded submenus or Account/Logout on desktop) */
 #app[data-role="STUDENT"] .stu-sidebar-scroll {
   position: relative;
   z-index: 2;
-  flex: 1 1 0%;
+  flex: 1 0 auto;
   min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
-  padding: 10px 10px 28px;
+  overflow: visible;
+  padding: 8px 10px 16px;
 }
 
 #app[data-role="STUDENT"] .stu-nav-group-label {
@@ -693,7 +690,8 @@
   color: #FFFFFF !important;
 }
 
-#app[data-role="STUDENT"] .sidebar.stu-sidebar .stu-nav-link[aria-current="page"] {
+#app[data-role="STUDENT"] .sidebar.stu-sidebar .stu-nav-link[aria-current="page"],
+#app[data-role="STUDENT"] .sidebar.stu-sidebar .stu-nav-trigger.stu-nav-trigger--active {
   background: rgba(255, 255, 255, 0.22) !important;
   color: #FFFFFF !important;
   font-weight: 700;
@@ -721,6 +719,12 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  animation: stuSubnavOpen 180ms ease-out;
+}
+
+@keyframes stuSubnavOpen {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 #app[data-role="STUDENT"] .stu-subnav-list[hidden] {
@@ -799,11 +803,11 @@
 }
 
 #app[data-role="STUDENT"] .stu-sidebar-wave {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 48px;
+  position: relative;
+  flex-shrink: 0;
+  margin-top: auto;
+  width: 100%;
+  height: 30px;
   pointer-events: none;
   z-index: 1;
   opacity: 0.22;
@@ -830,7 +834,7 @@
   width: 100%;
   max-width: 1440px;
   margin-inline: auto;
-  padding: 16px 20px 28px;
+  padding: 12px 18px 20px;
   box-sizing: border-box;
   min-width: 0;
   animation: stuFadeIn 200ms ease-out;
@@ -1293,40 +1297,171 @@
 /* LMS Courses & Material Cards */
 #app[data-role="STUDENT"] .stu-courses-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
 }
 
 #app[data-role="STUDENT"] .stu-course-card {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
-  padding: 16px;
+  gap: 10px;
+  padding: 14px;
   border-radius: 14px;
   background: linear-gradient(155deg, #FFFFFF 0%, #F0FDFA 100%);
   border: 1px solid #99F6E4;
   box-shadow: 0 4px 12px rgba(6, 78, 89, 0.05);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 210px;
   transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
 }
 
 #app[data-role="STUDENT"] .stu-materials-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 275px), 1fr));
+  gap: 12px;
 }
 
 #app[data-role="STUDENT"] .stu-material-card {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
-  padding: 16px;
+  gap: 10px;
+  padding: 14px;
   border-radius: 14px;
   background: #FFFFFF;
   border: 1px solid #E2E8F0;
   box-shadow: 0 4px 14px rgba(6, 78, 89, 0.05);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 230px;
   transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+
+@supports not (content-visibility: auto) {
+  #app[data-role="STUDENT"] .stu-course-card,
+  #app[data-role="STUDENT"] .stu-material-card {
+    contain: layout style paint;
+  }
+}
+
+/* Compact LMS Hero, Progress & Filter / Pagination Bars */
+#app[data-role="STUDENT"] .stu-lms-hero {
+  min-block-size: auto;
+  padding: 14px 18px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+#app[data-role="STUDENT"] .stu-lms-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+#app[data-role="STUDENT"] .stu-lms-quick-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid var(--workspace-border);
+  background: #FFFFFF;
+  color: #071D49;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+#app[data-role="STUDENT"] .stu-lms-quick-pill--erp {
+  border-color: #BFDBFE;
+  background: #EFF6FF;
+  color: #1D4ED8;
+}
+
+#app[data-role="STUDENT"] .stu-lms-progress-panel {
+  margin-bottom: 12px;
+  padding: 12px 16px;
+}
+
+#app[data-role="STUDENT"] .stu-lms-progress {
+  inline-size: 100%;
+  block-size: 9px;
+  accent-color: #0F766E;
+  border-radius: 999px;
+  display: block;
+}
+
+#app[data-role="STUDENT"] .stu-lms-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1px solid var(--workspace-border);
+  box-shadow: 0 3px 12px rgba(7, 29, 73, 0.04);
+}
+
+#app[data-role="STUDENT"] .stu-lms-filter-bar .search-box {
+  flex: 1 1 240px;
+  min-width: min(100%, 200px);
+}
+
+#app[data-role="STUDENT"] .stu-lms-filter-bar select {
+  flex: 0 1 auto;
+  min-width: 140px;
+  max-width: 100%;
+}
+
+#app[data-role="STUDENT"] .stu-pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid var(--workspace-border);
+}
+
+#app[data-role="STUDENT"] .stu-pagination-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+#app[data-role="STUDENT"] .stu-page-btn {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--workspace-border);
+  background: #F8FAFC;
+  color: #071D49;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#app[data-role="STUDENT"] .stu-page-btn[aria-current="page"] {
+  background: var(--workspace-primary);
+  border-color: var(--workspace-primary);
+  color: #FFFFFF;
+}
+
+#app[data-role="STUDENT"] .stu-page-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 #app[data-role="STUDENT"] .stu-file-badge {
@@ -1648,9 +1783,13 @@
   #app[data-role="STUDENT"] .sidebar.stu-sidebar {
     position: fixed;
     top: 68px;
+    bottom: 0;
     left: 0;
-    height: calc(100dvh - 68px);
-    max-height: calc(100dvh - 68px);
+    min-block-size: 0;
+    block-size: calc(100dvh - 68px);
+    max-block-size: calc(100dvh - 68px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     transform: translateX(-100%);
     z-index: 120;
   }

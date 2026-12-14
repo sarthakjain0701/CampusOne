@@ -148,10 +148,25 @@ const AttendanceHistoryView = {
   },
 
   renderStudentSubjectWiseView(user) {
+    const fromLms = Boolean(typeof App !== 'undefined' && App.isAttendanceOpenedFromLms && App.isAttendanceOpenedFromLms());
+    const lmsBackBtnHtml = fromLms ? `
+      <button
+        type="button"
+        class="btn-secondary btn-sm"
+        aria-label="Back to LMS Dashboard"
+        onclick="App.returnFromAttendanceToLms()"
+        style="display:inline-flex; align-items:center; gap:6px; margin-bottom:0.5rem; font-weight:700;"
+      >
+        <i data-lucide="arrow-left" style="width:15px; height:15px;" aria-hidden="true"></i>
+        <span>Back to LMS Dashboard</span>
+      </button>
+    ` : '';
+
     if (this.state.loading) {
       return `
         <div class="page-header">
           <div>
+            ${lmsBackBtnHtml}
             <h1 style="font-size:1.55rem; font-weight:800; color:var(--color-navy-dark); margin:0 0 0.2rem 0;">Subject-Wise Attendance</h1>
             <p style="color:var(--color-text-muted); font-size:0.88rem; margin:0;">Organised attendance summary and lecture logs per subject.</p>
           </div>
@@ -167,6 +182,7 @@ const AttendanceHistoryView = {
       return `
         <div class="page-header">
           <div>
+            ${lmsBackBtnHtml}
             <h1 style="font-size:1.55rem; font-weight:800; color:var(--color-navy-dark); margin:0 0 0.2rem 0;">Subject-Wise Attendance</h1>
           </div>
         </div>
@@ -257,6 +273,7 @@ const AttendanceHistoryView = {
     return `
       <div class="page-header">
         <div>
+          ${lmsBackBtnHtml}
           <h1 style="font-size:1.55rem; font-weight:800; color:var(--color-navy-dark); margin:0 0 0.2rem 0;">Subject-Wise Attendance</h1>
           <p style="color:var(--color-text-muted); font-size:0.88rem; margin:0;">
             Organised breakdown across ${summaries.length} subjects.

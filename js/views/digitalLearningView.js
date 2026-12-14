@@ -1,25 +1,56 @@
 /* ==========================================================================
    POORNIMA ATTENDANCE SYSTEM (PAS) - DIGITAL LEARNING VIEW CONTROLLER
+   Optimized with Per-Subject Lazy Loading, 12-Item Pagination, TTL Caching,
+   Multi-Faceted Search & Filtering, and Firebase Storage Upload (URL Metadata)
    ========================================================================== */
 
 const DigitalLearningView = {
   activeSubjectId: null,
   activeFilterType: 'ALL',
+  subjectFilter: 'ALL',
+  dateFilter: 'ALL',
+  sortOrder: 'NEWEST',
   searchQuery: '',
+  pageSize: 12,
+  currentPage: 1,
   loading: true,
+  _courseLoading: false,
   error: null,
   subjects: [],
   allResources: [],
+  _subjectResourcesMap: {},
+  _labResourcesList: [],
+  _labLoaded: false,
   faculty: [],
   myResources: [],
   assignments: [],
+  students: [],
   selectedSemester: 'ALL',
+  _studentSemInitialized: false,
   _isFetching: false,
   initialized: false,
   activeTab: 'FACULTY',
   lmsSection: 'courses',
   labSearchQuery: '',
   labCategoryFilter: 'ALL',
+  _uploadProgress: 0,
+
+  _escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  },
+
+  _formatFileSize(bytes) {
+    const n = Number(bytes || 0);
+    if (!n || n <= 0) return '';
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  },
 
   render(params = {}) {
     const user = authService.getCurrentUser();
@@ -27,6 +58,7 @@ const DigitalLearningView = {
 
     if (params.lmsSection) {
       this.lmsSection = params.lmsSection;
+      this.currentPage = 1;
       params.lmsSection = null;
     }
     if (params.tab) {
@@ -35,32 +67,34 @@ const DigitalLearningView = {
     }
     if (params.clearSubject) {
       this.activeSubjectId = null;
+      this.currentPage = 1;
       params.clearSubject = false;
     }
     if (params.filterType) {
       this.activeFilterType = params.filterType;
+      this.currentPage = 1;
       params.filterType = null;
+    }
+    if (params.subjectId) {
+      this.activeSubjectId = params.subjectId;
+      this.lmsSection = 'courses';
+      this.currentPage = 1;
+      params.subjectId = null;
     }
 
     if (!this.initialized) {
       return `<div style="padding:3rem; text-align:center;">
                 <div class="spinner" style="border:4px solid #F1F5F9; border-top:4px solid var(--color-primary); border-radius:50%; width:40px; height:40px; animation:spin 1s linear infinite; margin: 0 auto;"></div>
-                <p style="margin-top:1rem; color:var(--color-text-muted);">Loading learning resources...</p>
+                <p style="margin-top:1rem; color:var(--color-text-muted);">Loading courses &amp; learning workspace...</p>
               </div>`;
     }
 
     if (this.error) {
       return `<div style="padding:3rem; text-align:center; color:var(--color-danger);">
                 <i data-lucide="alert-circle" style="width:48px; height:48px; margin-bottom:1rem; color:var(--color-danger);"></i>
-                <p>${this.error}</p>
-                <button class="btn-primary" style="margin-top:1rem; margin-left:auto; margin-right:auto;" onclick="DigitalLearningView.fetchData()">Try Again</button>
+                <p>${this._escapeHtml(this.error)}</p>
+                <button type="button" class="btn-primary" style="margin-top:1rem; margin-left:auto; margin-right:auto;" onclick="DigitalLearningView.fetchData()">Try Again</button>
               </div>`;
-    }
-
-    if (params.subjectId) {
-      this.activeSubjectId = params.subjectId;
-      this.lmsSection = 'courses';
-      params.subjectId = null;
     }
 
     if (user.role && user.role.toUpperCase() === 'STUDENT') {
@@ -73,20 +107,140 @@ const DigitalLearningView = {
   },
 
   // --------------------------------------------------------------------------
-  // STUDENT VIEW
+  // FILTER, SORT & PAGINATION HELPERS (10–15 PER PAGE, SCALES TO 1000+ ITEMS)
   // --------------------------------------------------------------------------
-  renderStudentView(user) {
-    if (!this.students || this.students.length === 0) {
-      return `<div style="padding:3rem; text-align:center; color:var(--color-danger);">
-                <i data-lucide="alert-circle" style="width:48px; height:48px; margin-bottom:1rem; color:var(--color-danger);"></i>
-                <p>Student profile could not be loaded. Please try refreshing.</p>
-                <button class="btn-primary" style="margin-top:1rem; margin-left:auto; margin-right:auto;" onclick="DigitalLearningView.fetchData()">Try Again</button>
-              </div>`;
+  _applyResourceFilters(list, subjectsList = []) {
+    const q = (this.searchQuery || '').trim().toLowerCase();
+    const typeFilter = this.activeFilterType || 'ALL';
+    const subFilter = this.subjectFilter || 'ALL';
+    const dateFilter = this.dateFilter || 'ALL';
+    const sortOrder = this.sortOrder || 'NEWEST';
+
+    let cutoffDateStr = null;
+    if (dateFilter !== 'ALL') {
+      const days = dateFilter === '7D' ? 7 : (dateFilter === '30D' ? 30 : 90);
+      cutoffDateStr = new Date(Date.now() - days * 86400000).toISOString().split('T')[0];
     }
 
-    const student = this.students.find(s => s.email === user.email || s.userId === user.uid) || this.students[0];
+    const filtered = (Array.isArray(list) ? list : []).filter(r => {
+      if (!r || r.status !== 'ACTIVE') return false;
+      if (typeFilter !== 'ALL' && r.resourceType !== typeFilter) return false;
+      if (subFilter !== 'ALL' && r.subjectId !== subFilter) return false;
+      if (cutoffDateStr && r.uploadedAt && String(r.uploadedAt) < cutoffDateStr) return false;
+      if (q) {
+        const sub = subjectsList.find(s => s.id === r.subjectId);
+        const hay = [
+          r.title,
+          r.description,
+          r.fileName,
+          r.resourceType,
+          r.laboratoryName,
+          sub ? sub.name : '',
+          sub ? sub.code : ''
+        ].filter(Boolean).join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
 
-    // Safely parse semester and department
+    if (sortOrder === 'OLDEST') {
+      return filtered.toSorted((a, b) => String(a.uploadedAt || '').localeCompare(String(b.uploadedAt || '')));
+    }
+    if (sortOrder === 'TITLE_ASC') {
+      return filtered.toSorted((a, b) => String(a.title || '').localeCompare(String(b.title || '')));
+    }
+    return filtered.toSorted((a, b) => String(b.uploadedAt || '').localeCompare(String(a.uploadedAt || '')));
+  },
+
+  _paginateList(list) {
+    const total = list.length;
+    const size = Math.max(1, this.pageSize || 12);
+    const totalPages = Math.max(1, Math.ceil(total / size));
+    if (this.currentPage > totalPages) this.currentPage = totalPages;
+    if (this.currentPage < 1) this.currentPage = 1;
+    const startIdx = (this.currentPage - 1) * size;
+    const items = list.slice(startIdx, startIdx + size);
+    return { items, total, totalPages, startIdx, endIdx: startIdx + items.length };
+  },
+
+  _renderPaginationHtml(pageInfo) {
+    if (!pageInfo || pageInfo.total <= (this.pageSize || 12)) return '';
+    const { total, totalPages, startIdx, endIdx } = pageInfo;
+    const cur = this.currentPage;
+
+    const pages = [];
+    for (let p = 1; p <= totalPages; p++) {
+      if (p === 1 || p === totalPages || Math.abs(p - cur) <= 1) {
+        pages.push(p);
+      } else if (pages[pages.length - 1] !== '...') {
+        pages.push('...');
+      }
+    }
+
+    return `
+      <nav class="stu-pagination-bar" aria-label="Resource pagination">
+        <span style="font-size:0.82rem; font-weight:600; color:#475569;">
+          Showing <strong>${startIdx + 1}–${endIdx}</strong> of <strong>${total}</strong> resources
+        </span>
+        <div class="stu-pagination-pages">
+          <button type="button" class="stu-page-btn" ${cur <= 1 ? 'disabled' : ''} onclick="DigitalLearningView.goToPage(${cur - 1})">Prev</button>
+          ${pages.map(p => p === '...'
+            ? `<span style="padding:0 4px; color:#64748B;">…</span>`
+            : `<button type="button" class="stu-page-btn" ${p === cur ? 'aria-current="page"' : ''} onclick="DigitalLearningView.goToPage(${p})">${p}</button>`
+          ).join('')}
+          <button type="button" class="stu-page-btn" ${cur >= totalPages ? 'disabled' : ''} onclick="DigitalLearningView.goToPage(${cur + 1})">Next</button>
+        </div>
+      </nav>
+    `;
+  },
+
+  _renderFilterBarHtml({ placeholder = 'Search books, notes, topics, or file names...', showSubjectFilter = false, showTypeFilter = false, subjects = [], typeOptions = [] } = {}) {
+    const hasFilters = Boolean(this.searchQuery || (this.activeFilterType && this.activeFilterType !== 'ALL') || (this.subjectFilter && this.subjectFilter !== 'ALL') || (this.dateFilter && this.dateFilter !== 'ALL') || (this.sortOrder && this.sortOrder !== 'NEWEST'));
+    return `
+      <search class="stu-lms-filter-bar" aria-label="Filter study materials">
+        <div class="search-box">
+          <i data-lucide="search" aria-hidden="true"></i>
+          <input
+            type="search"
+            id="lms-resource-search"
+            class="search-input"
+            placeholder="${this._escapeHtml(placeholder)}"
+            value="${this._escapeHtml(this.searchQuery || '')}"
+            oninput="DigitalLearningView.handleSearch(this.value)"
+          >
+        </div>
+        ${showSubjectFilter ? `
+          <select class="form-control" aria-label="Filter by subject" onchange="DigitalLearningView.filterBySubject(this.value)">
+            <option value="ALL" ${this.subjectFilter === 'ALL' ? 'selected' : ''}>All Subjects</option>
+            ${subjects.map(s => `<option value="${this._escapeHtml(s.id)}" ${this.subjectFilter === s.id ? 'selected' : ''}>${this._escapeHtml(s.code || s.name)}</option>`).join('')}
+          </select>
+        ` : ''}
+        ${showTypeFilter ? `
+          <select class="form-control" aria-label="Filter by resource type" onchange="DigitalLearningView.filterCategory(this.value)">
+            <option value="ALL" ${this.activeFilterType === 'ALL' ? 'selected' : ''}>All Types</option>
+            ${typeOptions.map(opt => `<option value="${this._escapeHtml(opt.value)}" ${this.activeFilterType === opt.value ? 'selected' : ''}>${this._escapeHtml(opt.label)}</option>`).join('')}
+          </select>
+        ` : ''}
+        <select class="form-control" aria-label="Filter by upload date" onchange="DigitalLearningView.filterDate(this.value)">
+          <option value="ALL" ${this.dateFilter === 'ALL' ? 'selected' : ''}>Any Upload Date</option>
+          <option value="7D" ${this.dateFilter === '7D' ? 'selected' : ''}>Last 7 Days</option>
+          <option value="30D" ${this.dateFilter === '30D' ? 'selected' : ''}>Last 30 Days</option>
+          <option value="90D" ${this.dateFilter === '90D' ? 'selected' : ''}>Last 90 Days</option>
+        </select>
+        <select class="form-control" aria-label="Sort resources" onchange="DigitalLearningView.changeSort(this.value)">
+          <option value="NEWEST" ${this.sortOrder === 'NEWEST' ? 'selected' : ''}>Newest First</option>
+          <option value="OLDEST" ${this.sortOrder === 'OLDEST' ? 'selected' : ''}>Oldest First</option>
+          <option value="TITLE_ASC" ${this.sortOrder === 'TITLE_ASC' ? 'selected' : ''}>Title A–Z</option>
+        </select>
+        ${hasFilters ? `<button type="button" class="btn-secondary btn-sm" onclick="DigitalLearningView.resetAllFilters()">Reset</button>` : ''}
+      </search>
+    `;
+  },
+
+  // --------------------------------------------------------------------------
+  // STUDENT VIEW
+  // --------------------------------------------------------------------------
+  _getScopedStudentSubjects(student) {
     const studentSem = Number(student.currentSemester || student.semester) || 1;
     const studentDept = student.department || 'CSE';
     if (this.selectedSemester === 'ALL' && !this._studentSemInitialized) {
@@ -94,32 +248,48 @@ const DigitalLearningView = {
       this.selectedSemester = String(studentSem);
     }
 
-    // Filter subjects by selected semester (supports accessing previous semesters read-only!)
-    let subjects = (this.subjects || []).filter(s => s.department === studentDept && Number(s.semester) === studentSem);
     if (this.selectedSemester === 'ALL') {
-      subjects = (this.subjects || []).filter(s => !s.department || s.department === studentDept);
-    } else if (this.selectedSemester) {
-      subjects = (this.subjects || []).filter(s => (!s.department || s.department === studentDept) && Number(s.semester) === Number(this.selectedSemester));
+      return (this.subjects || []).filter(s => !s.department || s.department === studentDept);
     }
-    const allResources = (this.allResources || []).filter(r => r.status === 'ACTIVE');
+    return (this.subjects || []).filter(s =>
+      (!s.department || s.department === studentDept) &&
+      Number(s.semester) === Number(this.selectedSemester)
+    );
+  },
+
+  renderStudentView(user) {
+    if (!this.students || this.students.length === 0) {
+      return `<div style="padding:3rem; text-align:center; color:var(--color-danger);">
+                <i data-lucide="alert-circle" style="width:48px; height:48px; margin-bottom:1rem; color:var(--color-danger);"></i>
+                <p>Student profile could not be loaded. Please try refreshing.</p>
+                <button type="button" class="btn-primary" style="margin-top:1rem; margin-left:auto; margin-right:auto;" onclick="DigitalLearningView.fetchData()">Try Again</button>
+              </div>`;
+    }
+
+    const student = this.students.find(s => s.email === user.email || s.userId === user.uid) || this.students[0];
+    const studentSem = Number(student.currentSemester || student.semester) || 1;
+    const subjects = this._getScopedStudentSubjects(student);
 
     this.activeTab = this.activeTab || 'FACULTY';
     this.lmsSection = this.lmsSection || (this.activeTab === 'LAB' ? 'lab' : 'courses');
-    const facultyTypes = ['NOTES', 'BOOK', 'ASSIGNMENT', 'TUTE', 'OTHER'];
-    const facultyResources = allResources.filter(r => facultyTypes.includes(r.resourceType));
-    const labResources = allResources.filter(r => !facultyTypes.includes(r.resourceType));
 
     const semOptions = [];
     for (let s = 1; s <= Math.max(studentSem, 8); s++) {
       semOptions.push(`<option value="${s}" ${String(this.selectedSemester) === String(s) ? 'selected' : ''}>Semester ${s}${s === studentSem ? ' (Current)' : ''}</option>`);
     }
     const isHistoricalLms = this.selectedSemester !== 'ALL' && Number(this.selectedSemester) < studentSem;
+    const reviewedSet = (typeof LearningResourceService !== 'undefined' && LearningResourceService.getReviewedResourceIds)
+      ? LearningResourceService.getReviewedResourceIds(user)
+      : new Set();
 
-    const tabsHtml = `
-      <div class="page-header" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:0.75rem;">
+    const headerAndTabsHtml = `
+      <div class="page-header" style="margin-bottom:12px;">
         <div>
-          <h1>LEARNING SPACE & DIGITAL RESOURCES</h1>
-          <p>Access your courses, study materials, assignments and laboratory resources. ${isHistoricalLms ? '<span class="status-badge active" style="margin-left:6px;">Historical Semester (Read-Only)</span>' : ''}</p>
+          <h1 style="margin:0 0 2px; font-size:1.45rem;">MY COURSES &amp; STUDY MATERIALS</h1>
+          <p style="margin:0; font-size:0.86rem;">
+            Lazy-loaded, paginated course resources organized by semester and subject.
+            ${isHistoricalLms ? '<span class="status-badge active" style="margin-left:6px;">Historical Semester (Read-Only)</span>' : ''}
+          </p>
         </div>
         <select class="form-control" aria-label="Filter learning resources by semester" onchange="DigitalLearningView.selectStudentSemester(this.value)" style="min-width:170px; font-weight:600;">
           ${semOptions.join('')}
@@ -127,340 +297,319 @@ const DigitalLearningView = {
         </select>
       </div>
       <div class="stu-lms-subtabs" role="group" aria-label="Learning Space sections">
-        <button type="button" class="stu-lms-subtab" aria-pressed="${this.activeTab === 'FACULTY' && this.lmsSection === 'courses' ? 'true' : 'false'}" onclick="DigitalLearningView.switchLmsSection('courses')">
-          <i data-lucide="book-open" style="width:16px; height:16px;" aria-hidden="true"></i> My Courses
+        <button type="button" class="stu-lms-subtab" aria-pressed="${this.lmsSection === 'courses' ? 'true' : 'false'}" onclick="DigitalLearningView.switchLmsSection('courses')">
+          <i data-lucide="book-open" style="width:15px; height:15px;" aria-hidden="true"></i> My Courses
         </button>
-        <button type="button" class="stu-lms-subtab" aria-pressed="${this.activeTab === 'FACULTY' && this.lmsSection === 'materials' ? 'true' : 'false'}" onclick="DigitalLearningView.switchLmsSection('materials')">
-          <i data-lucide="file-text" style="width:16px; height:16px;" aria-hidden="true"></i> Study Materials
+        <button type="button" class="stu-lms-subtab" aria-pressed="${this.lmsSection === 'materials' ? 'true' : 'false'}" onclick="DigitalLearningView.switchLmsSection('materials')">
+          <i data-lucide="file-text" style="width:15px; height:15px;" aria-hidden="true"></i> Books &amp; Notes
         </button>
-        <button type="button" class="stu-lms-subtab" aria-pressed="${this.activeTab === 'FACULTY' && this.lmsSection === 'assignments' ? 'true' : 'false'}" onclick="DigitalLearningView.switchLmsSection('assignments')">
-          <i data-lucide="clipboard-list" style="width:16px; height:16px;" aria-hidden="true"></i> Assignments
+        <button type="button" class="stu-lms-subtab" aria-pressed="${this.lmsSection === 'assignments' ? 'true' : 'false'}" onclick="DigitalLearningView.switchLmsSection('assignments')">
+          <i data-lucide="clipboard-list" style="width:15px; height:15px;" aria-hidden="true"></i> Assignments
+        </button>
+        <button type="button" class="stu-lms-subtab" aria-pressed="${this.lmsSection === 'videos' ? 'true' : 'false'}" onclick="DigitalLearningView.switchLmsSection('videos')">
+          <i data-lucide="play-circle" style="width:15px; height:15px;" aria-hidden="true"></i> Video Lectures
+        </button>
+        <button type="button" class="stu-lms-subtab" aria-pressed="${this.lmsSection === 'quizzes' ? 'true' : 'false'}" onclick="DigitalLearningView.switchLmsSection('quizzes')">
+          <i data-lucide="help-circle" style="width:15px; height:15px;" aria-hidden="true"></i> Quizzes
         </button>
         <button type="button" class="stu-lms-subtab" aria-pressed="${this.activeTab === 'LAB' || this.lmsSection === 'lab' ? 'true' : 'false'}" onclick="DigitalLearningView.switchLmsSection('lab')">
-          <i data-lucide="flask-conical" style="width:16px; height:16px;" aria-hidden="true"></i> Lab Resources
+          <i data-lucide="flask-conical" style="width:15px; height:15px;" aria-hidden="true"></i> Lab Resources
         </button>
       </div>
     `;
 
-    let tabContentHtml = '';
+    let bodyHtml = '';
 
-    if (this.activeTab === 'FACULTY') {
-      // If a specific subject is selected, show Subject Resource detail page
-      if (this.activeSubjectId && subjects.length > 0) {
-        const selectedSubject = subjects.find(s => s.id === this.activeSubjectId) || subjects[0];
-        if (selectedSubject) {
-            const subjectResources = facultyResources.filter(r => r.subjectId === selectedSubject.id);
+    // 1. LAB RESOURCES (PAGINATED 12 PER PAGE)
+    if (this.activeTab === 'LAB' || this.lmsSection === 'lab') {
+      const labList = (this._labResourcesList || []).filter(r => r && r.status === 'ACTIVE');
+      let filteredLab = labList;
+      if (this.labCategoryFilter && this.labCategoryFilter !== 'ALL') {
+        filteredLab = filteredLab.filter(r => r.resourceType === this.labCategoryFilter);
+      }
+      if (this.labSearchQuery) {
+        const q = this.labSearchQuery.toLowerCase();
+        filteredLab = filteredLab.filter(r =>
+          String(r.title || '').toLowerCase().includes(q) ||
+          String(r.laboratoryName || '').toLowerCase().includes(q)
+        );
+      }
+      const pageInfo = this._paginateList(filteredLab);
+      const labCategories = [
+        'LAB MANUAL', 'PRACTICAL GUIDE', 'EXPERIMENT PROCEDURE', 'EQUIPMENT MANUAL',
+        'LAB SYLLABUS', 'LAB INSTRUCTIONS', 'SAFETY GUIDELINES', 'REFERENCE MATERIAL', 'OTHER LAB MATERIAL'
+      ];
 
-            // Group by category
-            const categories = [
-              { type: 'NOTES', title: 'NOTES', icon: 'file-text' },
-              { type: 'BOOK', title: 'BOOK SUGGESTIONS', icon: 'book' },
-              { type: 'ASSIGNMENT', title: 'ASSIGNMENTS', icon: 'clipboard-list' },
-              { type: 'TUTE', title: 'TUTES', icon: 'help-circle' },
-              { type: 'OTHER', title: 'OTHER MATERIALS', icon: 'folder' }
-            ];
+      bodyHtml = `
+        <search class="stu-lms-filter-bar" aria-label="Filter lab resources">
+          <div class="search-box">
+            <i data-lucide="search" aria-hidden="true"></i>
+            <input type="search" class="search-input" placeholder="Search lab manuals or laboratory..." value="${this._escapeHtml(this.labSearchQuery)}" oninput="DigitalLearningView.handleLabSearch(this.value)">
+          </div>
+          <select class="form-control" aria-label="Filter by lab category" onchange="DigitalLearningView.filterLabCategory(this.value)">
+            <option value="ALL">All Lab Categories</option>
+            ${labCategories.map(c => `<option value="${c}" ${this.labCategoryFilter === c ? 'selected' : ''}>${c}</option>`).join('')}
+          </select>
+        </search>
+        ${this._courseLoading ? `<div class="stu-state-box">Loading laboratory resources...</div>` : (pageInfo.total === 0 ? `
+          <div class="stu-state-box">No laboratory learning materials match your current filters.</div>
+        ` : `
+          <div class="stu-materials-grid">
+            ${pageInfo.items.map(r => this.renderLabResourceCard(r, reviewedSet)).join('')}
+          </div>
+          ${this._renderPaginationHtml(pageInfo)}
+        `)}
+      `;
+      return headerAndTabsHtml + bodyHtml;
+    }
 
-            tabContentHtml = `
-              <div class="page-header" style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 1.5rem;">
-                <div>
-                  <button class="btn-secondary" onclick="DigitalLearningView.clearSubject()" style="margin-bottom:0.5rem;">
-                    <i data-lucide="arrow-left"></i> Back to Subjects
-                  </button>
-                  <h2 style="margin:0;">${selectedSubject.name} (${selectedSubject.code})</h2>
-                  <p style="margin:0.25rem 0 0 0; font-size:0.9rem; color:var(--color-text-muted);">
-                    Department: ${selectedSubject.department || 'CSE'} | Credits: ${selectedSubject.credits || 4}
-                  </p>
-                </div>
-                <div>
-                  <span class="status-badge active">${subjectResources.length} Resources</span>
-                </div>
+    // 2. SINGLE OPENED SUBJECT (TRUE LAZY LOAD + 12-ITEM PAGINATION)
+    if (this.lmsSection === 'courses' && this.activeSubjectId) {
+      const selectedSubject = subjects.find(s => s.id === this.activeSubjectId) || (this.subjects || []).find(s => s.id === this.activeSubjectId);
+      if (selectedSubject) {
+        const subjectResources = this._subjectResourcesMap[selectedSubject.id]
+          || (this.allResources || []).filter(r => r && r.subjectId === selectedSubject.id && r.status === 'ACTIVE');
+        const filtered = this._applyResourceFilters(subjectResources, subjects);
+        const pageInfo = this._paginateList(filtered);
+
+        bodyHtml = `
+          <div class="stu-panel" style="margin-bottom:12px; padding:12px 16px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+              <div>
+                <button type="button" class="btn-secondary btn-sm" onclick="DigitalLearningView.clearSubject()" style="margin-bottom:6px;">
+                  <i data-lucide="arrow-left" style="width:14px; height:14px;" aria-hidden="true"></i> Back to My Courses
+                </button>
+                <h2 style="margin:0; font-size:1.2rem; color:#071D49;">${this._escapeHtml(selectedSubject.name)} (${this._escapeHtml(selectedSubject.code || 'SUB')})</h2>
+                <p style="margin:2px 0 0; font-size:0.84rem; color:#64748B;">
+                  Semester ${this._escapeHtml(selectedSubject.semester || '—')} · ${this._escapeHtml(selectedSubject.department || 'CSE')} · Credits: ${this._escapeHtml(selectedSubject.credits || 4)}
+                </p>
               </div>
-
-              <!-- SEARCH AND FILTER BAR -->
-              <div class="card" style="margin-bottom:1.5rem;">
-                <div style="display:flex; flex-wrap:wrap; gap:1rem; align-items:center;">
-                  <div class="search-box" style="flex:1; min-width:240px;">
-                    <i data-lucide="search"></i>
-                    <input type="text" class="search-input" id="resource-search" placeholder="Search resources..." value="${this.searchQuery}" onkeyup="DigitalLearningView.handleSearch(this.value)">
-                  </div>
-                  <select class="form-control" style="width:auto; min-width:140px;" onchange="DigitalLearningView.filterCategory(this.value)">
-                    <option value="ALL" ${this.activeFilterType === 'ALL' ? 'selected' : ''}>All Types</option>
-                    <option value="NOTES" ${this.activeFilterType === 'NOTES' ? 'selected' : ''}>Notes</option>
-                    <option value="ASSIGNMENT" ${this.activeFilterType === 'ASSIGNMENT' ? 'selected' : ''}>Assignments</option>
-                    <option value="TUTE" ${this.activeFilterType === 'TUTE' ? 'selected' : ''}>Tutes</option>
-                    <option value="BOOK" ${this.activeFilterType === 'BOOK' ? 'selected' : ''}>Books</option>
-                    <option value="OTHER" ${this.activeFilterType === 'OTHER' ? 'selected' : ''}>Other</option>
-                  </select>
-                  <button class="btn-secondary" onclick="DigitalLearningView.filterCategory('ALL'); document.getElementById('resource-search').value=''; DigitalLearningView.handleSearch('');">
-                    Clear Filters
-                  </button>
-                </div>
-              </div>
-
-              <!-- CATEGORY SECTIONS -->
-              <div class="resource-categories-container">
-                ${categories.map(cat => {
-                  if (this.activeFilterType !== 'ALL' && this.activeFilterType !== cat.type) return '';
-                  
-                  let catResources = subjectResources.filter(r => r.resourceType === cat.type);
-                  if (this.searchQuery) {
-                    const q = this.searchQuery.toLowerCase();
-                    catResources = catResources.filter(r => r.title.toLowerCase().includes(q) || (r.description && r.description.toLowerCase().includes(q)));
-                  }
-
-                  return `
-                    <div class="card" style="margin-bottom:1.5rem;">
-                      <div class="card-header" style="border-bottom:1px solid #F1F5F9; padding-bottom:0.75rem;">
-                        <h3 class="card-title"><i data-lucide="${cat.icon}"></i> ${cat.title} (${catResources.length})</h3>
-                      </div>
-
-                      ${catResources.length === 0 ? `
-                        <div style="padding:1.5rem; text-align:center; color:var(--color-text-muted); font-size:0.9rem;">
-                          No ${cat.title.toLowerCase()} available for this subject.
-                        </div>
-                      ` : `
-                        <div class="resource-list" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap:1rem; margin-top:1rem;">
-                          ${catResources.map(r => this.renderResourceCard(r)).join('')}
-                        </div>
-                      `}
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            `;
-        }
-      } 
-      
-      if (!tabContentHtml && (this.lmsSection === 'materials' || this.lmsSection === 'assignments')) {
-        const isAssign = this.lmsSection === 'assignments';
-        const baseList = facultyResources.filter(r => isAssign ? r.resourceType === 'ASSIGNMENT' : r.resourceType !== 'ASSIGNMENT');
-        const q = (this.searchQuery || '').trim().toLowerCase();
-        const filteredList = q
-          ? baseList.filter(r => (r.title && r.title.toLowerCase().includes(q)) || (r.description && r.description.toLowerCase().includes(q)))
-          : baseList;
-
-        tabContentHtml = `
-          <div class="card" style="margin-bottom:1.5rem;">
-            <div style="display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between;">
-              <div class="search-box" style="flex:1; min-width:240px;">
-                <i data-lucide="search"></i>
-                <input type="text" class="search-input" placeholder="${isAssign ? 'Search assignments...' : 'Search study materials...'}" value="${this.searchQuery || ''}" onkeyup="DigitalLearningView.handleSearch(this.value)">
-              </div>
-              ${this.searchQuery ? `<button class="btn-secondary" onclick="DigitalLearningView.handleSearch('')">Clear Search</button>` : ''}
+              <span class="status-badge active">${filtered.length} Matching (${subjectResources.length} Total)</span>
             </div>
           </div>
-          ${filteredList.length === 0 ? `
-            <div class="stu-state-box">
-              <i data-lucide="${isAssign ? 'clipboard-list' : 'folder-open'}" style="width:42px; height:42px; margin-bottom:0.75rem; opacity:0.6;"></i>
-              <h2 style="font-size:1.15rem; font-weight:700; color:var(--color-navy-dark); margin:0 0 0.4rem 0;">
-                ${isAssign ? 'No assignments published yet.' : 'No study materials published yet.'}
-              </h2>
-              <p style="margin:0; font-size:0.9rem;">Resources uploaded by your faculty for active courses will appear here.</p>
-            </div>
+
+          ${this._renderFilterBarHtml({
+            placeholder: `Search books, PDFs, or notes in ${selectedSubject.code || selectedSubject.name}...`,
+            showTypeFilter: true,
+            typeOptions: [
+              { value: 'BOOK', label: 'Books' },
+              { value: 'NOTES', label: 'Notes' },
+              { value: 'TUTE', label: 'Tutorial Sheets' },
+              { value: 'ASSIGNMENT', label: 'Assignments' },
+              { value: 'VIDEO', label: 'Video Lectures' },
+              { value: 'OTHER', label: 'Other' }
+            ]
+          })}
+
+          ${this._courseLoading ? `<div class="stu-state-box">Loading resources for ${this._escapeHtml(selectedSubject.name)}...</div>` : (pageInfo.total === 0 ? `
+            <div class="stu-state-box">No resources uploaded or matching filters for this course yet.</div>
           ` : `
             <div class="stu-materials-grid">
-              ${filteredList.map(r => this.renderResourceCard(r, subjects)).join('')}
+              ${pageInfo.items.map(r => this.renderResourceCard(r, subjects, reviewedSet)).join('')}
             </div>
-          `}
+            ${this._renderPaginationHtml(pageInfo)}
+          `)}
         `;
-      }
-
-      if (!tabContentHtml) {
-        // Default Overview Mode: Subject Cards
-        if (facultyResources.length === 0 && subjects.length === 0) {
-          tabContentHtml = `
-            <div style="padding: 4rem; text-align: center; background: white; border: 1px solid var(--color-border); border-radius: 8px;">
-              <i data-lucide="folder-open" style="width:48px; height:48px; color:var(--color-text-light); margin-bottom:1rem;"></i>
-              <h2 style="font-size:1.25rem; font-weight:700; color:var(--color-navy-dark); margin-bottom:0.5rem;">No faculty learning materials available yet.</h2>
-              <p style="color:var(--color-text-muted);">There are currently no subjects or materials assigned to your semester.</p>
-            </div>
-          `;
-        } else {
-          tabContentHtml = `
-            <!-- SEARCH & FILTER BAR -->
-            <div class="card" style="margin-bottom:1.5rem;">
-              <div style="display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between;">
-                <div class="search-box" style="flex:1; min-width:260px;">
-                  <i data-lucide="search"></i>
-                  <input type="text" class="search-input" placeholder="Search subject or material..." onkeyup="DigitalLearningView.handleGlobalSubjectSearch(this.value)">
-                </div>
-                <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
-                  <select class="form-control" style="width:auto;" onchange="DigitalLearningView.filterSemester(this.value)">
-                    <option value="ALL">All Semesters</option>
-                    <option value="1">Semester 1</option>
-                    <option value="2" selected>Semester 2</option>
-                    <option value="3">Semester 3</option>
-                    <option value="5">Semester 5</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <!-- SUBJECT CARDS GRID -->
-            <div class="subject-cards-grid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:1.25rem;">
-              ${subjects.map(sub => {
-                const subRes = facultyResources.filter(r => r.subjectId === sub.id);
-                const notesCount = subRes.filter(r => r.resourceType === 'NOTES').length;
-                const assignCount = subRes.filter(r => r.resourceType === 'ASSIGNMENT').length;
-                const tuteCount = subRes.filter(r => r.resourceType === 'TUTE').length;
-                const bookCount = subRes.filter(r => r.resourceType === 'BOOK').length;
-
-                return `
-                  <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; transition:transform 0.2s ease, box-shadow 0.2s ease;">
-                    <div>
-                      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.75rem;">
-                        <span class="status-badge active" style="font-size:0.75rem;">${sub.code}</span>
-                        <span style="font-size:0.8rem; color:var(--color-text-muted);">Sem ${sub.semester}</span>
-                      </div>
-                      <h3 style="font-size:1.1rem; font-weight:700; color:var(--color-navy-dark); margin-bottom:0.75rem;">${sub.name}</h3>
-
-                      <div class="resource-counts-box" style="background:#F8FAFC; border-radius:8px; padding:0.75rem; display:grid; grid-template-columns: 1fr 1fr; gap:0.5rem; font-size:0.85rem; margin-bottom:1rem;">
-                        <div><strong style="color:#2563EB;">${notesCount}</strong> Notes</div>
-                        <div><strong style="color:#D97706;">${assignCount}</strong> Assignments</div>
-                        <div><strong style="color:#7C3AED;">${tuteCount}</strong> Tutes</div>
-                        <div><strong style="color:#3B82F6;">${bookCount}</strong> Books</div>
-                      </div>
-                    </div>
-
-                    <button class="btn-primary" style="width:100%; justify-content:center;" onclick="DigitalLearningView.openSubject('${sub.id}')">
-                      <i data-lucide="book-open"></i> Open Subject
-                    </button>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          `;
-        }
-      }
-    } else if (this.activeTab === 'LAB') {
-      if (labResources.length === 0) {
-        tabContentHtml = `
-          <div style="padding: 4rem; text-align: center; background: white; border: 1px solid var(--color-border); border-radius: 8px;">
-            <i data-lucide="flask-conical" style="width:48px; height:48px; color:var(--color-text-light); margin-bottom:1rem;"></i>
-            <h2 style="font-size:1.25rem; font-weight:700; color:var(--color-navy-dark); margin-bottom:0.5rem;">No lab learning materials available yet.</h2>
-            <p style="color:var(--color-text-muted);">There are currently no laboratory materials uploaded for your department and semester.</p>
-          </div>
-        `;
-      } else {
-        // LAB RESOURCES VIEW
-        let filteredLab = labResources;
-        if (this.labCategoryFilter && this.labCategoryFilter !== 'ALL') {
-           filteredLab = filteredLab.filter(r => r.resourceType === this.labCategoryFilter);
-        }
-        if (this.labSearchQuery) {
-           const q = this.labSearchQuery.toLowerCase();
-           filteredLab = filteredLab.filter(r => (r.title && r.title.toLowerCase().includes(q)) || (r.laboratoryName && r.laboratoryName.toLowerCase().includes(q)));
-        }
-
-        const labCategories = [
-          { value: 'LAB MANUAL', label: 'Lab Manual' },
-          { value: 'PRACTICAL GUIDE', label: 'Practical Guide' },
-          { value: 'EXPERIMENT PROCEDURE', label: 'Experiment Procedure' },
-          { value: 'EQUIPMENT MANUAL', label: 'Equipment Manual' },
-          { value: 'EQUIPMENT USAGE GUIDE', label: 'Equipment Usage Guide' },
-          { value: 'PROGRAMMING LAB MATERIAL', label: 'Programming Lab Material' },
-          { value: 'LAB SYLLABUS', label: 'Lab Syllabus' },
-          { value: 'LAB INSTRUCTIONS', label: 'Lab Instructions' },
-          { value: 'SAFETY GUIDELINES', label: 'Safety Guidelines' },
-          { value: 'REFERENCE MATERIAL', label: 'Reference Material' },
-          { value: 'LAB VIDEO / TUTORIAL', label: 'Lab Video / Tutorial' },
-          { value: 'LAB NOTICE', label: 'Lab Notice' },
-          { value: 'IMPORTANT LAB DOCUMENT', label: 'Important Lab Document' },
-          { value: 'USEFUL LAB RESOURCE', label: 'Useful Lab Resource' },
-          { value: 'OTHER LAB MATERIAL', label: 'Other Lab Material' }
-        ];
-
-        tabContentHtml = `
-          <div class="card" style="margin-bottom:1.5rem;">
-            <div style="display:flex; flex-wrap:wrap; gap:1rem; align-items:center;">
-              <div class="search-box" style="flex:1; min-width:240px;">
-                <i data-lucide="search"></i>
-                <input type="text" class="search-input" placeholder="Search lab materials or room..." value="${this.labSearchQuery}" onkeyup="DigitalLearningView.handleLabSearch(this.value)">
-              </div>
-              <select class="form-control" style="width:auto; min-width:200px;" onchange="DigitalLearningView.filterLabCategory(this.value)">
-                <option value="ALL">All Lab Categories</option>
-                ${labCategories.map(c => `<option value="${c.value}" ${this.labCategoryFilter === c.value ? 'selected' : ''}>${c.label}</option>`).join('')}
-              </select>
-            </div>
-          </div>
-          
-          <div class="resource-list" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap:1rem;">
-            ${filteredLab.map(r => this.renderLabResourceCard(r)).join('')}
-          </div>
-        `;
+        return headerAndTabsHtml + bodyHtml;
       }
     }
 
-    return tabsHtml + tabContentHtml;
+    // 3. BOOKS & NOTES / ASSIGNMENTS / VIDEOS / QUIZZES TABS (PAGINATED 12 PER PAGE)
+    if (['materials', 'assignments', 'videos', 'quizzes'].includes(this.lmsSection)) {
+      const allSecResources = (this.allResources || []).filter(r => r && r.status === 'ACTIVE');
+      let sectionBase = allSecResources;
+      let placeholder = 'Search books, notes, or materials...';
+      let emptyTitle = 'No study materials published for this semester.';
+      let showTypeFilter = false;
+
+      if (this.lmsSection === 'assignments') {
+        sectionBase = allSecResources.filter(r => r.resourceType === 'ASSIGNMENT');
+        placeholder = 'Search assignments by title or course...';
+        emptyTitle = 'No assignments published for this semester yet.';
+      } else if (this.lmsSection === 'videos') {
+        sectionBase = allSecResources.filter(r => r.resourceType === 'VIDEO' || String(r.fileUrl || '').includes('youtu'));
+        placeholder = 'Search video lectures by topic or course...';
+        emptyTitle = 'No video lectures uploaded for this semester yet.';
+      } else if (this.lmsSection === 'quizzes') {
+        sectionBase = allSecResources.filter(r => r.resourceType === 'QUIZ');
+        placeholder = 'Search quizzes by title or course...';
+        emptyTitle = 'No quizzes published for this semester yet.';
+      } else {
+        sectionBase = allSecResources.filter(r => ['BOOK', 'NOTES', 'TUTE', 'OTHER'].includes(r.resourceType));
+        showTypeFilter = true;
+      }
+
+      const filtered = this._applyResourceFilters(sectionBase, subjects);
+      const pageInfo = this._paginateList(filtered);
+
+      bodyHtml = `
+        ${this._renderFilterBarHtml({
+          placeholder,
+          showSubjectFilter: true,
+          showTypeFilter,
+          subjects,
+          typeOptions: [
+            { value: 'BOOK', label: 'Books' },
+            { value: 'NOTES', label: 'Notes' },
+            { value: 'TUTE', label: 'Tutorial Sheets' },
+            { value: 'OTHER', label: 'Other' }
+          ]
+        })}
+        ${this._courseLoading ? `<div class="stu-state-box">Loading semester materials...</div>` : (pageInfo.total === 0 ? `
+          <div class="stu-state-box">
+            <h2 style="font-size:1.08rem; font-weight:700; color:#071D49; margin:0 0 4px;">${emptyTitle}</h2>
+            <p style="margin:0; font-size:0.86rem;">Try clearing filters or switching to another semester.</p>
+          </div>
+        ` : `
+          <div class="stu-materials-grid">
+            ${pageInfo.items.map(r => this.renderResourceCard(r, subjects, reviewedSet)).join('')}
+          </div>
+          ${this._renderPaginationHtml(pageInfo)}
+        `)}
+      `;
+      return headerAndTabsHtml + bodyHtml;
+    }
+
+    // 4. MY COURSES GRID (ZERO UPFRONT BULK RESOURCE LOAD; LAZY-LOADS ON COURSE OPEN)
+    const courseQuery = (this.searchQuery || '').trim().toLowerCase();
+    const visibleCourses = courseQuery
+      ? subjects.filter(s =>
+        String(s.name || '').toLowerCase().includes(courseQuery) ||
+        String(s.code || '').toLowerCase().includes(courseQuery)
+      )
+      : subjects;
+    const coursePage = this._paginateList(visibleCourses);
+
+    bodyHtml = `
+      <search class="stu-lms-filter-bar" aria-label="Search enrolled courses">
+        <div class="search-box">
+          <i data-lucide="search" aria-hidden="true"></i>
+          <input
+            type="search"
+            class="search-input"
+            placeholder="Filter courses by subject name or code..."
+            value="${this._escapeHtml(this.searchQuery || '')}"
+            oninput="DigitalLearningView.handleSearch(this.value)"
+          >
+        </div>
+        ${this.searchQuery ? `<button type="button" class="btn-secondary btn-sm" onclick="DigitalLearningView.handleSearch('')">Clear</button>` : ''}
+      </search>
+
+      ${coursePage.total === 0 ? `
+        <div class="stu-state-box">No courses found for this semester and department.</div>
+      ` : `
+        <div class="stu-courses-grid">
+          ${coursePage.items.map(sub => {
+            const cachedList = this._subjectResourcesMap[sub.id]
+              || (typeof LearningResourceService !== 'undefined' && LearningResourceService.getCachedSubjectResources
+                ? LearningResourceService.getCachedSubjectResources(sub.id)
+                : null);
+            const countText = Array.isArray(cachedList)
+              ? `${cachedList.length} Resources (Cached)`
+              : 'Click to lazy-load resources';
+
+            return `
+              <article class="stu-course-card">
+                <div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                    <span class="stu-file-badge">${this._escapeHtml(sub.code || 'SUB')}</span>
+                    <span style="font-size:0.75rem; font-weight:600; color:#64748B;">Sem ${this._escapeHtml(sub.semester || '—')}</span>
+                  </div>
+                  <h3 style="margin:0 0 4px; font-size:0.98rem; font-weight:800; color:#071D49;">${this._escapeHtml(sub.name || 'Course')}</h3>
+                  <div style="font-size:0.77rem; color:#0F766E; font-weight:700;">${countText}</div>
+                </div>
+                <button type="button" class="btn-primary btn-sm" style="width:100%; justify-content:center;" onclick="DigitalLearningView.openSubject('${this._escapeHtml(sub.id)}')">
+                  <i data-lucide="book-open" style="width:15px; height:15px;" aria-hidden="true"></i>
+                  <span>Open Course</span>
+                </button>
+              </article>
+            `;
+          }).join('')}
+        </div>
+        ${this._renderPaginationHtml(coursePage)}
+      `}
+    `;
+
+    return headerAndTabsHtml + bodyHtml;
   },
 
-  renderLabResourceCard(resource) {
-    const labInfo = resource.laboratoryName ? `<div style="font-size:0.75rem; color:var(--color-text-muted); margin-bottom:0.25rem;"><i data-lucide="map-pin" style="width:12px; height:12px;"></i> ${resource.laboratoryName}</div>` : '';
+  renderLabResourceCard(resource, reviewedSet = new Set()) {
+    const isReviewed = reviewedSet.has(resource.id);
+    const sizeText = this._formatFileSize(resource.fileSize);
     return `
-      <div class="resource-card" style="border:1px solid #E2E8F0; border-radius:10px; padding:1rem; background:#FFFFFF; display:flex; flex-direction:column; justify-content:space-between;">
+      <div class="resource-card stu-material-card">
         <div>
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.5rem;">
-            <span class="status-badge active" style="font-size:0.7rem; text-transform:uppercase;">${resource.resourceType}</span>
-            <span style="font-size:0.75rem; color:var(--color-text-muted);">${resource.uploadedAt}</span>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:0.4rem;">
+            <span class="stu-file-badge">${this._escapeHtml(resource.resourceType || 'LAB')}</span>
+            <span style="font-size:0.74rem; color:#64748B;">${this._escapeHtml(resource.uploadedAt || '')}</span>
           </div>
-          ${labInfo}
-          <h4 style="font-size:0.95rem; font-weight:600; color:var(--color-navy-dark); margin-bottom:0.4rem;">${resource.title}</h4>
-          <p style="font-size:0.825rem; color:var(--color-text-muted); line-height:1.4; margin-bottom:0.75rem;">${resource.description || 'No description provided.'}</p>
+          ${resource.laboratoryName ? `<div style="font-size:0.74rem; color:#0F766E; font-weight:700; margin-bottom:3px;">${this._escapeHtml(resource.laboratoryName)}</div>` : ''}
+          <h4 style="font-size:0.94rem; font-weight:700; color:#071D49; margin:0 0 4px;">${this._escapeHtml(resource.title || 'Lab Resource')}</h4>
+          <p style="font-size:0.8rem; color:#475569; line-height:1.4; margin:0 0 6px;">${this._escapeHtml(resource.description || 'No description provided.')}</p>
+          ${sizeText ? `<div style="font-size:0.72rem; color:#64748B;">Size: ${this._escapeHtml(sizeText)}</div>` : ''}
         </div>
-
-        <div style="border-top:1px solid #F1F5F9; padding-top:0.5rem; display:flex; gap:0.5rem;">
-          <button class="btn-secondary" style="flex:1; justify-content:center;" onclick="DigitalLearningView.openResourceModal('${resource.id}')">
-            <i data-lucide="eye"></i> Open
-          </button>
-          <button class="btn-primary" style="flex:1; justify-content:center;" onclick="DigitalLearningView.downloadResource('${resource.id}')">
-            <i data-lucide="download"></i> Download
+        <div style="border-top:1px solid #F1F5F9; padding-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary btn-sm" style="flex:1; justify-content:center;" onclick="DigitalLearningView.openResourceModal('${this._escapeHtml(resource.id)}')">Open</button>
+          <button type="button" class="btn-primary btn-sm" style="flex:1; justify-content:center;" onclick="DigitalLearningView.downloadResource('${this._escapeHtml(resource.id)}')">Download</button>
+          <button type="button" class="btn-secondary btn-sm" onclick="DigitalLearningView.toggleReviewed('${this._escapeHtml(resource.id)}')" aria-pressed="${isReviewed ? 'true' : 'false'}" title="Mark learning progress">
+            ${isReviewed ? 'Reviewed ✓' : 'Mark Done'}
           </button>
         </div>
       </div>
     `;
   },
 
-  renderResourceCard(resource, subjectList = null) {
+  renderResourceCard(resource, subjectList = null, reviewedSet = new Set()) {
     const subs = subjectList || this.subjects || [];
     const sub = subs.find(s => s.id === resource.subjectId);
     const fileStr = String(resource.fileName || '').toLowerCase();
-    let fileTypeLabel = resource.resourceType || 'FILE';
+    const isReviewed = reviewedSet.has(resource.id);
+    const sizeText = this._formatFileSize(resource.fileSize);
     let fileIcon = 'file-text';
     if (fileStr.endsWith('.ppt') || fileStr.endsWith('.pptx')) fileIcon = 'presentation';
-    else if (fileStr.endsWith('.mp4') || fileStr.endsWith('.webm')) fileIcon = 'play-circle';
+    else if (resource.resourceType === 'VIDEO' || fileStr.endsWith('.mp4') || fileStr.endsWith('.webm')) fileIcon = 'play-circle';
     else if (String(resource.fileUrl || resource.url || '').startsWith('http')) fileIcon = 'external-link';
 
     return `
-      <div class="resource-card stu-material-card" style="border:1px solid #E2E8F0; border-radius:14px; padding:1rem; background:#FFFFFF; display:flex; flex-direction:column; justify-content:space-between;">
+      <article class="resource-card stu-material-card">
         <div>
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:0.5rem;">
-            <span class="stu-file-badge" style="font-size:0.7rem; text-transform:uppercase;">
-              <i data-lucide="${fileIcon}" style="width:12px; height:12px;"></i> ${fileTypeLabel}
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:0.4rem;">
+            <span class="stu-file-badge">
+              <i data-lucide="${fileIcon}" style="width:12px; height:12px;" aria-hidden="true"></i>
+              ${this._escapeHtml(resource.resourceType || 'FILE')}
             </span>
-            <span style="font-size:0.75rem; color:var(--color-text-muted);">${resource.uploadedAt || ''}</span>
+            <span style="font-size:0.74rem; color:#64748B;">${this._escapeHtml(resource.uploadedAt || '')}</span>
           </div>
-          ${sub ? `<div style="font-size:0.76rem; color:#0F766E; font-weight:700; margin-bottom:0.25rem;">${sub.name} (${sub.code || ''})</div>` : ''}
-          <h4 style="font-size:0.96rem; font-weight:700; color:var(--color-navy-dark); margin:0 0 0.4rem 0;">${resource.title || 'Learning Resource'}</h4>
-          <p style="font-size:0.825rem; color:var(--color-text-muted); line-height:1.4; margin:0 0 0.75rem 0;">${resource.description || 'No description provided.'}</p>
+          ${sub ? `<div style="font-size:0.74rem; color:#0F766E; font-weight:700; margin-bottom:2px;">${this._escapeHtml(sub.name)} (${this._escapeHtml(sub.code || '')})</div>` : ''}
+          <h4 style="font-size:0.94rem; font-weight:700; color:#071D49; margin:0 0 4px;">${this._escapeHtml(resource.title || 'Learning Resource')}</h4>
+          <p style="font-size:0.8rem; color:#475569; line-height:1.4; margin:0 0 6px;">${this._escapeHtml(resource.description || 'No description provided.')}</p>
+          ${(sizeText || resource.dueDate) ? `
+            <div style="font-size:0.72rem; color:#64748B; display:flex; gap:8px; flex-wrap:wrap;">
+              ${sizeText ? `<span>${this._escapeHtml(sizeText)}</span>` : ''}
+              ${resource.dueDate ? `<span style="color:#B45309; font-weight:700;">Due: ${this._escapeHtml(String(resource.dueDate).split('T')[0])}</span>` : ''}
+            </div>
+          ` : ''}
         </div>
 
-        <div style="border-top:1px solid #F1F5F9; padding-top:0.6rem; display:flex; gap:0.5rem;">
-          <button class="btn-secondary" style="flex:1; justify-content:center;" onclick="DigitalLearningView.openResourceModal('${resource.id}')">
-            <i data-lucide="eye"></i> Open
+        <div style="border-top:1px solid #F1F5F9; padding-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary btn-sm" style="flex:1; justify-content:center;" onclick="DigitalLearningView.openResourceModal('${this._escapeHtml(resource.id)}')">
+            <i data-lucide="eye" style="width:14px; height:14px;" aria-hidden="true"></i> Open
           </button>
-          <button class="btn-primary" style="flex:1; justify-content:center;" onclick="DigitalLearningView.downloadResource('${resource.id}')">
-            <i data-lucide="download"></i> Download
+          <button type="button" class="btn-primary btn-sm" style="flex:1; justify-content:center;" onclick="DigitalLearningView.downloadResource('${this._escapeHtml(resource.id)}')">
+            <i data-lucide="download" style="width:14px; height:14px;" aria-hidden="true"></i> Download
+          </button>
+          <button type="button" class="btn-secondary btn-sm" onclick="DigitalLearningView.toggleReviewed('${this._escapeHtml(resource.id)}')" aria-pressed="${isReviewed ? 'true' : 'false'}">
+            ${isReviewed ? 'Reviewed ✓' : 'Mark Done'}
           </button>
         </div>
-      </div>
+      </article>
     `;
   },
 
   // --------------------------------------------------------------------------
-  // FACULTY VIEW
+  // FACULTY & ADMIN VIEWS (PRESERVED)
   // --------------------------------------------------------------------------
   renderFacultyView(user) {
-    const faculty = this.faculty.find(f => f.email === user.email || f.userId === user.uid) || { id: user.uid || user.id, name: user.name || user.displayName || 'Faculty', email: user.email };
     const assignments = this.assignments || [];
     let subjects = this.subjects;
     if (this.selectedSemester !== 'ALL') {
@@ -474,12 +623,11 @@ const DigitalLearningView = {
           <h1>DIGITAL LEARNING MANAGEMENT</h1>
           <p>Upload and manage academic resources for your assigned subjects.</p>
         </div>
-        <button class="btn-primary" onclick="DigitalLearningView.openUploadModal()">
+        <button type="button" class="btn-primary" onclick="DigitalLearningView.openUploadModal()">
           <i data-lucide="upload-cloud"></i> Upload Resource
         </button>
       </div>
 
-      <!-- MY SUBJECTS SUMMARY CARDS -->
       <div class="card" style="margin-bottom:1.5rem;">
         <div class="card-header">
           <h3 class="card-title"><i data-lucide="book-open"></i> My Assigned Subjects</h3>
@@ -493,10 +641,10 @@ const DigitalLearningView = {
             return `
               <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:1rem; display:flex; align-items:center; justify-content:space-between;">
                 <div>
-                  <h4 style="font-size:0.95rem; font-weight:700; margin:0;">${sub ? sub.name : asgn.subjectId}</h4>
-                  <span style="font-size:0.8rem; color:var(--color-text-muted);">${sub ? sub.code : ''} | ${count} Resources</span>
+                  <h4 style="font-size:0.95rem; font-weight:700; margin:0;">${this._escapeHtml(sub ? sub.name : asgn.subjectId)}</h4>
+                  <span style="font-size:0.8rem; color:var(--color-text-muted);">${this._escapeHtml(sub ? sub.code : '')} | ${count} Resources</span>
                 </div>
-                <button class="btn-secondary"  onclick="DigitalLearningView.openUploadModal('${asgn.subjectId}')">
+                <button type="button" class="btn-secondary" onclick="DigitalLearningView.openUploadModal('${this._escapeHtml(asgn.subjectId)}')">
                   + Upload
                 </button>
               </div>
@@ -505,7 +653,6 @@ const DigitalLearningView = {
         </div>
       </div>
 
-      <!-- FACULTY RESOURCE MANAGEMENT TABLE -->
       <div class="card">
         <div class="card-header">
           <h3 class="card-title"><i data-lucide="file-text"></i> My Uploaded Resources (${myResources.length})</h3>
@@ -534,15 +681,15 @@ const DigitalLearningView = {
                   const sub = subjects.find(s => s.id === r.subjectId);
                   return `
                     <tr>
-                      <td><strong>${r.title}</strong></td>
-                      <td>${sub ? sub.name : r.subjectId}</td>
-                      <td><span class="status-badge ${r.resourceType.toLowerCase()}">${r.resourceType}</span></td>
-                      <td><code>${r.fileName}</code></td>
-                      <td>${r.uploadedAt}</td>
-                      <td><span class="status-badge ${r.status.toLowerCase()}">${r.status}</span></td>
+                      <td><strong>${this._escapeHtml(r.title)}</strong></td>
+                      <td>${this._escapeHtml(sub ? sub.name : r.subjectId)}</td>
+                      <td><span class="status-badge">${this._escapeHtml(r.resourceType)}</span></td>
+                      <td><code>${this._escapeHtml(r.fileName)}</code></td>
+                      <td>${this._escapeHtml(r.uploadedAt)}</td>
+                      <td><span class="status-badge">${this._escapeHtml(r.status)}</span></td>
                       <td>
-                        <button class="btn-icon" title="Edit" onclick="DigitalLearningView.openEditModal('${r.id}')"><i data-lucide="edit-2"></i></button>
-                        <button class="btn-icon" style="color:var(--color-danger);" title="Delete" onclick="DigitalLearningView.deleteResource('${r.id}')"><i data-lucide="trash-2"></i></button>
+                        <button type="button" class="btn-icon" title="Edit" onclick="DigitalLearningView.openEditModal('${this._escapeHtml(r.id)}')"><i data-lucide="edit-2"></i></button>
+                        <button type="button" class="btn-icon" style="color:var(--color-danger);" title="Delete" onclick="DigitalLearningView.deleteResource('${this._escapeHtml(r.id)}')"><i data-lucide="trash-2"></i></button>
                       </td>
                     </tr>
                   `;
@@ -555,9 +702,6 @@ const DigitalLearningView = {
     `;
   },
 
-  // --------------------------------------------------------------------------
-  // ADMIN VIEW
-  // --------------------------------------------------------------------------
   renderAdminView(user) {
     const resources = this.allResources || [];
     let subjects = this.subjects;
@@ -571,7 +715,7 @@ const DigitalLearningView = {
           <h1>LEARNING RESOURCE MANAGEMENT</h1>
           <p>Global oversight of digital notes, assignments, tutorial sheets, and references across all departments.</p>
         </div>
-        <button class="btn-primary" onclick="DigitalLearningView.openUploadModal()">
+        <button type="button" class="btn-primary" onclick="DigitalLearningView.openUploadModal()">
           <i data-lucide="plus-circle"></i> Add Resource
         </button>
       </div>
@@ -599,18 +743,18 @@ const DigitalLearningView = {
                 const sub = subjects.find(s => s.id === r.subjectId);
                 return `
                   <tr>
-                    <td><strong>${r.title}</strong></td>
-                    <td>${sub ? sub.name : r.subjectId} <br><small style="color:var(--color-text-muted)">${r.laboratoryName ? 'Lab: ' + r.laboratoryName : ''}</small></td>
-                    <td><span class="status-badge active">${r.resourceType}</span></td>
-                    <td><code>${r.fileName}</code></td>
+                    <td><strong>${this._escapeHtml(r.title)}</strong></td>
+                    <td>${this._escapeHtml(sub ? sub.name : r.subjectId)} <br><small style="color:var(--color-text-muted)">${r.laboratoryName ? 'Lab: ' + this._escapeHtml(r.laboratoryName) : ''}</small></td>
+                    <td><span class="status-badge active">${this._escapeHtml(r.resourceType)}</span></td>
+                    <td><code>${this._escapeHtml(r.fileName)}</code></td>
                     <td>
-                      <small>${r.uploadedBy || r.facultyId || 'Admin'}</small><br>
-                      <small style="color:var(--color-text-muted)">${r.uploadedAt || ''}</small>
+                      <small>${this._escapeHtml(r.uploadedBy || r.facultyId || 'Admin')}</small><br>
+                      <small style="color:var(--color-text-muted)">${this._escapeHtml(r.uploadedAt || '')}</small>
                     </td>
-                    <td><span class="status-badge ${r.status.toLowerCase()}">${r.status}</span></td>
+                    <td><span class="status-badge">${this._escapeHtml(r.status)}</span></td>
                     <td>
-                      <button class="btn-icon" title="Edit" onclick="DigitalLearningView.openEditModal('${r.id}')"><i data-lucide="edit-2"></i></button>
-                      <button class="btn-icon" style="color:var(--color-danger);" title="Delete" onclick="DigitalLearningView.deleteResource('${r.id}')"><i data-lucide="trash-2"></i></button>
+                      <button type="button" class="btn-icon" title="Edit" onclick="DigitalLearningView.openEditModal('${this._escapeHtml(r.id)}')"><i data-lucide="edit-2"></i></button>
+                      <button type="button" class="btn-icon" style="color:var(--color-danger);" title="Delete" onclick="DigitalLearningView.deleteResource('${this._escapeHtml(r.id)}')"><i data-lucide="trash-2"></i></button>
                     </td>
                   </tr>
                 `;
@@ -622,15 +766,20 @@ const DigitalLearningView = {
     `;
   },
 
+  // --------------------------------------------------------------------------
+  // NAVIGATION, FILTERING & PAGINATION CONTROLLERS
+  // --------------------------------------------------------------------------
   switchTab(tabId) {
     this.activeTab = tabId;
     this.lmsSection = tabId === 'LAB' ? 'lab' : 'courses';
-    App.renderCurrentView();
+    this.currentPage = 1;
+    this._ensureSectionResourcesLoaded().then(() => App.renderCurrentView());
   },
 
   switchLmsSection(section) {
     this.lmsSection = section;
     this.activeTab = section === 'lab' ? 'LAB' : 'FACULTY';
+    this.currentPage = 1;
     if (section !== 'courses') {
       this.activeSubjectId = null;
     }
@@ -641,122 +790,213 @@ const DigitalLearningView = {
         return;
       }
     }
-    App.renderCurrentView();
+    this._ensureSectionResourcesLoaded().then(() => App.renderCurrentView());
   },
 
-  handleLabSearch(val) {
-    this.labSearchQuery = val;
-    clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => App.renderCurrentView(), 300);
-  },
-
-  filterLabCategory(val) {
-    this.labCategoryFilter = val;
-    App.renderCurrentView();
-  },
-
-  filterSemester(val) {
-    this.selectedSemester = val;
-    this.loading = true; this.fetchData();
-  },
-
-  handleGlobalSubjectSearch(val) {
-    this.searchQuery = val;
-    clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => App.renderCurrentView(), 300);
-  },
-
-  openSubject(subjectId) {
+  async openSubject(subjectId) {
     this.activeSubjectId = subjectId;
+    this.currentPage = 1;
+    await this._loadSubjectResourcesIfNeeded(subjectId);
     App.renderCurrentView();
   },
 
   clearSubject() {
     this.activeSubjectId = null;
+    this.currentPage = 1;
     App.renderCurrentView();
   },
 
   filterCategory(type) {
-    this.activeFilterType = type;
+    this.activeFilterType = type || 'ALL';
+    this.currentPage = 1;
+    App.renderCurrentView();
+  },
+
+  filterBySubject(subjectId) {
+    this.subjectFilter = subjectId || 'ALL';
+    this.currentPage = 1;
+    App.renderCurrentView();
+  },
+
+  filterDate(range) {
+    this.dateFilter = range || 'ALL';
+    this.currentPage = 1;
+    App.renderCurrentView();
+  },
+
+  changeSort(order) {
+    this.sortOrder = order || 'NEWEST';
+    this.currentPage = 1;
+    App.renderCurrentView();
+  },
+
+  resetAllFilters() {
+    this.searchQuery = '';
+    this.activeFilterType = 'ALL';
+    this.subjectFilter = 'ALL';
+    this.dateFilter = 'ALL';
+    this.sortOrder = 'NEWEST';
+    this.currentPage = 1;
+    App.renderCurrentView();
+  },
+
+  goToPage(page) {
+    this.currentPage = Math.max(1, Number(page) || 1);
+    App.renderCurrentView();
+  },
+
+  handleLabSearch(val) {
+    this.labSearchQuery = val;
+    this.currentPage = 1;
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => App.renderCurrentView(), 220);
+  },
+
+  filterLabCategory(val) {
+    this.labCategoryFilter = val;
+    this.currentPage = 1;
     App.renderCurrentView();
   },
 
   handleSearch(val) {
     this.searchQuery = val;
+    this.currentPage = 1;
     clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => App.renderCurrentView(), 300);
+    this.searchTimer = setTimeout(() => App.renderCurrentView(), 220);
+  },
+
+  selectStudentSemester(sem) {
+    this._studentSemInitialized = true;
+    this.selectedSemester = sem || 'ALL';
+    this.activeSubjectId = null;
+    this.subjectFilter = 'ALL';
+    this.currentPage = 1;
+    this._ensureSectionResourcesLoaded().then(() => App.renderCurrentView());
+  },
+
+  filterSemester(val) {
+    this.selectStudentSemester(val);
+  },
+
+  toggleReviewed(resourceId) {
+    const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
+    if (!user || typeof LearningResourceService === 'undefined') return;
+    const nowReviewed = LearningResourceService.toggleResourceReviewed(resourceId, user);
+    UIService.showToast(nowReviewed ? 'Marked as reviewed in Learning Progress.' : 'Unmarked from Learning Progress.', 'info');
+    App.renderCurrentView();
   },
 
   async openResourceModal(resourceId) {
     const res = await LearningResourceService.getResourceById(resourceId);
     if (!res) return;
+    const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
+    if (user && user.role === 'STUDENT' && LearningResourceService.toggleResourceReviewed) {
+      LearningResourceService.toggleResourceReviewed(resourceId, user, true);
+    }
 
+    const sizeText = this._formatFileSize(res.fileSize);
     UIService.openModal(
-      res.title,
+      this._escapeHtml(res.title || 'Learning Resource'),
       `
         <div style="line-height:1.6;">
-          <p><strong>Resource Type:</strong> ${res.resourceType}</p>
-          <p><strong>File Name:</strong> <code>${res.fileName}</code></p>
+          <p><strong>Resource Type:</strong> ${this._escapeHtml(res.resourceType)}</p>
+          <p><strong>File Name:</strong> <code>${this._escapeHtml(res.fileName)}</code>${sizeText ? ` (${this._escapeHtml(sizeText)})` : ''}</p>
           <p><strong>Description:</strong></p>
           <div style="background:#F8FAFC; padding:0.75rem; border-radius:6px; font-size:0.9rem;">
-            ${res.description || 'No additional details provided.'}
+            ${this._escapeHtml(res.description || 'No additional details provided.')}
           </div>
-          <p style="margin-top:1rem; font-size:0.8rem; color:var(--color-text-muted);">Uploaded on: ${res.uploadedAt}</p>
+          <p style="margin-top:1rem; font-size:0.8rem; color:var(--color-text-muted);">Uploaded on: ${this._escapeHtml(res.uploadedAt || '—')}</p>
         </div>
       `,
       [
         { text: 'Close', className: 'btn-secondary', onClick: () => UIService.closeModal() },
-        { text: 'Download Mock File', className: 'btn-primary', onClick: async () => { UIService.closeModal(); this.downloadResource(resourceId); } }
+        { text: 'Open / Download', className: 'btn-primary', onClick: async () => { UIService.closeModal(); this.downloadResource(resourceId); } }
       ]
     );
   },
 
   async downloadResource(resourceId) {
     const res = await LearningResourceService.getResourceById(resourceId);
-    UIService.showToast(`Downloading mock file: ${res ? res.fileName : 'Material.pdf'}...`, 'success');
+    if (!res) return;
+    const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
+    if (user && user.role === 'STUDENT' && LearningResourceService.toggleResourceReviewed) {
+      LearningResourceService.toggleResourceReviewed(resourceId, user, true);
+    }
+
+    const url = String(res.fileUrl || res.url || '').trim();
+    if (url && url !== '#' && /^https?:\/\//i.test(url)) {
+      if (typeof window !== 'undefined' && typeof window.open === 'function') {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+      UIService.showToast(`Opening ${res.fileName || res.title}...`, 'success');
+      return;
+    }
+
+    UIService.showToast(`No downloadable Storage or external URL attached to "${res.title || 'this record'}".`, 'info');
   },
 
+  // --------------------------------------------------------------------------
+  // FACULTY/ADMIN UPLOAD & EDIT MODALS (FIREBASE STORAGE -> URL METADATA ONLY)
+  // --------------------------------------------------------------------------
   openUploadModal(presetSubjectId = '') {
-    let subjects = this.subjects;
+    let subjects = this.subjects || [];
     if (this.selectedSemester !== 'ALL') {
       subjects = subjects.filter(s => s.semester === Number(this.selectedSemester));
     }
     const modalHtml = `
       <form id="upload-resource-form">
-        <div class="form-group" style="margin-bottom:1rem;">
-          <label class="form-label">Resource Title <span style="color:red;">*</span></label>
+        <div class="form-group" style="margin-bottom:0.85rem;">
+          <label class="form-label" for="res-title">Resource Title <span style="color:red;">*</span></label>
           <input type="text" id="res-title" class="form-control" placeholder="e.g. Unit 1 Notes" required>
         </div>
 
-        <div class="form-group" style="margin-bottom:1rem;">
-          <label class="form-label">Subject <span style="color:red;">*</span></label>
-          <select id="res-subject" class="form-control" required>
-            ${subjects.map(s => `
-              <option value="${s.id}" ${s.id === presetSubjectId ? 'selected' : ''}>${s.name} (${s.code})</option>
-            `).join('')}
-          </select>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:0.85rem;">
+          <div class="form-group">
+            <label class="form-label" for="res-subject">Subject <span style="color:red;">*</span></label>
+            <select id="res-subject" class="form-control" required>
+              ${subjects.map(s => `
+                <option value="${this._escapeHtml(s.id)}" ${s.id === presetSubjectId ? 'selected' : ''}>${this._escapeHtml(s.name)} (${this._escapeHtml(s.code)})</option>
+              `).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="res-type">Resource Type <span style="color:red;">*</span></label>
+            <select id="res-type" class="form-control" required>
+              <option value="NOTES">NOTES</option>
+              <option value="BOOK">BOOK</option>
+              <option value="ASSIGNMENT">ASSIGNMENT</option>
+              <option value="TUTE">TUTE</option>
+              <option value="VIDEO">VIDEO LECTURE</option>
+              <option value="OTHER">OTHER</option>
+            </select>
+          </div>
         </div>
 
-        <div class="form-group" style="margin-bottom:1rem;">
-          <label class="form-label">Resource Type <span style="color:red;">*</span></label>
-          <select id="res-type" class="form-control" required>
-            <option value="NOTES">NOTES</option>
-            <option value="BOOK">BOOK SUGGESTION</option>
-            <option value="ASSIGNMENT">ASSIGNMENT</option>
-            <option value="TUTE">TUTE</option>
-            <option value="OTHER">OTHER</option>
-          </select>
+        <div class="form-group" style="margin-bottom:0.85rem;">
+          <label class="form-label" for="res-desc">Description</label>
+          <textarea id="res-desc" class="form-control" rows="2" placeholder="Brief summary of topic covered..."></textarea>
         </div>
 
-        <div class="form-group" style="margin-bottom:1rem;">
-          <label class="form-label">Description</label>
-          <textarea id="res-desc" class="form-control" rows="3" placeholder="Brief summary of topic covered..."></textarea>
+        <div class="form-group" style="margin-bottom:0.85rem;">
+          <label class="form-label" for="res-due-date">Due Date (Optional, for Assignments)</label>
+          <input type="date" id="res-due-date" class="form-control">
         </div>
 
-        <div class="form-group" style="margin-bottom:1rem;">
-          <label class="form-label">Upload File (PDF / Doc) <span style="color:red;">*</span></label>
-          <input type="file" id="res-file" class="form-control" accept=".pdf,.doc,.docx,.ppt,.pptx">
-          <small style="color:var(--color-text-muted); font-size:0.75rem;">Max size: 25MB (Mock Upload handled)</small>
+        <div class="form-group" style="margin-bottom:0.85rem;">
+          <label class="form-label" for="res-file">Upload Document to Firebase Storage (PDF / PPT / Doc)</label>
+          <input type="file" id="res-file" class="form-control" accept=".pdf,.doc,.docx,.ppt,.pptx,.mp4">
+          <small style="color:var(--color-text-muted); font-size:0.74rem;">Files are uploaded to Firebase Storage; only download URLs and metadata are stored in Firestore (max 25MB).</small>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0.85rem;">
+          <label class="form-label" for="res-url">Or External Document / Video URL (https://...)</label>
+          <input type="url" id="res-url" class="form-control" placeholder="https://...">
+        </div>
+
+        <div id="lms-upload-progress-wrap" hidden style="margin-top:0.5rem;">
+          <label for="lms-upload-progress" style="font-size:0.78rem; font-weight:700; display:block; margin-bottom:4px;">Uploading to Firebase Storage...</label>
+          <progress id="lms-upload-progress" value="0" max="100" style="width:100%; height:10px;"></progress>
+          <div id="lms-upload-status" role="status" aria-live="polite" style="font-size:0.75rem; color:#475569; margin-top:2px;"></div>
         </div>
       </form>
     `;
@@ -766,39 +1006,74 @@ const DigitalLearningView = {
       modalHtml,
       [
         { text: 'Cancel', className: 'btn-secondary', onClick: () => UIService.closeModal() },
-        { 
-          text: 'Upload', 
-          className: 'btn-primary', 
+        {
+          text: 'Upload',
+          className: 'btn-primary',
           onClick: async () => {
             const title = document.getElementById('res-title').value;
             const subjectId = document.getElementById('res-subject').value;
             const resourceType = document.getElementById('res-type').value;
             const description = document.getElementById('res-desc').value;
+            const dueDate = document.getElementById('res-due-date').value;
+            const extUrl = document.getElementById('res-url').value.trim();
             const fileInput = document.getElementById('res-file');
-            
-            const fileName = fileInput.files && fileInput.files[0] ? fileInput.files[0].name : `${title.replace(/\s+/g, '_')}.pdf`;
+            const selectedFile = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+
+            const progWrap = document.getElementById('lms-upload-progress-wrap');
+            const progEl = document.getElementById('lms-upload-progress');
+            const statusEl = document.getElementById('lms-upload-status');
 
             try {
+              let fileMeta = {
+                fileName: `${title.replace(/\s+/g, '_')}.pdf`,
+                fileUrl: extUrl || '#',
+                storagePath: '',
+                fileSize: 0,
+                mimeType: ''
+              };
+
+              if (selectedFile) {
+                if (progWrap) progWrap.hidden = false;
+                if (statusEl) statusEl.textContent = 'Starting upload...';
+                fileMeta = await LearningResourceService.uploadFileToStorage(selectedFile, {
+                  subjectId,
+                  onProgress: (pct) => {
+                    if (progEl) progEl.value = pct;
+                    if (statusEl) statusEl.textContent = `Uploaded ${pct}%`;
+                  }
+                });
+              }
+
+              const subMeta = (this.subjects || []).find(s => s.id === subjectId);
               await LearningResourceService.createResource({
-                title, subjectId, resourceType, description, fileName
+                title,
+                subjectId,
+                resourceType,
+                description,
+                dueDate,
+                semester: subMeta ? Number(subMeta.semester) : 2,
+                department: subMeta ? (subMeta.department || '') : '',
+                ...fileMeta
               });
-              UIService.showToast("Learning resource uploaded successfully!", "success");
+              UIService.showToast("Learning resource metadata saved successfully!", "success");
               UIService.closeModal();
-              this.loading = true; this.fetchData();
+              this.loading = true;
+              this.fetchData();
             } catch (err) {
+              if (statusEl) statusEl.textContent = err.message || 'Upload failed';
               UIService.showToast(err.message, "danger");
             }
-          } 
+          }
         }
       ]
     );
   },
 
-  openEditModal(resourceId) {
-    const res = LearningResourceService.getResourceById(resourceId);
+  async openEditModal(resourceId) {
+    const res = await LearningResourceService.getResourceById(resourceId);
     if (!res) return;
 
-    let subjects = this.subjects;
+    let subjects = this.subjects || [];
     if (this.selectedSemester !== 'ALL') {
       subjects = subjects.filter(s => s.semester === Number(this.selectedSemester));
     }
@@ -806,14 +1081,14 @@ const DigitalLearningView = {
       <form id="edit-resource-form">
         <div class="form-group" style="margin-bottom:1rem;">
           <label class="form-label">Resource Title</label>
-          <input type="text" id="edit-res-title" class="form-control" value="${res.title}" required>
+          <input type="text" id="edit-res-title" class="form-control" value="${this._escapeHtml(res.title)}" required>
         </div>
 
         <div class="form-group" style="margin-bottom:1rem;">
           <label class="form-label">Subject</label>
           <select id="edit-res-subject" class="form-control">
             ${subjects.map(s => `
-              <option value="${s.id}" ${s.id === res.subjectId ? 'selected' : ''}>${s.name} (${s.code})</option>
+              <option value="${this._escapeHtml(s.id)}" ${s.id === res.subjectId ? 'selected' : ''}>${this._escapeHtml(s.name)} (${this._escapeHtml(s.code)})</option>
             `).join('')}
           </select>
         </div>
@@ -822,16 +1097,17 @@ const DigitalLearningView = {
           <label class="form-label">Resource Type</label>
           <select id="edit-res-type" class="form-control">
             <option value="NOTES" ${res.resourceType === 'NOTES' ? 'selected' : ''}>NOTES</option>
-            <option value="BOOK" ${res.resourceType === 'BOOK' ? 'selected' : ''}>BOOK SUGGESTION</option>
+            <option value="BOOK" ${res.resourceType === 'BOOK' ? 'selected' : ''}>BOOK</option>
             <option value="ASSIGNMENT" ${res.resourceType === 'ASSIGNMENT' ? 'selected' : ''}>ASSIGNMENT</option>
             <option value="TUTE" ${res.resourceType === 'TUTE' ? 'selected' : ''}>TUTE</option>
+            <option value="VIDEO" ${res.resourceType === 'VIDEO' ? 'selected' : ''}>VIDEO LECTURE</option>
             <option value="OTHER" ${res.resourceType === 'OTHER' ? 'selected' : ''}>OTHER</option>
           </select>
         </div>
 
         <div class="form-group" style="margin-bottom:1rem;">
           <label class="form-label">Description</label>
-          <textarea id="edit-res-desc" class="form-control" rows="3">${res.description || ''}</textarea>
+          <textarea id="edit-res-desc" class="form-control" rows="3">${this._escapeHtml(res.description || '')}</textarea>
         </div>
 
         ${(typeof authService !== 'undefined' && authService.getCurrentUser() && authService.getCurrentUser().role === 'ADMIN') ? `
@@ -851,9 +1127,9 @@ const DigitalLearningView = {
       modalHtml,
       [
         { text: 'Cancel', className: 'btn-secondary', onClick: () => UIService.closeModal() },
-        { 
-          text: 'Save Changes', 
-          className: 'btn-primary', 
+        {
+          text: 'Save Changes',
+          className: 'btn-primary',
           onClick: async () => {
             const title = document.getElementById('edit-res-title').value;
             const subjectId = document.getElementById('edit-res-subject').value;
@@ -865,11 +1141,12 @@ const DigitalLearningView = {
               await LearningResourceService.updateResource(resourceId, { title, subjectId, resourceType, description, status });
               UIService.showToast("Resource updated successfully!", "success");
               UIService.closeModal();
-              this.loading = true; this.fetchData();
+              this.loading = true;
+              this.fetchData();
             } catch (err) {
               UIService.showToast(err.message, "danger");
             }
-          } 
+          }
         }
       ]
     );
@@ -879,8 +1156,78 @@ const DigitalLearningView = {
     UIService.showConfirm("Delete Resource", "Are you sure you want to delete this resource material?", async () => {
       await LearningResourceService.deleteResource(id);
       UIService.showToast("Resource deleted.", "info");
-      this.loading = true; this.fetchData();
+      this.loading = true;
+      this.fetchData();
     });
+  },
+
+  // --------------------------------------------------------------------------
+  // LAZY-LOADING DATA FETCHERS (ZERO BULK DUMP ON COURSE LIST)
+  // --------------------------------------------------------------------------
+  async _loadSubjectResourcesIfNeeded(subjectId) {
+    if (!subjectId || typeof LearningResourceService === 'undefined') return [];
+    const cached = LearningResourceService.getCachedSubjectResources
+      ? LearningResourceService.getCachedSubjectResources(subjectId)
+      : null;
+    if (cached) {
+      this._subjectResourcesMap[subjectId] = cached;
+      return cached;
+    }
+    this._courseLoading = true;
+    App.renderCurrentView();
+    try {
+      const items = LearningResourceService.getResourcesBySubjectLazy
+        ? await LearningResourceService.getResourcesBySubjectLazy(subjectId)
+        : [];
+      this._subjectResourcesMap[subjectId] = items;
+      return items;
+    } finally {
+      this._courseLoading = false;
+    }
+  },
+
+  async _ensureSectionResourcesLoaded() {
+    const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
+    if (!user || !user.role || user.role.toUpperCase() !== 'STUDENT') return;
+
+    if (this.activeTab === 'LAB' || this.lmsSection === 'lab') {
+      if (!this._labLoaded && typeof LearningResourceService !== 'undefined' && LearningResourceService.getLabResourcesLazy) {
+        this._courseLoading = true;
+        App.renderCurrentView();
+        try {
+          this._labResourcesList = await LearningResourceService.getLabResourcesLazy();
+          this._labLoaded = true;
+        } finally {
+          this._courseLoading = false;
+        }
+      }
+      return;
+    }
+
+    if (this.lmsSection === 'courses' && this.activeSubjectId) {
+      await this._loadSubjectResourcesIfNeeded(this.activeSubjectId);
+      return;
+    }
+
+    if (['materials', 'assignments', 'videos', 'quizzes'].includes(this.lmsSection)) {
+      const student = this.students && this.students[0];
+      if (!student) return;
+      const scopedSubjects = this._getScopedStudentSubjects(student);
+      const subIds = scopedSubjects.map(s => s.id).filter(Boolean);
+      if (subIds.length === 0) {
+        this.allResources = [];
+        return;
+      }
+      if (typeof LearningResourceService !== 'undefined' && LearningResourceService.getResourcesForSubjectsLazy) {
+        this._courseLoading = true;
+        App.renderCurrentView();
+        try {
+          this.allResources = await LearningResourceService.getResourcesForSubjectsLazy(subIds, { limitPerChunk: 60 });
+        } finally {
+          this._courseLoading = false;
+        }
+      }
+    }
   },
 
   async fetchData() {
@@ -895,10 +1242,9 @@ const DigitalLearningView = {
 
     try {
       const user = authService.getCurrentUser();
-      
+
       const fetchPromise = (async () => {
         if (user && user.role && user.role.toUpperCase() === 'STUDENT') {
-          // 1. Safe Auth State: Use existing user profile rather than querying all students
           let student = null;
           if (typeof studentService !== 'undefined' && studentService.resolveStudentProfile) {
             try {
@@ -908,102 +1254,70 @@ const DigitalLearningView = {
             }
           }
           if (!student) {
-            student = { 
-              id: user.uid || user.id, 
-              name: user.name || user.displayName || 'Student', 
-              email: user.email, 
-              department: user.department || 'CSE', 
-              semester: user.semester || 1 
+            student = {
+              id: user.uid || user.id,
+              name: user.name || user.displayName || 'Student',
+              email: user.email,
+              department: user.department || 'CSE',
+              semester: user.semester || 1
             };
           }
           this.students = [student];
-          
-          // 2. Optimized Subjects: Fetch subjects for this department/semester safely
+
+          // Fetch only lightweight department subject metadata
           this.subjects = [];
           if (typeof subjectService !== 'undefined') {
-             const allSubjs = (subjectService.getSubjects && typeof subjectService.getSubjects === 'function') ? subjectService.getSubjects() : [];
-             if (window.FirebaseService && window.FirebaseService.db) {
-               try {
-                 const snap = await window.FirebaseService.db.collection('subjects')
-                    .where('department', '==', student.department)
-                    .get();
-                 this.subjects = snap.docs.map(d => ({id: d.id, ...d.data()}));
-               } catch (err) {
-                 this.subjects = allSubjs.filter(s => s.department === student.department);
-               }
-             }
-             if (!this.subjects || this.subjects.length === 0) {
-               this.subjects = allSubjs.filter(s => s.department === student.department);
-             }
-          }
-          
-          // 3. Optimized Learning Resources: Fetch resources for ALL subjects relevant to the student
-          this.allResources = [];
-          if (window.FirebaseService && window.FirebaseService.db) {
-              let facultyRes = [];
-              
-              if (this.subjects && this.subjects.length > 0) {
-                const subjectIds = this.subjects.map(s => s.id);
-                // Chunk queries into groups of 10 to satisfy Firestore 'in' limits
-                for (let i = 0; i < subjectIds.length; i += 10) {
-                  const chunk = subjectIds.slice(i, i + 10);
-                  try {
-                    const snap = await window.FirebaseService.db.collection('learningResources')
-                        .where('subjectId', 'in', chunk)
-                        .where('status', '==', 'ACTIVE')
-                        .get();
-                    facultyRes.push(...snap.docs.map(d => ({id: d.id, ...d.data()})));
-                  } catch(e) {
-                    console.error("Error fetching chunk of learning resources", e);
-                  }
-                }
+            const allSubjs = (subjectService.getSubjects && typeof subjectService.getSubjects === 'function') ? subjectService.getSubjects() : [];
+            if (window.FirebaseService && window.FirebaseService.db) {
+              try {
+                const snap = await window.FirebaseService.db.collection('subjects')
+                  .where('department', '==', student.department)
+                  .get();
+                this.subjects = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              } catch (err) {
+                this.subjects = allSubjs.filter(s => s.department === student.department);
               }
-              
-              const allMap = new Map();
-              facultyRes.forEach(r => allMap.set(r.id, r));
-              this.allResources = Array.from(allMap.values());
-          } else {
-              const allRes = await LearningResourceService.getAllResources();
-              const subIds = this.subjects.map(s => s.id);
-              this.allResources = allRes.filter(r => subIds.includes(r.subjectId) && r.status === 'ACTIVE');
+            }
+            if (!this.subjects || this.subjects.length === 0) {
+              this.subjects = allSubjs.filter(s => s.department === student.department);
+            }
           }
 
+          // Lazy-load ONLY what the currently visible LMS section needs (0 resources loaded for My Courses overview!)
+          await this._ensureSectionResourcesLoaded();
         } else if (user && AuthorizationService.isAcademicStaff(user)) {
-           // Faculty logic
-           if (typeof facultyService !== 'undefined') {
-             if (window.FirebaseService && window.FirebaseService.db) {
-                try {
-                  const snap = await window.FirebaseService.db.collection('faculties').where('email', '==', user.email).limit(1).get();
-                  this.faculty = snap.docs.map(d => ({id: d.id, ...d.data()}));
-                } catch (err) {
-                  this.faculty = facultyService.getFaculty ? facultyService.getFaculty() : [];
-                }
-             } else {
+          if (typeof facultyService !== 'undefined') {
+            if (window.FirebaseService && window.FirebaseService.db) {
+              try {
+                const snap = await window.FirebaseService.db.collection('faculties').where('email', '==', user.email).limit(1).get();
+                this.faculty = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              } catch (err) {
                 this.faculty = facultyService.getFaculty ? facultyService.getFaculty() : [];
-             }
-           }
-           
-           if (typeof subjectService !== 'undefined') {
-              this.subjects = subjectService.getSubjectsFromFirestore ? await subjectService.getSubjectsFromFirestore() : (subjectService.getSubjects ? subjectService.getSubjects() : []);
-           }
-           
-           if (typeof assignmentService !== 'undefined') {
-             const allAssignments = await assignmentService.getAssignments();
-             this.assignments = allAssignments.filter(a => a.facultyId === (user.uid || user.id));
-           }
-           
-           this.allResources = await LearningResourceService.getAllResources();
-           this.myResources = this.allResources.filter(r => r.facultyId === (user.uid || user.id) || r.uploadedBy === user.email);
+              }
+            } else {
+              this.faculty = facultyService.getFaculty ? facultyService.getFaculty() : [];
+            }
+          }
+
+          if (typeof subjectService !== 'undefined') {
+            this.subjects = subjectService.getSubjectsFromFirestore ? await subjectService.getSubjectsFromFirestore() : (subjectService.getSubjects ? subjectService.getSubjects() : []);
+          }
+
+          if (typeof assignmentService !== 'undefined') {
+            const allAssignments = await assignmentService.getAssignments();
+            this.assignments = allAssignments.filter(a => a.facultyId === (user.uid || user.id));
+          }
+
+          this.allResources = await LearningResourceService.getAllResources();
+          this.myResources = this.allResources.filter(r => r.facultyId === (user.uid || user.id) || r.uploadedBy === user.email);
         } else {
-           // Admin logic
-           if (typeof subjectService !== 'undefined') {
-              this.subjects = subjectService.getSubjectsFromFirestore ? await subjectService.getSubjectsFromFirestore() : (subjectService.getSubjects ? subjectService.getSubjects() : []);
-           }
-           this.allResources = await LearningResourceService.getAllResources();
+          if (typeof subjectService !== 'undefined') {
+            this.subjects = subjectService.getSubjectsFromFirestore ? await subjectService.getSubjectsFromFirestore() : (subjectService.getSubjects ? subjectService.getSubjects() : []);
+          }
+          this.allResources = await LearningResourceService.getAllResources();
         }
       })();
 
-      // 4. Timeout Protection: Stop waiting after 10 seconds to prevent permanent freezing
       const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Request timed out')), 10000));
       await Promise.race([fetchPromise, timeoutPromise]);
 
@@ -1021,19 +1335,27 @@ const DigitalLearningView = {
     }
   },
 
-  selectStudentSemester(sem) {
-    this._studentSemInitialized = true;
-    this.selectedSemester = sem || 'ALL';
-    this.activeSubjectId = null;
-    App.renderCurrentView();
-  },
-
   afterRender() {
     if (!this.initialized && !this._isFetching && !this.error) {
-       this.fetchData();
+      this.fetchData();
+      return;
+    }
+    const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
+    if (user && user.role && user.role.toUpperCase() === 'STUDENT' && !this._courseLoading) {
+      if (this.lmsSection === 'courses' && this.activeSubjectId && !this._subjectResourcesMap[this.activeSubjectId]) {
+        this._ensureSectionResourcesLoaded().then(() => App.renderCurrentView());
+      } else if (['materials', 'assignments', 'videos', 'quizzes'].includes(this.lmsSection) && (!this.allResources || this.allResources.length === 0)) {
+        // Avoid infinite loop: mark section attempted once per view/semester
+        const attemptKey = `${this.lmsSection}:${this.selectedSemester}`;
+        if (this._lastSectionAttempt !== attemptKey) {
+          this._lastSectionAttempt = attemptKey;
+          this._ensureSectionResourcesLoaded().then(() => App.renderCurrentView());
+        }
+      } else if ((this.activeTab === 'LAB' || this.lmsSection === 'lab') && !this._labLoaded) {
+        this._ensureSectionResourcesLoaded().then(() => App.renderCurrentView());
+      }
     }
   }
 };
 
 window.DigitalLearningView = DigitalLearningView;
-

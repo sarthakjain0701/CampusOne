@@ -64,6 +64,9 @@ const authService = {
     if (window.notificationService && window.notificationService.clearCache) {
       window.notificationService.clearCache();
     }
+    if (window.LearningResourceService && window.LearningResourceService.clearCache) {
+      window.LearningResourceService.clearCache();
+    }
     if (window.FirebaseService) {
       try {
         await window.FirebaseService.signOut();

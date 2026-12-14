@@ -3,8 +3,81 @@
    ========================================================================== */
 
 const ExamFormService = {
+  TIMEZONE: 'Asia/Kolkata',
+
   get db() {
     return window.FirebaseService ? window.FirebaseService.db : null;
+  },
+
+  getCurrentIstDateString(now = new Date()) {
+    const dt = now instanceof Date ? now : new Date(now);
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: this.TIMEZONE,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(dt);
+    const map = {};
+    parts.forEach(p => {
+      if (p.type !== 'literal') map[p.type] = p.value;
+    });
+    return `${map.year}-${map.month}-${map.day}`;
+  },
+
+  getDeadlineCutoffMs(endDateInput) {
+    if (endDateInput === null || endDateInput === undefined) return NaN;
+    const raw = String(endDateInput).trim();
+    if (!raw) return NaN;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      return Date.parse(`${raw}T23:59:59.999+05:30`);
+    }
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?$/.test(raw)) {
+      return Date.parse(`${raw}+05:30`);
+    }
+    return Date.parse(raw);
+  },
+
+  isExamPeriodExpired(period, now = new Date()) {
+    if (!period) return false;
+    const nowTs = (now instanceof Date) ? now.getTime() : Number(now);
+    if (!Number.isFinite(nowTs)) return false;
+
+    if (typeof period.deadlineEpochMs === 'number' && Number.isFinite(period.deadlineEpochMs)) {
+      return nowTs > period.deadlineEpochMs;
+    }
+
+    const rawEnd = period.endDate || period.deadline || period.lastDate;
+    if (!rawEnd) return false;
+
+    const cutoffMs = this.getDeadlineCutoffMs(rawEnd);
+    if (Number.isFinite(cutoffMs)) {
+      return nowTs > cutoffMs;
+    }
+
+    return this.getCurrentIstDateString(new Date(nowTs)) > String(rawEnd).trim();
+  },
+
+  getNextExpiryDelayMs(periods, now = new Date()) {
+    const nowTs = (now instanceof Date) ? now.getTime() : Number(now);
+    if (!Number.isFinite(nowTs) || !Array.isArray(periods)) return null;
+
+    let minDelay = Infinity;
+    for (const p of periods) {
+      if (!p || p.status !== 'OPEN' || this.isExamPeriodExpired(p, nowTs)) continue;
+      const cutoffMs = (typeof p.deadlineEpochMs === 'number' && Number.isFinite(p.deadlineEpochMs))
+        ? p.deadlineEpochMs
+        : this.getDeadlineCutoffMs(p.endDate || p.deadline || p.lastDate);
+      if (Number.isFinite(cutoffMs) && cutoffMs >= nowTs) {
+        const delay = (cutoffMs + 1) - nowTs;
+        if (delay > 0 && delay < minDelay) {
+          minDelay = delay;
+        }
+      }
+    }
+
+    if (!Number.isFinite(minDelay)) return null;
+    // Clamp to max signed 32-bit setTimeout duration (~24.8 days)
+    return Math.min(minDelay, 2147483647);
   },
 
   async getExamPeriods() {
@@ -20,7 +93,7 @@ const ExamFormService = {
 
   async getOpenExamPeriods() {
     const periods = await this.getExamPeriods();
-    return periods.filter(p => p.status === 'OPEN' || p.status === 'UPCOMING');
+    return periods.filter(p => (p.status === 'OPEN' || p.status === 'UPCOMING') && !this.isExamPeriodExpired(p));
   },
 
   async getAllSubmissions() {
@@ -112,6 +185,12 @@ const ExamFormService = {
     const periods = await this.getExamPeriods();
     const examPeriod = periods.find(p => p.id === data.examId);
     if (!examPeriod) throw new Error("Exam period not found.");
+    if (examPeriod.status !== 'OPEN') {
+      throw new Error("Examination form is not currently open for applications.");
+    }
+    if (this.isExamPeriodExpired(examPeriod)) {
+      throw new Error("Form Expired: The application deadline has passed (Asia/Kolkata).");
+    }
 
     const studentEmail = String(
       data.studentEmail ||
@@ -148,6 +227,18 @@ const ExamFormService = {
     const form = await this.getExamFormById(id);
     if (!form) throw new Error("Examination form not found.");
     if (form.status !== 'NOT_SUBMITTED') throw new Error("Form is already submitted or reviewed.");
+
+    let examPeriod = null;
+    try {
+      if (form.examId && this.db) {
+        const periodDoc = await this.db.collection('examPeriods').doc(form.examId).get();
+        if (periodDoc.exists) examPeriod = { id: periodDoc.id, ...periodDoc.data() };
+      }
+    } catch (_) {}
+
+    if (!examPeriod || examPeriod.status !== 'OPEN' || this.isExamPeriodExpired(examPeriod)) {
+      throw new Error("Form Expired: Applications cannot be submitted after the deadline (Asia/Kolkata).");
+    }
 
     let student = null;
     const lookupEmail = String(form.studentEmail || (String(form.studentId || '').includes('@') ? form.studentId : '')).toLowerCase().trim();
@@ -294,14 +385,20 @@ const ExamFormService = {
     if (!Validation.isRequired(data.name)) throw new Error("Exam Name is required.");
     if (!Validation.isRequired(data.startDate)) throw new Error("Start Date is required.");
     if (!Validation.isRequired(data.endDate)) throw new Error("End Date is required.");
+    if (String(data.endDate).trim() < String(data.startDate).trim()) {
+      throw new Error("End Date cannot be earlier than Start Date.");
+    }
 
-    const nowDate = new Date().toISOString().split('T')[0];
+    const nowDate = this.getCurrentIstDateString();
+    const cutoffMs = this.getDeadlineCutoffMs(data.endDate);
     const newPeriod = {
       name: data.name.trim(),
       academicYear: data.academicYear || (window.PAMS_CONFIG && window.PAMS_CONFIG.ACADEMIC_YEAR) || "2025–26",
       semester: Number(data.semester || 2),
       startDate: data.startDate,
       endDate: data.endDate,
+      deadlineEpochMs: Number.isFinite(cutoffMs) ? cutoffMs : null,
+      deadlineTimezone: this.TIMEZONE,
       status: data.status || 'OPEN',
       createdAt: nowDate,
       updatedAt: nowDate

@@ -67,6 +67,35 @@ service cloud.firestore {
              getHallTicket(ticketId).data.studentId == request.auth.uid;
     }
 
+    function getExamPeriod(examId) {
+      return get(/databases/$(database)/documents/examPeriods/$(examId));
+    }
+
+    // End of endDate in Asia/Kolkata (23:59:59.999 IST) == 18:30:00.000 UTC on endDate
+    function isExamPeriodEndDateUnexpiredIST(endDate) {
+      return endDate is string &&
+             endDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             request.time < timestamp.date(
+               int(endDate.split('-')[0]),
+               int(endDate.split('-')[1]),
+               int(endDate.split('-')[2])
+             ) + duration.time(18, 30, 0, 0);
+    }
+
+    function isExamPeriodOpenAndUnexpired(examId) {
+      return examId is string &&
+             exists(/databases/$(database)/documents/examPeriods/$(examId)) &&
+             getExamPeriod(examId).data.status == 'OPEN' &&
+             (
+               (getExamPeriod(examId).data.keys().hasAny(['deadlineEpochMs']) &&
+                getExamPeriod(examId).data.deadlineEpochMs is int &&
+                request.time.toMillis() <= getExamPeriod(examId).data.deadlineEpochMs)
+               ||
+               (!getExamPeriod(examId).data.keys().hasAny(['deadlineEpochMs']) &&
+                isExamPeriodEndDateUnexpiredIST(getExamPeriod(examId).data.endDate))
+             );
+    }
+
     // ============================================================
     // Admins
     // ============================================================
@@ -405,6 +434,7 @@ service cloud.firestore {
 
       allow create: if isAdmin() ||
                     (isStudent() &&
+                     isExamPeriodOpenAndUnexpired(request.resource.data.examId) &&
                      (request.resource.data.studentEmail == getUserEmail() ||
                       request.resource.data.studentId == getUserEmail()) &&
                      request.resource.data.status in ['NOT_SUBMITTED', 'SUBMITTED', 'MANUAL_REVIEW_REQUIRED'] &&
@@ -412,6 +442,8 @@ service cloud.firestore {
 
       allow update: if isAdmin() ||
                     (isStudent() &&
+                     isExamPeriodOpenAndUnexpired(resource.data.examId) &&
+                     request.resource.data.examId == resource.data.examId &&
                      (resource.data.studentEmail == getUserEmail() ||
                       resource.data.studentId == getUserEmail()) &&
                      resource.data.status == 'NOT_SUBMITTED' &&
