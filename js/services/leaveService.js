@@ -363,7 +363,54 @@ const LeaveService = {
     return doc.exists ? { id: doc.id, ...doc.data() } : null;
   },
 
+  _workerUrl() {
+    return (window.PAMS_CONFIG && window.PAMS_CONFIG.LEAVE_WORKER_URL)
+      ? String(window.PAMS_CONFIG.LEAVE_WORKER_URL).replace(/\/$/, '')
+      : null;
+  },
+
+  async _callLeaveWorker(path, body) {
+    const base = this._workerUrl();
+    if (!base) {
+      throw new Error('Trusted Leave backend URL is not configured.');
+    }
+    const rawUser = window.FirebaseService && window.FirebaseService.rawFirebaseUser
+      ? window.FirebaseService.rawFirebaseUser
+      : (window.firebase && firebase.auth ? firebase.auth().currentUser : null);
+    const idToken = rawUser && typeof rawUser.getIdToken === 'function' ? await rawUser.getIdToken() : '';
+    if (!idToken) throw new Error('Authentication token unavailable. Please sign in again.');
+
+    let resp;
+    try {
+      resp = await fetch(`${base}${path}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          authorization: `Bearer ${idToken}`
+        },
+        body: JSON.stringify(body)
+      });
+    } catch (_) {
+      throw new Error(`Trusted Leave backend (${base}) is unavailable. No direct client write was attempted.`);
+    }
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      throw new Error(data.error || `Leave backend rejected request (HTTP ${resp.status}).`);
+    }
+    return data;
+  },
+
   async submitLeaveApplication(payload, actorUser = null) {
+    if (this._workerUrl()) {
+      return this._callLeaveWorker('/api/leave/submit', {
+        leaveType: payload.leaveType,
+        fromDate: payload.fromDate,
+        toDate: payload.toDate,
+        dayMode: payload.dayMode || 'FULL_DAY',
+        reason: payload.reason,
+        periodKey: payload.periodKey || (window.PAMS_CONFIG && window.PAMS_CONFIG.ACADEMIC_YEAR) || '2026-27'
+      });
+    }
     const user = this._getActor(actorUser);
     if (!user || String(user.role || '').toUpperCase() !== 'FACULTY') {
       throw new Error('Only authenticated faculty members can apply for leave.');
@@ -609,6 +656,9 @@ const LeaveService = {
   },
 
   async processHodDecision(appId, decision, remarks = '', actorUser = null) {
+    if (this._workerUrl()) {
+      return this._callLeaveWorker('/api/leave/decision', { applicationId: appId, decision, remarks });
+    }
     const user = this._getActor(actorUser);
     const uid = this._getUid(user);
     const email = this._getEmail(user);
@@ -666,6 +716,9 @@ const LeaveService = {
   },
 
   async processLevel2Decision(appId, decision, remarks = '', designation = 'PRINCIPAL', actorUser = null) {
+    if (this._workerUrl()) {
+      return this._callLeaveWorker('/api/leave/decision', { applicationId: appId, decision, remarks });
+    }
     const user = this._getActor(actorUser);
     const uid = this._getUid(user);
     const email = this._getEmail(user);
@@ -725,6 +778,9 @@ const LeaveService = {
    * - Appends immutable approvalHistory entry
    */
   async processFinalDecision(appId, decision, remarks = '', actorUser = null) {
+    if (this._workerUrl()) {
+      return this._callLeaveWorker('/api/leave/decision', { applicationId: appId, decision, remarks });
+    }
     const user = this._getActor(actorUser);
     const uid = this._getUid(user);
     const email = this._getEmail(user);

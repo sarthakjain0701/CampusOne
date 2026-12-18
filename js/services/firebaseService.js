@@ -34,12 +34,23 @@ const FirebaseService = {
         if (window.firebase) {
           this.auth = window.firebase.auth();
           this.db = window.firebase.firestore();
-          try {
-            if (typeof window.firebase.storage === 'function') {
-              this.storage = window.firebase.storage();
+          const isLocalUat = Boolean(
+            window.PAMS_CONFIG &&
+            window.PAMS_CONFIG.LOCAL_UAT_MODE === true &&
+            ['127.0.0.1', 'localhost'].includes(window.location.hostname)
+          );
+          if (isLocalUat) {
+            this.auth.useEmulator(window.PAMS_CONFIG.AUTH_EMULATOR_URL || 'http://127.0.0.1:9099', { disableWarnings: true });
+            this.db.useEmulator(window.PAMS_CONFIG.FIRESTORE_EMULATOR_HOST || '127.0.0.1', window.PAMS_CONFIG.FIRESTORE_EMULATOR_PORT || 8080);
+            console.info('[FirebaseService] Connected to LOCAL UAT EMULATORS (demo-campusone). Production disabled.');
+          } else {
+            try {
+              if (typeof window.firebase.storage === 'function') {
+                this.storage = window.firebase.storage();
+              }
+            } catch (sErr) {
+              console.warn('Firebase Storage init notice:', sErr);
             }
-          } catch (sErr) {
-            console.warn('Firebase Storage init notice:', sErr);
           }
           
           // Enable offline cache if available
