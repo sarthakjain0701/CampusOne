@@ -4,5 +4,6 @@ main = "worker.js"
 compatibility_date = "2026-12-01"
 
 [triggers]
-# Runs daily at 00:00 Asia/Kolkata (18:30 UTC)
-crons = ["30 18 * * *"]
+# 1) "30 18 * * *"  -> Daily 00:00 Asia/Kolkata (Semester Promotion + Library Day 13/14/15 reminders)
+# 2) "*/10 * * * *" -> Every 10 minutes (Quiz deadline reminders + FCM push retry queue)
+crons = ["30 18 * * *", "*/10 * * * *"]

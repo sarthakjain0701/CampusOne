@@ -25,6 +25,10 @@ window.PAMS_CONFIG = {
 
   FCM_VAPID_PUBLIC_KEY: null,
 
+  // Optional deployed Cloudflare Worker base URL for trusted quiz grading & server time.
+  // Leave null on local Spark-only setup; rules enforce deadline & duplicate protection.
+  QUIZ_WORKER_URL: null,
+
   FIREBASE_CONFIG: {
     apiKey: "AIzaSyCxbPjFbFhdczPtqigpiJi8NmZHnVuB-M8",
     authDomain: "poornima-attendance-syst-aa3f1.firebaseapp.com",

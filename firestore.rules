@@ -97,6 +97,64 @@ service cloud.firestore {
     }
 
     // ============================================================
+    // Requirement 5: Quiz Helpers (Least-Privilege & Server-Time)
+    // ============================================================
+
+    function getStudentProfile() {
+      return get(/databases/$(database)/documents/authorizedUsers/$(getUserEmail())).data;
+    }
+
+    function getFacultyProfile() {
+      return get(/databases/$(database)/documents/faculties/$(getUserEmail())).data;
+    }
+
+    function getQuiz(quizId) {
+      return get(/databases/$(database)/documents/quizzes/$(quizId));
+    }
+
+    function isQuizOwner(quizId) {
+      return quizId is string &&
+             exists(/databases/$(database)/documents/quizzes/$(quizId)) &&
+             (getQuiz(quizId).data.createdByUid == request.auth.uid ||
+              getQuiz(quizId).data.createdByEmail == getUserEmail());
+    }
+
+    function isFacultyAssignedToSubject(subjectId) {
+      return isFaculty() &&
+             subjectId is string &&
+             subjectId.size() > 0 &&
+             (
+               exists(/databases/$(database)/documents/facultySubjectAssignments/$(request.auth.uid + '_' + subjectId)) ||
+               (getFacultyProfile().keys().hasAny(['assignedSubjects']) &&
+                getFacultyProfile().assignedSubjects is list &&
+                subjectId in getFacultyProfile().assignedSubjects)
+             );
+    }
+
+    function isStudentEligibleForQuizData(quizData) {
+      return isStudent() &&
+             quizData.status == 'PUBLISHED' &&
+             getStudentProfile().department == quizData.department &&
+             int(getStudentProfile().semester) == int(quizData.semester) &&
+             (!quizData.keys().hasAny(['programme']) ||
+              quizData.programme == null ||
+              quizData.programme == '' ||
+              quizData.programme == 'ALL' ||
+              getStudentProfile().programme == quizData.programme) &&
+             (!quizData.keys().hasAny(['section']) ||
+              quizData.section == null ||
+              quizData.section == '' ||
+              quizData.section == 'ALL' ||
+              getStudentProfile().section == quizData.section);
+    }
+
+    function isStudentEligibleForQuiz(quizId) {
+      return quizId is string &&
+             exists(/databases/$(database)/documents/quizzes/$(quizId)) &&
+             isStudentEligibleForQuizData(getQuiz(quizId).data);
+    }
+
+    // ============================================================
     // Admins
     // ============================================================
 
@@ -525,6 +583,14 @@ service cloud.firestore {
       allow create: if isAdmin() ||
                     (isFaculty() &&
                      request.resource.data.category in ['ATTENDANCE_SHORTAGE', 'EXAM_RESULTS_PUBLISHED', 'TIMETABLE_CHANGE', 'ATTENDANCE', 'RESULT', 'TIMETABLE']) ||
+                    (isFaculty() &&
+                     request.resource.data.category == 'QUIZ_PUBLISHED' &&
+                     request.resource.data.recipientId != 'ALL' &&
+                     request.resource.data.recipientUid is string &&
+                     request.resource.data.recipientEmail is string &&
+                     isQuizOwner(request.resource.data.quizId) &&
+                     getQuiz(request.resource.data.quizId).data.status == 'PUBLISHED' &&
+                     docId == ('quiz-pub-' + request.resource.data.quizId + '-' + request.resource.data.recipientUid)) ||
                     (isLibrarian() &&
                      request.resource.data.category in ['LIBRARY_TRANSACTION', 'LIBRARY_REMINDER_FINE', 'LIBRARY']);
 
@@ -625,6 +691,126 @@ service cloud.firestore {
                     (isLabAssistant() && request.resource.data.reportedByUid == request.auth.uid);
 
       allow update, delete: if isAdmin();
+    }
+
+    // ============================================================
+    // Requirement 5: Quizzes, Protected Answer Keys & Submissions
+    // ============================================================
+
+    match /facultySubjectAssignments/{assignId} {
+      allow read: if isAdmin() ||
+                  (isFaculty() && resource.data.facultyUid == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    match /quizzes/{quizId} {
+      allow read: if isAdmin() ||
+                  (isFaculty() &&
+                   (resource.data.createdByUid == request.auth.uid ||
+                    resource.data.createdByEmail == getUserEmail())) ||
+                  (isStudent() && isStudentEligibleForQuizData(resource.data));
+
+      allow create: if (isAdmin() ||
+                        (isFaculty() &&
+                         request.resource.data.createdByUid == request.auth.uid &&
+                         request.resource.data.createdByEmail == getUserEmail() &&
+                         isFacultyAssignedToSubject(request.resource.data.subjectId))) &&
+                    request.resource.data.status in ['DRAFT', 'PUBLISHED'] &&
+                    request.resource.data.subjectId is string &&
+                    request.resource.data.department is string &&
+                    request.resource.data.semester is int &&
+                    request.resource.data.deadlineEpochMs is int &&
+                    request.resource.data.questions is list &&
+                    !request.resource.data.keys().hasAny(['answerKey', 'correctAnswers', 'markingScheme', 'correctOption']);
+
+      allow update: if (isAdmin() ||
+                        (isFaculty() &&
+                         (resource.data.createdByUid == request.auth.uid ||
+                          resource.data.createdByEmail == getUserEmail()) &&
+                         isFacultyAssignedToSubject(resource.data.subjectId))) &&
+                    request.resource.data.createdByUid == resource.data.createdByUid &&
+                    request.resource.data.createdByEmail == resource.data.createdByEmail &&
+                    request.resource.data.subjectId == resource.data.subjectId &&
+                    request.resource.data.department == resource.data.department &&
+                    request.resource.data.semester == resource.data.semester &&
+                    !request.resource.data.keys().hasAny(['answerKey', 'correctAnswers', 'markingScheme', 'correctOption']) &&
+                    // Once published or submitted, prevent reverting to DRAFT or altering questions/marks that invalidate attempts
+                    (!(resource.data.status == 'PUBLISHED' && request.resource.data.status == 'DRAFT')) &&
+                    (!(resource.data.get('hasSubmissions', false) == true || resource.data.get('submissionCount', 0) > 0) ||
+                      (request.resource.data.questions == resource.data.questions &&
+                       request.resource.data.totalMarks == resource.data.totalMarks &&
+                       request.resource.data.version == resource.data.version));
+
+      allow delete: if (isAdmin() ||
+                        (isFaculty() &&
+                         (resource.data.createdByUid == request.auth.uid ||
+                          resource.data.createdByEmail == getUserEmail()))) &&
+                    resource.data.status == 'DRAFT' &&
+                    resource.data.get('hasSubmissions', false) == false &&
+                    resource.data.get('submissionCount', 0) == 0;
+    }
+
+    match /quizAnswerKeys/{quizId} {
+      // STRICT: Students can NEVER read or write answer keys under any condition.
+      allow read: if isAdmin() ||
+                  (isFaculty() && isQuizOwner(quizId) && isFacultyAssignedToSubject(resource.data.subjectId));
+
+      allow create: if isAdmin() ||
+                    (isFaculty() &&
+                     isQuizOwner(quizId) &&
+                     isFacultyAssignedToSubject(request.resource.data.subjectId) &&
+                     request.resource.data.quizId == quizId);
+
+      allow update: if isAdmin() ||
+                    (isFaculty() &&
+                     isQuizOwner(quizId) &&
+                     isFacultyAssignedToSubject(resource.data.subjectId) &&
+                     getQuiz(quizId).data.get('hasSubmissions', false) == false &&
+                     getQuiz(quizId).data.get('submissionCount', 0) == 0);
+
+      allow delete: if isAdmin() &&
+                    (!exists(/databases/$(database)/documents/quizzes/$(quizId)) ||
+                     (getQuiz(quizId).data.status == 'DRAFT' &&
+                      getQuiz(quizId).data.get('hasSubmissions', false) == false));
+    }
+
+    match /quizSubmissions/{submissionId} {
+      allow read: if isAdmin() ||
+                  (isFaculty() && isQuizOwner(resource.data.quizId)) ||
+                  (isStudent() &&
+                   resource.data.studentUid == request.auth.uid &&
+                   resource.data.studentEmail == getUserEmail() &&
+                   submissionId == (resource.data.quizId + '_' + request.auth.uid));
+
+      allow create: if isStudent() &&
+                    request.resource.data.quizId is string &&
+                    submissionId == (request.resource.data.quizId + '_' + request.auth.uid) &&
+                    !exists(/databases/$(database)/documents/quizSubmissions/$(submissionId)) &&
+                    request.resource.data.studentUid == request.auth.uid &&
+                    request.resource.data.studentEmail == getUserEmail() &&
+                    isStudentEligibleForQuiz(request.resource.data.quizId) &&
+                    getQuiz(request.resource.data.quizId).data.status == 'PUBLISHED' &&
+                    request.resource.data.quizVersion == getQuiz(request.resource.data.quizId).data.version &&
+                    request.time.toMillis() < getQuiz(request.resource.data.quizId).data.deadlineEpochMs &&
+                    request.resource.data.answers is map &&
+                    request.resource.data.status == 'SUBMITTED_PENDING_GRADE' &&
+                    request.resource.data.submittedAt == request.time &&
+                    !request.resource.data.keys().hasAny([
+                      'score', 'totalMarks', 'percentage', 'passed', 'breakdown',
+                      'gradedAt', 'gradedBy', 'gradingStatus', 'eligibility',
+                      'isLate', 'overrideDeadline', 'remindersCancelled'
+                    ]);
+
+      // Immutable submitted records: students and faculty cannot modify or delete submissions.
+      // Trusted backend service account bypasses rules; Admin update allowed only for grading metadata preservation.
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    match /quizReminderStates/{stateId} {
+      allow read: if isAdmin() ||
+                  (isStudent() && resource.data.studentUid == request.auth.uid);
+      allow write: if isAdmin();
     }
 
     // ============================================================

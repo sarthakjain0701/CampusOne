@@ -9,7 +9,7 @@ const ERP_STUDENT_ROUTES = [
   'exam-results', 'mid-term-marks', 'hall-ticket', 'exam-form',
   'library', 'digital-id', 'holiday-calendar'
 ];
-const LMS_STUDENT_ROUTES = ['digital-learning', 'timetable'];
+const LMS_STUDENT_ROUTES = ['digital-learning', 'quizzes', 'timetable'];
 const SHARED_STUDENT_ROUTES = ['notifications', 'profile', 'change-password'];
 
 const App = {
@@ -485,6 +485,7 @@ const App = {
       { id: 'admin-lab-reports', label: 'Lab Problem Reports', icon: 'wrench', roles: ['ADMIN'] },
 
       { id: 'digital-learning', label: 'Digital Learning', icon: 'book-open', roles: ['ADMIN', 'FACULTY', 'LAB_ASSISTANT', 'STUDENT'] },
+      { id: 'quizzes', label: 'Quizzes', icon: 'help-circle', roles: ['ADMIN', 'FACULTY', 'STUDENT'] },
       { id: 'timetable', label: 'Timetable', icon: 'calendar', roles: ['ADMIN', 'FACULTY', 'STUDENT'] },
       { id: 'exam-results', label: 'Exam Results', icon: 'award', roles: ['ADMIN', 'STUDENT'] },
       { id: 'mid-term-marks', label: 'Mid-Term Marks', icon: 'file-spreadsheet', roles: ['ADMIN', 'FACULTY', 'STUDENT'] },
@@ -523,6 +524,7 @@ const App = {
       'attendance-history': 'Attendance History',
       'attendance-assignments': 'Faculty Attendance Assignments',
       'digital-learning': 'Digital Learning Portal',
+      'quizzes': 'Quizzes & Assessments',
       'timetable': 'Semester Timetable',
       'exam-results': 'Examination Results',
       'mid-term-marks': 'Mid-Term Marks',
@@ -610,6 +612,7 @@ const App = {
       'attendance-history': window.AttendanceHistoryView,
       'attendance-assignments': window.AttendanceAssignmentsView,
       'digital-learning': (user && user.role === 'LAB_ASSISTANT') ? window.DigitalLearningLabAssistantView : window.DigitalLearningView,
+      'quizzes': window.QuizView,
       'timetable': window.TimetableView,
       'exam-results': window.ExamResultsView,
       'mid-term-marks': window.MidTermMarksView,
@@ -758,6 +761,8 @@ const App = {
       } else if (window.DigitalLearningView && window.DigitalLearningView.afterRender) {
         window.DigitalLearningView.afterRender();
       }
+    } else if (this.currentView === 'quizzes' && window.QuizView && window.QuizView.afterRender) {
+      window.QuizView.afterRender();
     } else if (this.currentView === 'notifications' && window.NotificationsView && window.NotificationsView.afterRender) {
       window.NotificationsView.afterRender();
     } else if (this.currentView === 'profile' && window.ProfileView && window.ProfileView.afterRender) {
