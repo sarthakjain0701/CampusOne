@@ -6,6 +6,9 @@ import {
   REMINDER_WINDOWS,
   selectDueReminderWindow,
   calculateQuizScore,
+  verifyFirebaseIdToken,
+  createFcmHttpV1Sender,
+  processPendingSubmissions,
   processQuizDeadlineReminders,
   handleQuizSubmission
 } from '../cloudflare-worker/campusone-scheduler/worker.js';
@@ -524,6 +527,417 @@ await runScenario('28. [UNIT] Deadline change updates authoritative epoch, IST d
   assert.equal(updated.deadlineVersion, 2);
   assert.equal(savedPatch.deadlineEpochMs, Date.parse('2026-12-22T20:00:00+05:30'));
   assert.ok(savedPatch.deadlineIstDisplay.includes('IST'));
+});
+
+await runScenario('29. [EMULATOR] Hardened negative security tests (nested key, counter reset, audience spoof, enrollment, cancel race)', async () => {
+  // Nested answer inside questions[0] DENIED
+  const nestedKey = await fsReq('PATCH', 'quizzes/QZ_NESTED', TOKENS.facultyAssigned, toFsDoc({
+    quizId: 'QZ_NESTED', title: 'Nested Leak', subjectId: 'SUB_DSA',
+    programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A',
+    createdByUid: 'uid-fac-q1', createdByEmail: 'fac_quiz1@poornima.org',
+    status: 'PUBLISHED', version: 1, deadlineEpochMs: FUTURE_DEADLINE_MS,
+    questions: [{ ...BASE_QUESTIONS[0], correctOptionIndex: 1 }],
+    totalMarks: 2, hasSubmissions: false, submissionCount: 0
+  }));
+  assert.equal(nestedKey.status, 403, `Nested answer leak must be 403, got ${nestedKey.status}`);
+
+  // Faculty resetting hasSubmissions/submissionCount on QZ_LOCKED DENIED
+  const resetFlag = await fsReq('PATCH', 'quizzes/QZ_LOCKED?updateMask.fieldPaths=hasSubmissions', TOKENS.facultyAssigned, toFsDoc({ hasSubmissions: false }));
+  assert.equal(resetFlag.status, 403, 'Faculty resetting hasSubmissions must be 403');
+  const resetCnt = await fsReq('PATCH', 'quizzes/QZ_LOCKED?updateMask.fieldPaths=submissionCount', TOKENS.facultyAssigned, toFsDoc({ submissionCount: 0 }));
+  assert.equal(resetCnt.status, 403, 'Faculty resetting submissionCount must be 403');
+
+  // Faculty notifying student outside quiz audience (ECE student for CSE quiz) DENIED
+  const outOfAudience = await fsReq('PATCH', 'notifications/quiz-pub-QZ_LIVE-uid-stu-q2', TOKENS.facultyAssigned, toFsDoc({
+    category: 'QUIZ_PUBLISHED', quizId: 'QZ_LIVE',
+    recipientUid: 'uid-stu-q2', recipientId: 'uid-stu-q2', recipientEmail: 'stu_quiz2@poornima.org',
+    title: 'Unauthorized Audience'
+  }));
+  assert.equal(outOfAudience.status, 403, 'Out-of-audience quiz notification must be 403');
+
+  // Faculty creating duplicate QUIZ_PUBLISHED with alternative doc ID DENIED
+  const altId = await fsReq('PATCH', 'notifications/quiz-pub-alt-1', TOKENS.facultyAssigned, toFsDoc({
+    category: 'QUIZ_PUBLISHED', quizId: 'QZ_LIVE',
+    recipientUid: 'uid-stu-q1', recipientId: 'uid-stu-q1', recipientEmail: 'stu_quiz1@poornima.org',
+    title: 'Duplicate Alt ID'
+  }));
+  assert.equal(altId.status, 403, 'Alternative notification doc ID must be 403');
+
+  // Faculty spoofing recipientId != recipientUid DENIED
+  const spoofRec = await fsReq('PATCH', 'notifications/quiz-pub-QZ_LIVE-uid-stu-q1', TOKENS.facultyAssigned, toFsDoc({
+    category: 'QUIZ_PUBLISHED', quizId: 'QZ_LIVE',
+    recipientUid: 'uid-stu-q1', recipientId: 'uid-stu-q2', recipientEmail: 'stu_quiz1@poornima.org'
+  }));
+  assert.equal(spoofRec.status, 403, 'Spoofed recipientId must be 403');
+
+  // Subject enrollment check: student enrolled ONLY in SUB_DBMS denied SUB_DSA quiz
+  await seedDoc('authorizedUsers/stu_unsub@poornima.org', {
+    uid: 'uid-stu-unsub', email: 'stu_unsub@poornima.org', role: 'STUDENT', status: 'ACTIVE',
+    programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A',
+    enrolledSubjects: ['SUB_DBMS']
+  });
+  const unsubToken = makeJwt('uid-stu-unsub', 'stu_unsub@poornima.org');
+  assert.equal((await fsReq('GET', 'quizzes/QZ_LIVE', unsubToken)).status, 403, 'Unenrolled subject student must be 403');
+
+  // Malformed extra field on submission DENIED
+  const extraFieldSub = await commitWithServerTime('quizSubmissions/QZ_LIVE_uid-stu-unsub', unsubToken, {
+    quizId: 'QZ_LIVE', studentUid: 'uid-stu-unsub', studentEmail: 'stu_unsub@poornima.org',
+    quizVersion: 1, answers: { q1: 1 }, status: 'SUBMITTED_PENDING_GRADE', maliciousExtra: 'payload'
+  });
+  assert.equal(extraFieldSub.status, 403, 'Submission with disallowed extra field must be 403');
+
+  // Cancelled quiz submission DENIED
+  await seedDoc('quizzes/QZ_CANCELLED', {
+    quizId: 'QZ_CANCELLED', title: 'Cancelled Quiz', subjectId: 'SUB_DSA',
+    programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A',
+    createdByUid: 'uid-fac-q1', createdByEmail: 'fac_quiz1@poornima.org',
+    status: 'CANCELLED', version: 1, deadlineEpochMs: FUTURE_DEADLINE_MS,
+    questions: BASE_QUESTIONS, totalMarks: 5, hasSubmissions: false, submissionCount: 0
+  });
+  const cancelSub = await commitWithServerTime('quizSubmissions/QZ_CANCELLED_uid-stu-q1', TOKENS.studentEligible, {
+    quizId: 'QZ_CANCELLED', studentUid: 'uid-stu-q1', studentEmail: 'stu_quiz1@poornima.org',
+    quizVersion: 1, answers: { q1: 1 }, status: 'SUBMITTED_PENDING_GRADE'
+  });
+  assert.equal(cancelSub.status, 403, 'Submission on cancelled quiz must be 403');
+
+  // Answer key version mismatch DENIED
+  await seedDoc('quizzes/QZ_VER', {
+    quizId: 'QZ_VER', title: 'Ver Quiz', subjectId: 'SUB_DSA',
+    programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A',
+    createdByUid: 'uid-fac-q1', createdByEmail: 'fac_quiz1@poornima.org',
+    status: 'DRAFT', version: 1, deadlineEpochMs: FUTURE_DEADLINE_MS,
+    questions: BASE_QUESTIONS, totalMarks: 5, hasSubmissions: false, submissionCount: 0
+  });
+  const badVerKey = await fsReq('PATCH', 'quizAnswerKeys/QZ_VER', TOKENS.facultyAssigned, toFsDoc({
+    quizId: 'QZ_VER', subjectId: 'SUB_DSA', version: 99, answers: {}
+  }));
+  assert.equal(badVerKey.status, 403, 'Answer key version mismatch must be 403');
+});
+
+await runScenario('30. [CRYPTO] Firebase ID Token RS256 signature verification rejects unsigned, forged, expired & wrong-aud tokens', async () => {
+  const kp = await crypto.subtle.generateKey(
+    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+    true, ['sign', 'verify']
+  );
+  const pubJwk = { ...(await crypto.subtle.exportKey('jwk', kp.publicKey)), kid: 'test-kid-1', alg: 'RS256', use: 'sig' };
+  const projectId = 'poornima-attendance-syst-aa3f1';
+  const nowMs = Date.now();
+  const nowSec = Math.floor(nowMs / 1000);
+
+  async function signJwt(hdr, pay) {
+    const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    const input = `${enc(hdr)}.${enc(pay)}`;
+    const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, new TextEncoder().encode(input));
+    return `${input}.${Buffer.from(sig).toString('base64url')}`;
+  }
+
+  const valid = await signJwt(
+    { alg: 'RS256', kid: 'test-kid-1' },
+    { iss: `https://securetoken.google.com/${projectId}`, aud: projectId, sub: 'uid-abc', email: 'STU@poornima.org', email_verified: true, iat: nowSec - 10, exp: nowSec + 300 }
+  );
+  const verified = await verifyFirebaseIdToken(valid, { projectId, jwks: [pubJwk], nowMs });
+  assert.equal(verified.uid, 'uid-abc');
+  assert.equal(verified.email, 'stu@poornima.org');
+
+  // Unsigned alg:none rejected
+  await assert.rejects(() => verifyFirebaseIdToken(makeJwt('uid-abc', 'stu@poornima.org'), { projectId, jwks: [pubJwk], nowMs }), /Unsupported JWT algorithm/);
+
+  // Wrong audience rejected
+  const badAud = await signJwt(
+    { alg: 'RS256', kid: 'test-kid-1' },
+    { iss: `https://securetoken.google.com/${projectId}`, aud: 'other-proj', sub: 'uid-abc', email: 'stu@poornima.org', iat: nowSec - 10, exp: nowSec + 300 }
+  );
+  await assert.rejects(() => verifyFirebaseIdToken(badAud, { projectId, jwks: [pubJwk], nowMs }), /audience/);
+
+  // Expired token rejected
+  const expired = await signJwt(
+    { alg: 'RS256', kid: 'test-kid-1' },
+    { iss: `https://securetoken.google.com/${projectId}`, aud: projectId, sub: 'uid-abc', email: 'stu@poornima.org', iat: nowSec - 600, exp: nowSec - 10 }
+  );
+  await assert.rejects(() => verifyFirebaseIdToken(expired, { projectId, jwks: [pubJwk], nowMs }), /expired/);
+
+  // Tampered payload rejected
+  const [h, , s] = valid.split('.');
+  const fakePayload = Buffer.from(JSON.stringify({ iss: `https://securetoken.google.com/${projectId}`, aud: projectId, sub: 'uid-evil', email: 'admin@poornima.org', iat: nowSec - 10, exp: nowSec + 300 })).toString('base64url');
+  await assert.rejects(() => verifyFirebaseIdToken(`${h}.${fakePayload}.${s}`, { projectId, jwks: [pubJwk], nowMs }), /signature/);
+});
+
+await runScenario('31. [MOCKED WORKER] Pending grade recovery grades valid pre-deadline attempts post-deadline & preserves submittedAt', async () => {
+  const deadlineMs = Date.parse('2026-12-20T18:00:00+05:30');
+  const origSubmittedIso = new Date(deadlineMs - 5 * 60 * 1000).toISOString();
+  const patches = new Map();
+  const store = {
+    queryPendingSubmissions: async () => [
+      { id: 'Q1_u1', quizId: 'Q1', studentUid: 'u1', answers: { q1: 1, q2: 1 }, submittedAt: origSubmittedIso },
+      { id: 'Q1_u2', quizId: 'Q1', studentUid: 'u2', answers: { q1: 1 }, submittedAt: new Date(deadlineMs + 5000).toISOString() },
+      { id: 'Q_NOKEY_u3', quizId: 'Q_NOKEY', studentUid: 'u3', answers: {}, submittedAt: origSubmittedIso }
+    ],
+    getQuiz: async (id) => ({ quizId: id, deadlineEpochMs: deadlineMs, questions: BASE_QUESTIONS }),
+    getQuizAnswerKey: async (id) => id === 'Q1' ? { answers: { q1: { correctOptionIndex: 1, marks: 2 }, q2: { correctOptionIndex: 1, marks: 3 } }, markingScheme: { passingMarks: 2 } } : null,
+    updateSubmissionGrade: async (id, patch) => { patches.set(id, patch); },
+    cancelRemindersForStudentQuiz: async () => {},
+    markQuizHasSubmission: async () => {}
+  };
+
+  const stats = await processPendingSubmissions({ store, nowMs: deadlineMs + 60 * 60 * 1000 });
+  assert.equal(stats.graded, 1);
+  assert.equal(stats.rejectedLate, 1);
+  assert.equal(stats.errored, 1);
+  assert.equal(patches.get('Q1_u1').status, 'GRADED');
+  assert.equal(patches.get('Q1_u1').score, 5);
+  assert.equal('submittedAt' in patches.get('Q1_u1'), false, 'Recovery MUST NOT overwrite original submittedAt');
+  assert.equal(patches.get('Q1_u2').status, 'INVALID_LATE');
+  assert.equal(patches.get('Q_NOKEY_u3').gradingStatus, 'ERROR');
+});
+
+await runScenario('32. [MOCKED WORKER] Concurrent submission race allows exactly one 201 and returns 409 for second', async () => {
+  const subs = new Map();
+  const nowMs = Date.parse('2026-12-20T10:00:00+05:30');
+  const quiz = {
+    quizId: 'QZ_RACE', title: 'Race', subjectId: 'SUB_DSA',
+    programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A',
+    status: 'PUBLISHED', version: 1, deadlineEpochMs: nowMs + 60000, questions: BASE_QUESTIONS
+  };
+  const store = {
+    getStudentByEmail: async () => ({ uid: 'u1', email: 'u1@poornima.org', role: 'STUDENT', status: 'ACTIVE', programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A' }),
+    getQuiz: async () => quiz,
+    getQuizAnswerKey: async () => ({ answers: { q1: { correctOptionIndex: 1, marks: 2 } }, markingScheme: {} }),
+    hasSubmission: async (id) => subs.has(id),
+    createSubmissionIfAbsent: async (id, doc) => {
+      if (subs.has(id)) return false;
+      subs.set(id, doc);
+      return true;
+    },
+    cancelRemindersForStudentQuiz: async () => {},
+    markQuizHasSubmission: async () => {}
+  };
+
+  const [r1, r2] = await Promise.all([
+    handleQuizSubmission({ store, authUser: { uid: 'u1', email: 'u1@poornima.org' }, quizId: 'QZ_RACE', answers: { q1: 1 }, nowMs }),
+    handleQuizSubmission({ store, authUser: { uid: 'u1', email: 'u1@poornima.org' }, quizId: 'QZ_RACE', answers: { q1: 0 }, nowMs })
+  ]);
+  const codes = [r1.status, r2.status].toSorted((a, b) => a - b);
+  assert.deepEqual(codes, [201, 409], `Expected [201, 409], got ${JSON.stringify(codes)}`);
+});
+
+await runScenario('33. [MOCKED WORKER] Cron lease lock blocks overlap & window-done flag avoids rescanning students', async () => {
+  const deadlineMs = Date.parse('2026-12-25T18:00:00+05:30');
+  let studentQueries = 0;
+  let leaseHeld = true;
+  const quiz = {
+    quizId: 'QZ_OPT', title: 'Opt Quiz', subjectId: 'SUB_DSA',
+    programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A',
+    status: 'PUBLISHED', deadlineEpochMs: deadlineMs, publishedAtEpochMs: deadlineMs - 72 * 3600000,
+    deadlineVersion: 1, lastReminderWindowProcessed: '2h', lastReminderDeadlineVersion: 1
+  };
+  const store = {
+    acquireCronLease: async () => !leaseHeld,
+    releaseCronLease: async () => {},
+    queryUpcomingPublishedQuizzes: async () => [quiz],
+    queryEligibleStudents: async () => { studentQueries++; return []; }
+  };
+
+  const blocked = await processQuizDeadlineReminders({ store, nowMs: deadlineMs - 110 * 60000 });
+  assert.equal(blocked.skippedLeaseHeld, true);
+  assert.equal(studentQueries, 0);
+
+  leaseHeld = false;
+  const skippedWindow = await processQuizDeadlineReminders({ store, nowMs: deadlineMs - 105 * 60000 });
+  assert.equal(skippedWindow.quizzesSkippedWindowDone, 1);
+  assert.equal(studentQueries, 0, 'Already-processed window must not rescan enrolled students');
+});
+
+await runScenario('34. [MOCKED WORKER] FCM HTTP v1 adapter sends generic payload & deactivates UNREGISTERED tokens', async () => {
+  const deactivated = [];
+  const sentBodies = [];
+  const sender = createFcmHttpV1Sender({
+    projectId: 'demo-proj',
+    accessToken: 'fake-oauth-token',
+    fetchImpl: async (_url, opts) => {
+      sentBodies.push(JSON.parse(opts.body));
+      if (sentBodies.length === 1) return new Response(JSON.stringify({ name: 'msg/1' }), { status: 200 });
+      return new Response(JSON.stringify({ error: { status: 'NOT_FOUND', details: [{ errorCode: 'UNREGISTERED' }] } }), { status: 404 });
+    }
+  });
+
+  const res = await sender.sendGenericQuizReminder({
+    subscriptions: [
+      { token: 'tok_good', tokenHash: 'hash_good' },
+      { token: 'tok_stale', tokenHash: 'hash_stale' }
+    ],
+    notification: { title: 'CampusOne Quiz Reminder', body: 'You have an upcoming quiz deadline. Sign in to view details.' },
+    data: { relatedModule: 'quizzes', category: 'QUIZ_DEADLINE_REMINDER', dedupeKey: 'quiz-rem-1' },
+    onInvalidToken: async (h, r) => { deactivated.push({ h, r }); }
+  });
+  assert.equal(res.ok, true);
+  assert.equal(res.sentCount, 1);
+  assert.deepEqual(res.invalidTokens, ['hash_stale']);
+  assert.deepEqual(deactivated, [{ h: 'hash_stale', r: 'UNREGISTERED' }]);
+  assert.equal(sentBodies[0].message.notification.title, 'CampusOne Quiz Reminder');
+});
+
+await runScenario('35. [UNIT] Admin assignmentService syncs facultySubjectAssignments & firestore.indexes.json valid', async () => {
+  const indexJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'firestore.indexes.json'), 'utf8'));
+  assert.ok(Array.isArray(indexJson.indexes) && indexJson.indexes.length >= 9);
+
+  const written = [];
+  const { sandbox } = loadScript('js/services/assignmentService.js', {
+    FirebaseService: {
+      db: {
+        collection: (col) => ({
+          where: () => ({ where: () => ({ where: () => ({ where: () => ({ get: async () => ({ empty: true }) }) }) }) }),
+          doc: (id) => ({ id: id || 'AUTO_A1', col })
+        }),
+        batch: () => ({
+          set: (ref, data) => { written.push({ ref, data }); },
+          commit: async () => {}
+        })
+      }
+    }
+  });
+  await sandbox.assignmentService.addAssignment('uid-fac-q1', 'SUB_DSA', 'CLS_1', '2026-27');
+  assert.equal(written.length, 2);
+  assert.equal(written[0].ref.col, 'assignments');
+  assert.equal(written[1].ref.col, 'facultySubjectAssignments');
+  assert.equal(written[1].ref.id, 'uid-fac-q1_SUB_DSA');
+});
+
+await runScenario('36. [EMULATOR] Subcollection per-question answer blocking & strict allowCohortFallback=false', async () => {
+  // Subcollection question doc with correctOptionIndex DENIED even at arbitrary question ID
+  const badSubQ = await fsReq('PATCH', 'quizzes/QZ_VER/questions/q_15', TOKENS.facultyAssigned, toFsDoc({
+    prompt: 'Question 15', options: ['A', 'B'], marks: 1, correctOptionIndex: 0
+  }));
+  assert.equal(badSubQ.status, 403, `Subcollection question containing correctOptionIndex must be 403, got ${badSubQ.status}`);
+
+  const goodSubQ = await fsReq('PATCH', 'quizzes/QZ_VER/questions/q_15', TOKENS.facultyAssigned, toFsDoc({
+    prompt: 'Question 15', options: ['A', 'B'], marks: 1
+  }));
+  assert.equal(goodSubQ.status, 200, `Clean subcollection question must be 200, got ${goodSubQ.status}`);
+
+  // Strict enrollment: quiz with allowCohortFallback=false denies student without enrolledSubjects
+  await seedDoc('quizzes/QZ_STRICT_ENROLL', {
+    quizId: 'QZ_STRICT_ENROLL', title: 'Strict Quiz', subjectId: 'SUB_DSA',
+    programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A',
+    createdByUid: 'uid-fac-q1', createdByEmail: 'fac_quiz1@poornima.org',
+    status: 'PUBLISHED', version: 1, deadlineEpochMs: FUTURE_DEADLINE_MS,
+    allowCohortFallback: false,
+    questions: BASE_QUESTIONS, totalMarks: 5, hasSubmissions: false, submissionCount: 0
+  });
+  assert.equal((await fsReq('GET', 'quizzes/QZ_STRICT_ENROLL', TOKENS.studentEligible)).status, 403, 'Student missing enrolledSubjects must be 403 when allowCohortFallback=false');
+});
+
+await runScenario('37. [MOCKED WORKER] Resumable batching tested across cohorts of 50, 100, 150, 500 and 1,500 students', async () => {
+  const deadlineMs = Date.parse('2026-12-25T18:00:00+05:30');
+  const cohortSizes = [50, 100, 150, 500, 1500];
+
+  for (const size of cohortSizes) {
+    const students = Array.from({ length: size }, (_, i) => ({
+      uid: `u_${String(i).padStart(4, '0')}`,
+      email: `s_${String(i).padStart(4, '0')}@poornima.org`,
+      role: 'STUDENT',
+      status: 'ACTIVE',
+      programme: 'B.Tech',
+      department: 'CSE',
+      semester: 2,
+      section: 'A'
+    }));
+
+    const notifs = new Map();
+    const cursors = new Map();
+    const quiz = {
+      quizId: `QZ_C${size}`, title: `Cohort ${size}`, subjectId: 'SUB_DSA',
+      programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A',
+      status: 'PUBLISHED', deadlineEpochMs: deadlineMs,
+      publishedAtEpochMs: deadlineMs - 72 * 3600000,
+      deadlineVersion: 1, lastReminderWindowProcessed: null, lastReminderDeadlineVersion: 0
+    };
+    let windowDone = false;
+
+    const store = {
+      acquireCronLease: async () => true,
+      releaseCronLease: async () => {},
+      queryUpcomingPublishedQuizzes: async () => windowDone ? [] : [quiz],
+      getReminderCursor: async (qId, wKey) => cursors.get(`${qId}_${wKey}`) || null,
+      saveReminderCursor: async (qId, wKey, doc) => { cursors.set(`${qId}_${wKey}`, doc); },
+      queryEligibleStudents: async ({ pageSize, startAfterEmail }) => {
+        const startIdx = startAfterEmail
+          ? students.findIndex(s => s.email > startAfterEmail)
+          : 0;
+        if (startIdx < 0) return [];
+        return students.slice(startIdx, startIdx + pageSize);
+      },
+      hasSubmission: async () => false,
+      createNotificationIfAbsent: async (id, doc) => {
+        if (notifs.has(id)) return false;
+        notifs.set(id, doc);
+        return true;
+      },
+      markQuizReminderWindowProcessed: async () => { windowDone = true; }
+    };
+
+    let ticks = 0;
+    let maxSubreqsInTick = 0;
+    while (!windowDone && ticks < 400) {
+      ticks++;
+      const res = await processQuizDeadlineReminders({
+        store,
+        nowMs: deadlineMs - 23 * 3600000,
+        batchSize: 6,
+        subrequestBudget: 40
+      });
+      maxSubreqsInTick = Math.max(maxSubreqsInTick, res.subrequestsUsed);
+    }
+
+    assert.equal(windowDone, true, `Cohort ${size} must complete all batches cleanly`);
+    assert.equal(notifs.size, size, `Cohort ${size} must create exactly ${size} unique notifications (got ${notifs.size})`);
+    assert.ok(maxSubreqsInTick <= 45, `Cohort ${size} tick subrequests (${maxSubreqsInTick}) must stay under Cloudflare Free-plan 50 limit`);
+  }
+});
+
+await runScenario('38. [UNIT] Backfill utility syncExistingAssignmentsToAuth supports dryRun & idempotency', async () => {
+  const createdDocs = new Map();
+  const existingAssignments = [
+    { id: 'A1', data: () => ({ facultyId: 'fac1', subjectId: 'SUB1', status: 'ACTIVE', academicYear: '2026-27' }) },
+    { id: 'A2', data: () => ({ facultyId: 'fac1', subjectId: 'SUB1', status: 'ACTIVE', academicYear: '2026-27' }) },
+    { id: 'A3', data: () => ({ facultyId: 'fac2', subjectId: 'SUB2', status: 'ACTIVE', academicYear: '2026-27' }) },
+    { id: 'A4', data: () => ({ facultyId: '', subjectId: 'SUB3', status: 'ACTIVE' }) }
+  ];
+  const { sandbox } = loadScript('js/services/assignmentService.js', {
+    FirebaseService: {
+      db: {
+        collection: (col) => ({
+          limit: () => ({ get: async () => ({ docs: existingAssignments }) }),
+          doc: (id) => ({
+            get: async () => ({ exists: createdDocs.has(id) }),
+            set: async (data) => { createdDocs.set(id, data); }
+          })
+        })
+      }
+    }
+  });
+
+  const dry = await sandbox.assignmentService.syncExistingAssignmentsToAuth({ dryRun: true });
+  assert.equal(dry.scanned, 4);
+  assert.equal(dry.toCreate, 2);
+  assert.equal(dry.created, 0);
+  assert.equal(dry.skippedExisting, 1);
+  assert.equal(dry.skippedInvalid, 1);
+  assert.equal(createdDocs.size, 0, 'dryRun must not write any docs');
+
+  const live = await sandbox.assignmentService.syncExistingAssignmentsToAuth({ dryRun: false });
+  assert.equal(live.created, 2);
+  assert.equal(createdDocs.size, 2);
+
+  const rerun = await sandbox.assignmentService.syncExistingAssignmentsToAuth({ dryRun: false });
+  assert.equal(rerun.created, 0, 'Second run must be strictly idempotent');
+  assert.equal(rerun.skippedExisting, 3);
+});
+
+await runScenario('39. [UNIT] Reminder window list preserves all 7 approved windows unchanged', async () => {
+  assert.deepEqual(
+    REMINDER_WINDOWS.map(w => w.key),
+    ['48h', '36h', '24h', '12h', '6h', '2h', '30m']
+  );
 });
 
 console.log(`\nALL ${results.length} REQUIREMENT 5 QUIZ EMULATOR, UNIT & MOCKED WORKER TESTS PASSED.`);

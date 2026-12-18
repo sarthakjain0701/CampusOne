@@ -317,6 +317,12 @@ const QuizService = {
     if (quiz.section && quiz.section !== 'ALL' && String(student.section || '').trim() !== String(quiz.section).trim()) {
       return false;
     }
+    const hasExplicitEnrollment = Array.isArray(student.enrolledSubjects) && student.enrolledSubjects.length > 0;
+    if (hasExplicitEnrollment) {
+      if (quiz.subjectId && !student.enrolledSubjects.includes(quiz.subjectId)) return false;
+    } else if (quiz.allowCohortFallback === false) {
+      return false;
+    }
     return true;
   },
 

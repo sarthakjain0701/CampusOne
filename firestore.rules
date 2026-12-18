@@ -131,21 +131,55 @@ service cloud.firestore {
              );
     }
 
-    function isStudentEligibleForQuizData(quizData) {
-      return isStudent() &&
+    function isStudentDataEligibleForQuiz(stuData, quizData) {
+      return stuData.role == 'STUDENT' &&
+             stuData.status == 'ACTIVE' &&
              quizData.status == 'PUBLISHED' &&
-             getStudentProfile().department == quizData.department &&
-             int(getStudentProfile().semester) == int(quizData.semester) &&
+             stuData.department == quizData.department &&
+             int(stuData.semester) == int(quizData.semester) &&
              (!quizData.keys().hasAny(['programme']) ||
               quizData.programme == null ||
               quizData.programme == '' ||
               quizData.programme == 'ALL' ||
-              getStudentProfile().programme == quizData.programme) &&
+              stuData.programme == quizData.programme) &&
              (!quizData.keys().hasAny(['section']) ||
               quizData.section == null ||
               quizData.section == '' ||
               quizData.section == 'ALL' ||
-              getStudentProfile().section == quizData.section);
+              stuData.section == quizData.section) &&
+             (!stuData.keys().hasAny(['enrolledSubjects']) ||
+              !(stuData.enrolledSubjects is list) ||
+              stuData.enrolledSubjects.size() == 0
+              ? quizData.get('allowCohortFallback', true) == true
+              : (quizData.subjectId in stuData.enrolledSubjects));
+    }
+
+    function isStudentEligibleForQuizData(quizData) {
+      return isStudent() && isStudentDataEligibleForQuiz(getStudentProfile(), quizData);
+    }
+
+    function isCleanQuestionObj(q) {
+      return q is map &&
+             !q.keys().hasAny([
+               'correctOption', 'correctOptionIndex', 'correctAnswer',
+               'answerKey', 'correctAnswers', 'explanation', 'markingScheme'
+             ]);
+    }
+
+    function hasCleanQuizQuestions(qs) {
+      return qs is list &&
+             qs.size() > 0 &&
+             qs.size() <= 100 &&
+             isCleanQuestionObj(qs[0]) &&
+             (qs.size() < 2 || isCleanQuestionObj(qs[1])) &&
+             (qs.size() < 3 || isCleanQuestionObj(qs[2])) &&
+             (qs.size() < 4 || isCleanQuestionObj(qs[3])) &&
+             (qs.size() < 5 || isCleanQuestionObj(qs[4])) &&
+             (qs.size() < 6 || isCleanQuestionObj(qs[5])) &&
+             (qs.size() < 7 || isCleanQuestionObj(qs[6])) &&
+             (qs.size() < 8 || isCleanQuestionObj(qs[7])) &&
+             (qs.size() < 9 || isCleanQuestionObj(qs[8])) &&
+             (qs.size() < 10 || isCleanQuestionObj(qs[9]));
     }
 
     function isStudentEligibleForQuiz(quizId) {
@@ -587,9 +621,16 @@ service cloud.firestore {
                      request.resource.data.category == 'QUIZ_PUBLISHED' &&
                      request.resource.data.recipientId != 'ALL' &&
                      request.resource.data.recipientUid is string &&
+                     request.resource.data.recipientId == request.resource.data.recipientUid &&
                      request.resource.data.recipientEmail is string &&
+                     exists(/databases/$(database)/documents/authorizedUsers/$(request.resource.data.recipientEmail.lower())) &&
+                     get(/databases/$(database)/documents/authorizedUsers/$(request.resource.data.recipientEmail.lower())).data.uid == request.resource.data.recipientUid &&
                      isQuizOwner(request.resource.data.quizId) &&
                      getQuiz(request.resource.data.quizId).data.status == 'PUBLISHED' &&
+                     isStudentDataEligibleForQuiz(
+                       get(/databases/$(database)/documents/authorizedUsers/$(request.resource.data.recipientEmail.lower())).data,
+                       getQuiz(request.resource.data.quizId).data
+                     ) &&
                      docId == ('quiz-pub-' + request.resource.data.quizId + '-' + request.resource.data.recipientUid)) ||
                     (isLibrarian() &&
                      request.resource.data.category in ['LIBRARY_TRANSACTION', 'LIBRARY_REMINDER_FINE', 'LIBRARY']);
@@ -720,19 +761,23 @@ service cloud.firestore {
                     request.resource.data.department is string &&
                     request.resource.data.semester is int &&
                     request.resource.data.deadlineEpochMs is int &&
-                    request.resource.data.questions is list &&
+                    hasCleanQuizQuestions(request.resource.data.questions) &&
                     !request.resource.data.keys().hasAny(['answerKey', 'correctAnswers', 'markingScheme', 'correctOption']);
 
       allow update: if (isAdmin() ||
                         (isFaculty() &&
                          (resource.data.createdByUid == request.auth.uid ||
                           resource.data.createdByEmail == getUserEmail()) &&
-                         isFacultyAssignedToSubject(resource.data.subjectId))) &&
+                         isFacultyAssignedToSubject(resource.data.subjectId) &&
+                         // Faculty CANNOT reset submissionCount or hasSubmissions to bypass edit locks
+                         request.resource.data.get('hasSubmissions', false) == resource.data.get('hasSubmissions', false) &&
+                         request.resource.data.get('submissionCount', 0) == resource.data.get('submissionCount', 0))) &&
                     request.resource.data.createdByUid == resource.data.createdByUid &&
                     request.resource.data.createdByEmail == resource.data.createdByEmail &&
                     request.resource.data.subjectId == resource.data.subjectId &&
                     request.resource.data.department == resource.data.department &&
                     request.resource.data.semester == resource.data.semester &&
+                    hasCleanQuizQuestions(request.resource.data.questions) &&
                     !request.resource.data.keys().hasAny(['answerKey', 'correctAnswers', 'markingScheme', 'correctOption']) &&
                     // Once published or submitted, prevent reverting to DRAFT or altering questions/marks that invalidate attempts
                     (!(resource.data.status == 'PUBLISHED' && request.resource.data.status == 'DRAFT')) &&
@@ -748,6 +793,22 @@ service cloud.firestore {
                     resource.data.status == 'DRAFT' &&
                     resource.data.get('hasSubmissions', false) == false &&
                     resource.data.get('submissionCount', 0) == 0;
+
+      // Per-question subcollection: validates 100% of questions individually with NO arbitrary count cap.
+      match /questions/{questionId} {
+        allow read: if isAdmin() ||
+                    (isFaculty() && isQuizOwner(quizId)) ||
+                    (isStudent() && isStudentEligibleForQuiz(quizId));
+
+        allow create, update: if (isAdmin() ||
+                                  (isFaculty() && isQuizOwner(quizId) &&
+                                   getQuiz(quizId).data.get('hasSubmissions', false) == false &&
+                                   getQuiz(quizId).data.get('submissionCount', 0) == 0)) &&
+                              isCleanQuestionObj(request.resource.data);
+
+        allow delete: if isAdmin() &&
+                      getQuiz(quizId).data.get('hasSubmissions', false) == false;
+      }
     }
 
     match /quizAnswerKeys/{quizId} {
@@ -759,14 +820,18 @@ service cloud.firestore {
                     (isFaculty() &&
                      isQuizOwner(quizId) &&
                      isFacultyAssignedToSubject(request.resource.data.subjectId) &&
-                     request.resource.data.quizId == quizId);
+                     request.resource.data.quizId == quizId &&
+                     (!request.resource.data.keys().hasAny(['version']) ||
+                      request.resource.data.version == getQuiz(quizId).data.version));
 
       allow update: if isAdmin() ||
                     (isFaculty() &&
                      isQuizOwner(quizId) &&
                      isFacultyAssignedToSubject(resource.data.subjectId) &&
                      getQuiz(quizId).data.get('hasSubmissions', false) == false &&
-                     getQuiz(quizId).data.get('submissionCount', 0) == 0);
+                     getQuiz(quizId).data.get('submissionCount', 0) == 0 &&
+                     (!request.resource.data.keys().hasAny(['version']) ||
+                      request.resource.data.version >= resource.data.get('version', 1)));
 
       allow delete: if isAdmin() &&
                     (!exists(/databases/$(database)/documents/quizzes/$(quizId)) ||
@@ -793,6 +858,14 @@ service cloud.firestore {
                     request.resource.data.quizVersion == getQuiz(request.resource.data.quizId).data.version &&
                     request.time.toMillis() < getQuiz(request.resource.data.quizId).data.deadlineEpochMs &&
                     request.resource.data.answers is map &&
+                    request.resource.data.answers.size() <= 100 &&
+                    request.resource.data.keys().size() <= 20 &&
+                    request.resource.data.keys().hasOnly([
+                      'quizId', 'quizTitle', 'subjectId', 'subjectCode', 'subjectName',
+                      'studentUid', 'studentEmail', 'studentName', 'programme',
+                      'department', 'semester', 'section', 'quizVersion',
+                      'quizDeadlineEpochMs', 'answers', 'status', 'submittedAt'
+                    ]) &&
                     request.resource.data.status == 'SUBMITTED_PENDING_GRADE' &&
                     request.resource.data.submittedAt == request.time &&
                     !request.resource.data.keys().hasAny([
@@ -811,6 +884,14 @@ service cloud.firestore {
       allow read: if isAdmin() ||
                   (isStudent() && resource.data.studentUid == request.auth.uid);
       allow write: if isAdmin();
+    }
+
+    match /quizReminderCursors/{cursorId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /quizCronLocks/{lockName} {
+      allow read, write: if isAdmin();
     }
 
     // ============================================================

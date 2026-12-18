@@ -1,26 +1,38 @@
 /* ==========================================================================
-   CAMPUSONE TRUSTED SCHEDULED WORKER (CLOUDFLARE WORKERS — REFERENCE ARTIFACT)
-   NOT DEPLOYED WITHOUT SEPARATE USER APPROVAL.
+   CAMPUSONE TRUSTED SCHEDULED WORKER (CLOUDFLARE WORKERS)
+   LOCAL PRE-DEPLOYMENT IMPLEMENTATION — NOT DEPLOYED WITHOUT USER APPROVAL.
 
-   Preserved Phase B Cron Responsibilities ("30 18 * * *" UTC = 00:00 IST):
+   Preserved Phase B Cron ("30 18 * * *" UTC = 00:00 IST):
    1) Automatic Semester Promotion at 00:00 Asia/Kolkata
    2) Daily Library Return Reminders (Day 13 / 14 / 15)
 
-   Added Requirement 5 Responsibilities:
+   Requirement 5 Capabilities:
    3) Quiz Deadline Reminder Engine (cron every 10 minutes)
-      - Filtered, paginated queries on published unexpired quizzes within 48h window
+      - Lease lock prevents overlapping Worker executions
+      - Reminder-window filter runs BEFORE querying enrolled students
+      - Skips already-completed window+deadlineVersion to minimize reads
       - Exact 7 windows: 48h, 36h, 24h, 12h, 6h, 2h, 30m
       - Deterministic IDs: quiz-rem-${quizId}-${uid}-${windowKey}
       - Atomic create-if-absent (never duplicates or overwrites read receipts)
-      - Automatic skip/cancellation after submission or expiration
-      - Never floods missed windows (sends only single most urgent active window)
-      - Never sends windows that passed before quiz publication
-   4) Trusted Quiz Submission & Grading HTTP API (POST /api/quiz/submit)
-      - Authoritative UTC server-time deadline check
-      - Server-side score calculation using protected quizAnswerKeys/{quizId}
-      - Atomic duplicate prevention via quizSubmissions/{quizId}_{uid}
-   5) Authoritative Server Time API (GET /api/time)
-   6) Separate FCM HTTP v1 push delivery with retry tracking & non-PII payload
+      - Rechecks submission status before dispatching queued reminders
+      - Never floods missed windows; never sends pre-publish windows
+   4) Trusted Quiz Submission & Grading API (POST /api/quiz/submit)
+      - Full Firebase ID Token RS256 verification via Google public JWKS
+      - Validates issuer, audience, exp, iat, UID, and active student role
+      - Ignores client-supplied UID/email/role/score/eligibility/clock
+      - Atomic Firestore REST commit with currentDocument.exists=false
+      - Calculates score strictly from protected quizAnswerKeys/{quizId}
+      - Cancels remaining reminders & locks quiz question edits
+   5) Pending Grade Recovery (processPendingSubmissions)
+      - Grades pre-deadline SUBMITTED_PENDING_GRADE attempts even post-deadline
+      - Preserves original authoritative submittedAt timestamp untouched
+      - Records explicit gradingError instead of failing silently
+   6) FCM HTTP v1 Push Adapter
+      - OAuth2 Service Account RS256 token exchange
+      - Generic non-PII lock-screen notification payloads
+      - Separate pushStatus/pushAttempts/nextPushRetryAt tracking
+      - Automatic deactivation of UNREGISTERED / invalid tokens
+   7) Authoritative Server Time API (GET /api/time)
 
    Required Worker Secrets (set via `wrangler secret put` after user approval):
    - FIREBASE_PROJECT_ID
@@ -31,6 +43,13 @@
 
 export const QUIZ_TIMEZONE = 'Asia/Kolkata';
 export const MAX_PUSH_ATTEMPTS = 3;
+// Cloudflare Workers Free-plan hard limit is 50 subrequests per invocation.
+// Reserve ~10 subrequests for OAuth, lease, queries, cursor save & release.
+export const CF_FREE_MAX_SUBREQUESTS = 50;
+export const DEFAULT_SUBREQUEST_BUDGET = 40;
+export const DEFAULT_BATCH_SIZE = 6;
+export const FIREBASE_JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+export const GOOGLE_OAUTH_SCOPES = 'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging';
 
 export const REMINDER_WINDOWS = [
   { key: '48h', ms: 48 * 60 * 60 * 1000, message: 'Only 48 hours left! Complete your quiz.' },
@@ -41,6 +60,10 @@ export const REMINDER_WINDOWS = [
   { key: '2h', ms: 2 * 60 * 60 * 1000, message: 'Only 2 hours left!' },
   { key: '30m', ms: 30 * 60 * 1000, message: 'Only 30 minutes left!' }
 ];
+
+// ============================================================
+// Time, Eligibility & Pure Reminder/Scoring Helpers
+// ============================================================
 
 export function formatDeadlineIst(epochMs) {
   try {
@@ -70,6 +93,7 @@ export function getIstDateKey(nowMs = Date.now()) {
 export function isStudentEligibleForQuiz(student, quiz) {
   if (!student || !quiz || quiz.status !== 'PUBLISHED') return false;
   if (String(student.status || '').toUpperCase() !== 'ACTIVE') return false;
+  if (String(student.role || 'STUDENT').toUpperCase() !== 'STUDENT') return false;
   if (String(student.department || '').trim() !== String(quiz.department || '').trim()) return false;
   if (Number(student.semester) !== Number(quiz.semester)) return false;
   if (quiz.programme && quiz.programme !== 'ALL' && String(student.programme || '').trim() !== String(quiz.programme).trim()) {
@@ -78,15 +102,15 @@ export function isStudentEligibleForQuiz(student, quiz) {
   if (quiz.section && quiz.section !== 'ALL' && String(student.section || '').trim() !== String(quiz.section).trim()) {
     return false;
   }
+  const hasExplicitEnrollment = Array.isArray(student.enrolledSubjects) && student.enrolledSubjects.length > 0;
+  if (hasExplicitEnrollment) {
+    if (quiz.subjectId && !student.enrolledSubjects.includes(quiz.subjectId)) return false;
+  } else if (quiz.allowCohortFallback === false) {
+    return false;
+  }
   return true;
 }
 
-/**
- * Selects AT MOST ONE active reminder window:
- * - Never fires for unpublished, cancelled, or expired quizzes.
- * - Never fires windows that passed before publishedAtEpochMs.
- * - If multiple windows were missed, returns only the most urgent (smallest ms).
- */
 export function selectDueReminderWindow(quiz, nowMs = Date.now()) {
   if (!quiz || quiz.status !== 'PUBLISHED') return null;
   const deadlineMs = Number(quiz.deadlineEpochMs);
@@ -104,6 +128,27 @@ export function selectDueReminderWindow(quiz, nowMs = Date.now()) {
     }
   }
   return null;
+}
+
+export function validateAnswerStructure(answers) {
+  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
+    return { ok: false, error: 'Valid answers object is required.' };
+  }
+  const keys = Object.keys(answers);
+  if (keys.length > 100) {
+    return { ok: false, error: 'Too many answer entries (max 100).' };
+  }
+  const clean = {};
+  for (const k of keys) {
+    const val = answers[k];
+    if (val === null || val === undefined || val === '') continue;
+    const n = Number(val);
+    if (!Number.isInteger(n) || n < 0 || n > 20) {
+      return { ok: false, error: `Invalid option index for question "${k}".` };
+    }
+    clean[String(k)] = n;
+  }
+  return { ok: true, clean };
 }
 
 export function calculateQuizScore(questions, answerKeyDoc, submittedAnswers = {}) {
@@ -152,263 +197,8 @@ export function calculateQuizScore(questions, answerKeyDoc, submittedAnswers = {
   return { score, totalMarks, percentage, passed, correctCount, wrongCount, unansweredCount };
 }
 
-/**
- * Core Quiz Reminder Engine — dependency-injected for clean local unit/emulator testing.
- */
-export async function processQuizDeadlineReminders({ store, fcmSender = null, nowMs = Date.now(), pageSize = 100 }) {
-  const stats = {
-    quizzesScanned: 0,
-    eligibleStudentsChecked: 0,
-    skippedSubmitted: 0,
-    skippedDuplicate: 0,
-    skippedNoWindow: 0,
-    notificationsCreated: 0,
-    pushSent: 0,
-    pushFailed: 0
-  };
-
-  // Filtered query: ONLY published quizzes expiring within (nowMs, nowMs + 48h + 15m]
-  const horizonMs = nowMs + 48 * 60 * 60 * 1000 + 15 * 60 * 1000;
-  const quizzes = await store.queryUpcomingPublishedQuizzes({ nowMs, horizonMs, pageSize });
-
-  for (const quiz of quizzes) {
-    stats.quizzesScanned++;
-    const win = selectDueReminderWindow(quiz, nowMs);
-    if (!win) {
-      stats.skippedNoWindow++;
-      continue;
-    }
-
-    const students = await store.queryEligibleStudents({
-      department: quiz.department,
-      semester: Number(quiz.semester),
-      programme: quiz.programme,
-      section: quiz.section,
-      pageSize
-    });
-
-    const deadlineText = quiz.deadlineIstDisplay || formatDeadlineIst(quiz.deadlineEpochMs);
-
-    for (const stu of students) {
-      if (!stu || !stu.uid || !isStudentEligibleForQuiz(stu, quiz)) continue;
-      stats.eligibleStudentsChecked++;
-
-      const submissionId = `${quiz.quizId}_${stu.uid}`;
-      const alreadySubmitted = await store.hasSubmission(submissionId);
-      if (alreadySubmitted) {
-        stats.skippedSubmitted++;
-        continue;
-      }
-
-      const notifId = `quiz-rem-${quiz.quizId}-${stu.uid}-${win.key}`;
-      const notifDoc = {
-        id: notifId,
-        category: 'QUIZ_DEADLINE_REMINDER',
-        recipientUid: stu.uid,
-        recipientEmail: String(stu.email || '').toLowerCase(),
-        recipientId: stu.uid,
-        recipientRole: 'STUDENT',
-        title: `Quiz Reminder: ${quiz.title}`,
-        message: `${win.message} (${quiz.subjectName || quiz.subjectCode || quiz.subjectId} — Deadline: ${deadlineText})`,
-        quizId: quiz.quizId,
-        quizTitle: quiz.title,
-        subjectId: quiz.subjectId,
-        subjectName: quiz.subjectName || quiz.subjectCode || quiz.subjectId,
-        deadlineEpochMs: Number(quiz.deadlineEpochMs),
-        deadlineIstDisplay: deadlineText,
-        deadlineVersion: Number(quiz.deadlineVersion) || 1,
-        windowKey: win.key,
-        relatedModule: 'quizzes',
-        createdAt: new Date(nowMs).toISOString(),
-        isRead: false,
-        pushStatus: 'PENDING',
-        pushAttempts: 0,
-        pushSentAt: null,
-        pushError: null
-      };
-
-      // Atomic create-if-absent: NEVER overwrites existing notification or read status
-      const created = await store.createNotificationIfAbsent(notifId, notifDoc);
-      if (!created) {
-        stats.skippedDuplicate++;
-        continue;
-      }
-      stats.notificationsCreated++;
-
-      // Separate push delivery status & safe retry handling (non-PII lock-screen payload)
-      if (fcmSender) {
-        await deliverPushWithTracking({ store, fcmSender, notifId, uid: stu.uid, nowMs, stats });
-      }
-    }
-  }
-
-  return stats;
-}
-
-async function deliverPushWithTracking({ store, fcmSender, notifId, uid, nowMs, stats }) {
-  try {
-    const tokens = await store.getActivePushTokens(uid);
-    if (!tokens || tokens.length === 0) {
-      await store.updateNotificationPushStatus(notifId, {
-        pushStatus: 'SKIPPED',
-        pushAttempts: 1,
-        pushError: 'No active push subscription'
-      });
-      return;
-    }
-
-    const res = await fcmSender.sendGenericQuizReminder({
-      tokens,
-      notification: {
-        title: 'CampusOne Quiz Reminder',
-        body: 'You have an upcoming quiz deadline. Sign in to view details.'
-      },
-      data: {
-        relatedModule: 'quizzes',
-        category: 'QUIZ_DEADLINE_REMINDER',
-        dedupeKey: notifId
-      }
-    });
-
-    if (res && res.ok) {
-      await store.updateNotificationPushStatus(notifId, {
-        pushStatus: 'SENT',
-        pushAttempts: (res.attempts || 1),
-        pushSentAt: new Date(nowMs).toISOString(),
-        pushError: null
-      });
-      stats.pushSent++;
-    } else {
-      await store.updateNotificationPushStatus(notifId, {
-        pushStatus: 'FAILED',
-        pushAttempts: (res && res.attempts) || 1,
-        pushError: (res && res.error) || 'FCM delivery failed'
-      });
-      stats.pushFailed++;
-    }
-  } catch (err) {
-    await store.updateNotificationPushStatus(notifId, {
-      pushStatus: 'FAILED',
-      pushAttempts: 1,
-      pushError: err && err.message ? err.message : 'Push dispatch error'
-    });
-    stats.pushFailed++;
-  }
-}
-
-/**
- * Trusted Quiz Submission & Server-Side Grading Handler.
- * Dependency-injected for local verification without exposing live keys.
- */
-export async function handleQuizSubmission({ store, authUser, quizId, answers, nowMs = Date.now() }) {
-  if (!authUser || !authUser.uid || !authUser.email) {
-    return { status: 401, body: { error: 'Authentication required.' } };
-  }
-  const email = String(authUser.email).toLowerCase().trim();
-  const uid = String(authUser.uid).trim();
-
-  if (!quizId || typeof quizId !== 'string') {
-    return { status: 400, body: { error: 'Valid quizId is required.' } };
-  }
-  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
-    return { status: 400, body: { error: 'Valid answers object is required.' } };
-  }
-
-  const student = await store.getStudentByEmail(email);
-  if (!student || student.status !== 'ACTIVE' || student.role !== 'STUDENT') {
-    return { status: 403, body: { error: 'Only active students may submit quizzes.' } };
-  }
-
-  const quiz = await store.getQuiz(quizId);
-  if (!quiz) {
-    return { status: 404, body: { error: 'Quiz not found.' } };
-  }
-  if (quiz.status !== 'PUBLISHED') {
-    return { status: 403, body: { error: 'Quiz is not published or has been cancelled.' } };
-  }
-  if (!isStudentEligibleForQuiz(student, quiz)) {
-    return { status: 403, body: { error: 'You are not eligible for this quiz.' } };
-  }
-
-  // Authoritative server-time deadline check (device clock is ignored)
-  if (nowMs >= Number(quiz.deadlineEpochMs)) {
-    return { status: 403, body: { error: 'QUIZ IS OVER' } };
-  }
-
-  const submissionId = `${quizId}_${uid}`;
-  if (await store.hasSubmission(submissionId)) {
-    return { status: 409, body: { error: 'Duplicate submission blocked. One attempt per student.' } };
-  }
-
-  // Fetch protected answer key (backend-only)
-  const answerKeyDoc = await store.getQuizAnswerKey(quizId);
-  if (!answerKeyDoc) {
-    return { status: 500, body: { error: 'Protected answer key missing for quiz.' } };
-  }
-
-  const grading = calculateQuizScore(quiz.questions, answerKeyDoc, answers);
-  const nowIso = new Date(nowMs).toISOString();
-
-  const submissionDoc = {
-    submissionId,
-    quizId,
-    quizTitle: quiz.title || '',
-    subjectId: quiz.subjectId || '',
-    subjectCode: quiz.subjectCode || '',
-    subjectName: quiz.subjectName || '',
-    studentUid: uid,
-    studentEmail: email,
-    studentName: String(student.name || email),
-    programme: String(student.programme || ''),
-    department: String(student.department || ''),
-    semester: Number(student.semester || 0),
-    section: String(student.section || ''),
-    quizVersion: Number(quiz.version) || 1,
-    quizDeadlineEpochMs: Number(quiz.deadlineEpochMs),
-    answers,
-    status: 'GRADED',
-    gradingStatus: 'GRADED',
-    score: grading.score,
-    totalMarks: grading.totalMarks,
-    percentage: grading.percentage,
-    passed: grading.passed,
-    correctCount: grading.correctCount,
-    wrongCount: grading.wrongCount,
-    unansweredCount: grading.unansweredCount,
-    submittedAt: nowIso,
-    submittedAtEpochMs: nowMs,
-    gradedAt: nowIso,
-    gradedBy: 'campusone-trusted-worker',
-    remindersCancelled: true
-  };
-
-  // Atomic create-if-absent submission write
-  const created = await store.createSubmissionIfAbsent(submissionId, submissionDoc);
-  if (!created) {
-    return { status: 409, body: { error: 'Duplicate submission blocked.' } };
-  }
-
-  // Cancel remaining reminders for this student + quiz and lock quiz edits
-  await store.cancelRemindersForStudentQuiz(quizId, uid, nowIso);
-  await store.markQuizHasSubmission(quizId);
-
-  return {
-    status: 201,
-    body: {
-      submissionId,
-      status: 'GRADED',
-      score: grading.score,
-      totalMarks: grading.totalMarks,
-      percentage: grading.percentage,
-      passed: grading.passed,
-      submittedAt: nowIso,
-      remindersCancelled: true
-    }
-  };
-}
-
 // ============================================================
-// Google Service Account OAuth2 (WebCrypto RS256 — Zero Hardcoded Keys)
+// Base64URL & PEM Helpers + Firebase ID Token RS256 Verification
 // ============================================================
 
 function base64UrlEncode(input) {
@@ -416,6 +206,19 @@ function base64UrlEncode(input) {
   let str = '';
   bytes.forEach(b => { str += String.fromCharCode(b); });
   return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function base64UrlDecodeToBytes(str) {
+  const norm = str.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = norm + '='.repeat((4 - (norm.length % 4)) % 4);
+  const bin = atob(padded);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+function base64UrlDecodeJson(str) {
+  return JSON.parse(new TextDecoder().decode(base64UrlDecodeToBytes(str)));
 }
 
 function pemToArrayBuffer(pem) {
@@ -429,12 +232,91 @@ function pemToArrayBuffer(pem) {
   return bytes.buffer;
 }
 
-async function getGoogleAccessToken(env) {
+const _jwksCache = { keys: null, expiresAtMs: 0 };
+
+export async function fetchGoogleJwks(fetchImpl = fetch, nowMs = Date.now()) {
+  if (_jwksCache.keys && nowMs < _jwksCache.expiresAtMs) return _jwksCache.keys;
+  const res = await fetchImpl(FIREBASE_JWKS_URL, { method: 'GET' });
+  if (!res.ok) throw new Error(`Failed to fetch Google JWKS: HTTP ${res.status}`);
+  const data = await res.json();
+  const maxAgeMatch = String(res.headers.get('cache-control') || '').match(/max-age=(\d+)/i);
+  const ttlMs = maxAgeMatch ? Number(maxAgeMatch[1]) * 1000 : 3600 * 1000;
+  _jwksCache.keys = Array.isArray(data.keys) ? data.keys : [];
+  _jwksCache.expiresAtMs = nowMs + Math.max(60000, ttlMs);
+  return _jwksCache.keys;
+}
+
+/**
+ * Cryptographically verifies a Firebase Auth ID Token using Google's public JWKS.
+ * Validates alg=RS256, kid, signature, iss, aud, exp, iat, sub (uid), and email.
+ */
+export async function verifyFirebaseIdToken(token, { projectId, jwks = null, fetchImpl = fetch, nowMs = Date.now() } = {}) {
+  if (!token || typeof token !== 'string') {
+    throw new Error('Missing Firebase ID token.');
+  }
+  if (!projectId) {
+    throw new Error('Server projectId missing for token verification.');
+  }
+
+  const parts = token.trim().split('.');
+  if (parts.length !== 3) throw new Error('Malformed JWT.');
+
+  let header;
+  let payload;
+  try {
+    header = base64UrlDecodeJson(parts[0]);
+    payload = base64UrlDecodeJson(parts[1]);
+  } catch (_) {
+    throw new Error('Invalid JWT encoding.');
+  }
+
+  if (header.alg !== 'RS256' || !header.kid) {
+    throw new Error('Unsupported JWT algorithm or missing key ID.');
+  }
+
+  const keys = Array.isArray(jwks) ? jwks : await fetchGoogleJwks(fetchImpl, nowMs);
+  const jwk = keys.find(k => k.kid === header.kid);
+  if (!jwk) throw new Error('Signing key not found in trusted Google JWKS.');
+
+  const cryptoKey = await crypto.subtle.importKey(
+    'jwk',
+    jwk,
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['verify']
+  );
+
+  const signingInput = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
+  const signature = base64UrlDecodeToBytes(parts[2]);
+  const validSig = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', cryptoKey, signature, signingInput);
+  if (!validSig) throw new Error('Invalid Firebase ID token signature.');
+
+  const nowSec = Math.floor(nowMs / 1000);
+  const expectedIss = `https://securetoken.google.com/${projectId}`;
+  if (payload.iss !== expectedIss) throw new Error('Invalid token issuer.');
+  if (payload.aud !== projectId) throw new Error('Invalid token audience.');
+  if (typeof payload.exp !== 'number' || payload.exp <= nowSec) throw new Error('Token expired.');
+  if (typeof payload.iat !== 'number' || payload.iat > nowSec + 60) throw new Error('Token issued in the future.');
+  if (!payload.sub || typeof payload.sub !== 'string') throw new Error('Token missing authenticated UID.');
+  if (!payload.email || typeof payload.email !== 'string') throw new Error('Token missing authenticated email.');
+
+  return {
+    uid: payload.sub,
+    email: payload.email.toLowerCase().trim(),
+    emailVerified: Boolean(payload.email_verified)
+  };
+}
+
+// ============================================================
+// Google Service Account OAuth2 Token Exchange
+// ============================================================
+
+export async function getGoogleAccessToken(env, fetchImpl = fetch) {
   const nowSec = Math.floor(Date.now() / 1000);
   const header = base64UrlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
   const payload = base64UrlEncode(JSON.stringify({
     iss: env.FIREBASE_CLIENT_EMAIL,
-    scope: 'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging',
+    scope: GOOGLE_OAUTH_SCOPES,
     aud: 'https://oauth2.googleapis.com/token',
     iat: nowSec,
     exp: nowSec + 3600
@@ -454,7 +336,7 @@ async function getGoogleAccessToken(env) {
   );
   const assertion = `${header}.${payload}.${base64UrlEncode(sig)}`;
 
-  const res = await fetch('https://oauth2.googleapis.com/token', {
+  const res = await fetchImpl('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${encodeURIComponent(assertion)}`
@@ -464,6 +346,796 @@ async function getGoogleAccessToken(env) {
   return data.access_token;
 }
 
+// ============================================================
+// Firestore REST Value Codecs & Store Adapter
+// ============================================================
+
+export function toFsValue(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === 'boolean') return { booleanValue: v };
+  if (typeof v === 'number') {
+    return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  }
+  if (typeof v === 'string') return { stringValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(toFsValue) } };
+  if (typeof v === 'object') {
+    const fields = {};
+    for (const [k, val] of Object.entries(v)) {
+      if (val !== undefined) fields[k] = toFsValue(val);
+    }
+    return { mapValue: { fields } };
+  }
+  return { stringValue: String(v) };
+}
+
+export function fromFsValue(v) {
+  if (!v || typeof v !== 'object') return null;
+  if ('nullValue' in v) return null;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return Number(v.doubleValue);
+  if ('timestampValue' in v) return v.timestampValue;
+  if ('stringValue' in v) return v.stringValue;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(fromFsValue);
+  if ('mapValue' in v) return fromFsFields(v.mapValue.fields || {});
+  return null;
+}
+
+export function fromFsFields(fields = {}) {
+  const out = {};
+  for (const [k, val] of Object.entries(fields)) {
+    out[k] = fromFsValue(val);
+  }
+  return out;
+}
+
+export function toFsDoc(obj = {}) {
+  const fields = {};
+  for (const [k, val] of Object.entries(obj)) {
+    if (val !== undefined) fields[k] = toFsValue(val);
+  }
+  return { fields };
+}
+
+export function createFirestoreRestStore({ projectId, accessToken, fetchImpl = fetch }) {
+  const root = `projects/${projectId}/databases/(default)/documents`;
+  const baseUrl = `https://firestore.googleapis.com/v1/${root}`;
+  const authHeaders = {
+    'content-type': 'application/json',
+    authorization: `Bearer ${accessToken}`
+  };
+
+  async function getDoc(docPath) {
+    const res = await fetchImpl(`${baseUrl}/${docPath}`, { method: 'GET', headers: authHeaders });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`Firestore GET ${docPath} failed: HTTP ${res.status}`);
+    const data = await res.json();
+    return { id: docPath.split('/').pop(), ...fromFsFields(data.fields || {}) };
+  }
+
+  async function runStructuredQuery(structuredQuery) {
+    const res = await fetchImpl(`${baseUrl}:runQuery`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ structuredQuery })
+    });
+    if (!res.ok) throw new Error(`Firestore runQuery failed: HTTP ${res.status}`);
+    const rows = await res.json();
+    return (Array.isArray(rows) ? rows : [])
+      .filter(r => r && r.document)
+      .map(r => ({
+        id: r.document.name.split('/').pop(),
+        ...fromFsFields(r.document.fields || {})
+      }));
+  }
+
+  async function commitWrites(writes) {
+    const res = await fetchImpl(`${baseUrl}:commit`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ writes })
+    });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+    return { status: res.status, ok: res.ok, data };
+  }
+
+  async function createIfAbsent(docPath, obj, serverTsField = null) {
+    const write = {
+      update: { name: `${root}/${docPath}`, ...toFsDoc(obj) },
+      currentDocument: { exists: false }
+    };
+    if (serverTsField) {
+      write.updateTransforms = [{ fieldPath: serverTsField, setToServerValue: 'REQUEST_TIME' }];
+    }
+    const res = await commitWrites([write]);
+    if (res.ok) return true;
+    if (res.status === 409 || (res.status === 400 && JSON.stringify(res.data || '').includes('ALREADY_EXISTS'))) {
+      return false;
+    }
+    throw new Error(`Firestore createIfAbsent ${docPath} failed: HTTP ${res.status}`);
+  }
+
+  async function patchFields(docPath, obj) {
+    const keys = Object.keys(obj);
+    const mask = keys.map(k => `updateMask.fieldPaths=${encodeURIComponent(k)}`).join('&');
+    const res = await fetchImpl(`${baseUrl}/${docPath}?${mask}`, {
+      method: 'PATCH',
+      headers: authHeaders,
+      body: JSON.stringify(toFsDoc(obj))
+    });
+    if (!res.ok) throw new Error(`Firestore PATCH ${docPath} failed: HTTP ${res.status}`);
+  }
+
+  return {
+    getQuiz: (quizId) => getDoc(`quizzes/${quizId}`),
+    getQuizAnswerKey: (quizId) => getDoc(`quizAnswerKeys/${quizId}`),
+    getStudentByEmail: (email) => getDoc(`authorizedUsers/${String(email).toLowerCase().trim()}`),
+    hasSubmission: async (submissionId) => (await getDoc(`quizSubmissions/${submissionId}`)) !== null,
+    createSubmissionIfAbsent: (submissionId, doc) => createIfAbsent(`quizSubmissions/${submissionId}`, doc, 'submittedAt'),
+    updateSubmissionGrade: (submissionId, patch) => patchFields(`quizSubmissions/${submissionId}`, patch),
+    createNotificationIfAbsent: (notifId, doc) => createIfAbsent(`notifications/${notifId}`, doc),
+    updateNotificationPushStatus: (notifId, patch) => patchFields(`notifications/${notifId}`, patch),
+    cancelRemindersForStudentQuiz: (quizId, uid, nowIso) =>
+      patchFields(`quizReminderStates/${quizId}_${uid}`, {
+        quizId, studentUid: uid, status: 'CANCELLED', reason: 'SUBMITTED', cancelledAt: nowIso
+      }).catch(() => createIfAbsent(`quizReminderStates/${quizId}_${uid}`, {
+        quizId, studentUid: uid, status: 'CANCELLED', reason: 'SUBMITTED', cancelledAt: nowIso
+      })),
+    markQuizHasSubmission: async (quizId) => {
+      await commitWrites([{
+        transform: {
+          document: `${root}/quizzes/${quizId}`,
+          fieldTransforms: [
+            { fieldPath: 'submissionCount', increment: { integerValue: '1' } }
+          ]
+        }
+      }]);
+      await patchFields(`quizzes/${quizId}`, { hasSubmissions: true });
+    },
+    markQuizReminderWindowProcessed: (quizId, windowKey, deadlineVersion, nowMs) =>
+      patchFields(`quizzes/${quizId}`, {
+        lastReminderWindowProcessed: windowKey,
+        lastReminderDeadlineVersion: Number(deadlineVersion) || 1,
+        lastReminderProcessedAtMs: nowMs
+      }),
+    queryUpcomingPublishedQuizzes: ({ nowMs, horizonMs, pageSize = 50 }) =>
+      runStructuredQuery({
+        from: [{ collectionId: 'quizzes' }],
+        where: {
+          compositeFilter: {
+            op: 'AND',
+            filters: [
+              { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: toFsValue('PUBLISHED') } },
+              { fieldFilter: { field: { fieldPath: 'deadlineEpochMs' }, op: 'GREATER_THAN', value: toFsValue(nowMs) } },
+              { fieldFilter: { field: { fieldPath: 'deadlineEpochMs' }, op: 'LESS_THAN_OR_EQUAL', value: toFsValue(horizonMs) } }
+            ]
+          }
+        },
+        orderBy: [{ field: { fieldPath: 'deadlineEpochMs' }, direction: 'ASCENDING' }],
+        limit: pageSize
+      }),
+    queryEligibleStudents: ({ department, semester, pageSize = DEFAULT_BATCH_SIZE, startAfterEmail = null }) => {
+      const q = {
+        from: [{ collectionId: 'authorizedUsers' }],
+        where: {
+          compositeFilter: {
+            op: 'AND',
+            filters: [
+              { fieldFilter: { field: { fieldPath: 'department' }, op: 'EQUAL', value: toFsValue(department) } },
+              { fieldFilter: { field: { fieldPath: 'semester' }, op: 'EQUAL', value: toFsValue(Number(semester)) } },
+              { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: toFsValue('ACTIVE') } }
+            ]
+          }
+        },
+        orderBy: [{ field: { fieldPath: 'email' }, direction: 'ASCENDING' }],
+        limit: pageSize
+      };
+      if (startAfterEmail) {
+        q.startAt = { values: [toFsValue(String(startAfterEmail).toLowerCase())], before: false };
+      }
+      return runStructuredQuery(q);
+    },
+    getReminderCursor: (quizId, windowKey) => getDoc(`quizReminderCursors/${quizId}_${windowKey}`),
+    saveReminderCursor: (quizId, windowKey, cursorDoc) =>
+      patchFields(`quizReminderCursors/${quizId}_${windowKey}`, cursorDoc).catch(() =>
+        createIfAbsent(`quizReminderCursors/${quizId}_${windowKey}`, cursorDoc)
+      ),
+    queryPendingSubmissions: ({ pageSize = 50 } = {}) =>
+      runStructuredQuery({
+        from: [{ collectionId: 'quizSubmissions' }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: 'status' },
+            op: 'EQUAL',
+            value: toFsValue('SUBMITTED_PENDING_GRADE')
+          }
+        },
+        orderBy: [{ field: { fieldPath: 'submittedAt' }, direction: 'ASCENDING' }],
+        limit: pageSize
+      }),
+    getActivePushSubscriptions: (uid) =>
+      runStructuredQuery({
+        from: [{ collectionId: 'pushSubscriptions' }],
+        where: {
+          compositeFilter: {
+            op: 'AND',
+            filters: [
+              { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: toFsValue(uid) } },
+              { fieldFilter: { field: { fieldPath: 'active' }, op: 'EQUAL', value: toFsValue(true) } }
+            ]
+          }
+        },
+        limit: 10
+      }),
+    deactivatePushToken: (tokenHash, reason = 'UNREGISTERED') =>
+      patchFields(`pushSubscriptions/${tokenHash}`, {
+        active: false,
+        deactivatedReason: reason,
+        deactivatedAt: new Date().toISOString()
+      }),
+    acquireCronLease: async (lockName, leaseMs = 540000, nowMs = Date.now()) => {
+      const path = `quizCronLocks/${lockName}`;
+      const existing = await getDoc(path);
+      if (existing && Number(existing.expiresAtMs || 0) > nowMs) {
+        return false;
+      }
+      const doc = { lockName, acquiredAtMs: nowMs, expiresAtMs: nowMs + leaseMs };
+      if (!existing) return createIfAbsent(path, doc);
+      await patchFields(path, doc);
+      return true;
+    },
+    releaseCronLease: (lockName) =>
+      patchFields(`quizCronLocks/${lockName}`, { expiresAtMs: 0, releasedAtMs: Date.now() }).catch(() => {})
+  };
+}
+
+// ============================================================
+// FCM HTTP v1 Adapter (Generic Non-PII Payload + Invalid Token Cleanup)
+// ============================================================
+
+export function createFcmHttpV1Sender({ projectId, accessToken, fetchImpl = fetch }) {
+  const endpoint = `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`;
+
+  return {
+    async sendGenericQuizReminder({ subscriptions, notification, data, onInvalidToken }) {
+      const list = Array.isArray(subscriptions) ? subscriptions : [];
+      if (list.length === 0) {
+        return { ok: false, skipped: true, attempts: 0, sentCount: 0, invalidTokens: [], error: 'No active push subscriptions' };
+      }
+
+      let sentCount = 0;
+      const invalidTokens = [];
+      let lastError = null;
+
+      for (const sub of list) {
+        const token = typeof sub === 'string' ? sub : sub.token;
+        const tokenHash = typeof sub === 'string' ? null : (sub.tokenHash || sub.id);
+        if (!token) continue;
+
+        const res = await fetchImpl(endpoint, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            authorization: `Bearer ${accessToken}`
+          },
+          body: JSON.stringify({
+            message: {
+              token,
+              notification: {
+                title: notification.title,
+                body: notification.body
+              },
+              data: {
+                relatedModule: String(data.relatedModule || 'quizzes'),
+                category: String(data.category || 'QUIZ_DEADLINE_REMINDER'),
+                dedupeKey: String(data.dedupeKey || '')
+              },
+              webpush: {
+                headers: { Urgency: 'high', TTL: '3600' },
+                fcm_options: { link: '/#/quizzes' }
+              }
+            }
+          })
+        });
+
+        if (res.ok) {
+          sentCount++;
+          continue;
+        }
+
+        const errText = await res.text().catch(() => '');
+        lastError = `FCM HTTP ${res.status}`;
+        const isInvalid = res.status === 404 ||
+          errText.includes('UNREGISTERED') ||
+          errText.includes('INVALID_ARGUMENT');
+        if (isInvalid && tokenHash) {
+          invalidTokens.push(tokenHash);
+          if (typeof onInvalidToken === 'function') {
+            await onInvalidToken(tokenHash, 'UNREGISTERED');
+          }
+        }
+      }
+
+      return {
+        ok: sentCount > 0,
+        attempts: 1,
+        sentCount,
+        invalidTokens,
+        error: sentCount > 0 ? null : (lastError || 'All push deliveries failed')
+      };
+    }
+  };
+}
+
+// ============================================================
+// Core Workflows (Dependency-Injected for Real & Mock Testing)
+// ============================================================
+
+export async function processQuizDeadlineReminders({
+  store,
+  fcmSender = null,
+  nowMs = Date.now(),
+  pageSize = 50,
+  batchSize = DEFAULT_BATCH_SIZE,
+  subrequestBudget = DEFAULT_SUBREQUEST_BUDGET
+}) {
+  const stats = {
+    quizzesScanned: 0,
+    quizzesSkippedWindowDone: 0,
+    quizzesDeferred: 0,
+    batchesProcessed: 0,
+    eligibleStudentsChecked: 0,
+    skippedSubmitted: 0,
+    skippedDuplicate: 0,
+    skippedNoWindow: 0,
+    skippedExpired: 0,
+    notificationsCreated: 0,
+    pushSent: 0,
+    pushFailed: 0,
+    invalidTokensDeactivated: 0,
+    subrequestsUsed: 0,
+    budgetExhausted: false,
+    skippedLeaseHeld: false
+  };
+
+  if (typeof store.acquireCronLease === 'function') {
+    stats.subrequestsUsed += 2;
+    const acquired = await store.acquireCronLease('quiz_reminders', 9 * 60 * 1000, nowMs);
+    if (!acquired) {
+      stats.skippedLeaseHeld = true;
+      return stats;
+    }
+  }
+
+  try {
+    const horizonMs = nowMs + 48 * 60 * 60 * 1000 + 15 * 60 * 1000;
+    stats.subrequestsUsed += 1;
+    const quizzes = await store.queryUpcomingPublishedQuizzes({ nowMs, horizonMs, pageSize });
+
+    for (const quiz of quizzes) {
+      stats.quizzesScanned++;
+
+      if (nowMs >= Number(quiz.deadlineEpochMs) || quiz.status !== 'PUBLISHED') {
+        stats.skippedExpired++;
+        continue;
+      }
+
+      // 1) Filter reminder window FIRST before loading any enrolled students
+      const win = selectDueReminderWindow(quiz, nowMs);
+      if (!win) {
+        stats.skippedNoWindow++;
+        continue;
+      }
+
+      const deadlineVersion = Number(quiz.deadlineVersion) || 1;
+      if (quiz.lastReminderWindowProcessed === win.key &&
+          Number(quiz.lastReminderDeadlineVersion) === deadlineVersion) {
+        stats.quizzesSkippedWindowDone++;
+        continue;
+      }
+
+      // Check resumable cursor state for this quiz + window
+      let startAfterEmail = null;
+      let priorProcessed = 0;
+      if (typeof store.getReminderCursor === 'function') {
+        stats.subrequestsUsed += 1;
+        const cursor = await store.getReminderCursor(quiz.quizId, win.key);
+        if (cursor && Number(cursor.deadlineVersion) === deadlineVersion) {
+          if (cursor.status === 'DONE') {
+            stats.quizzesSkippedWindowDone++;
+            continue;
+          }
+          startAfterEmail = cursor.lastEmail || null;
+          priorProcessed = Number(cursor.processedCount) || 0;
+        }
+      }
+
+      // Stop cleanly if subrequest budget is exhausted; cursor remains intact for next tick
+      if (stats.subrequestsUsed + 2 >= subrequestBudget) {
+        stats.budgetExhausted = true;
+        stats.quizzesDeferred++;
+        break;
+      }
+
+      // 2) Fetch ONLY one bounded page starting after the persisted cursor
+      stats.subrequestsUsed += 1;
+      const students = await store.queryEligibleStudents({
+        department: quiz.department,
+        semester: Number(quiz.semester),
+        programme: quiz.programme,
+        section: quiz.section,
+        pageSize: batchSize,
+        startAfterEmail
+      });
+
+      stats.batchesProcessed++;
+      const deadlineText = quiz.deadlineIstDisplay || formatDeadlineIst(quiz.deadlineEpochMs);
+      let lastEmail = startAfterEmail;
+      let processedInBatch = 0;
+      let stoppedEarlyForBudget = false;
+
+      for (const stu of students) {
+        // Reserve 5 subrequests per student (hasSubmission + commit + tokens + FCM + status)
+        if (stats.subrequestsUsed + 5 > subrequestBudget) {
+          stats.budgetExhausted = true;
+          stats.quizzesDeferred++;
+          stoppedEarlyForBudget = true;
+          break;
+        }
+
+        const stuEmail = String(stu && stu.email ? stu.email : '').toLowerCase().trim();
+        lastEmail = stuEmail || lastEmail;
+        processedInBatch++;
+
+        if (!stu || !stu.uid || !isStudentEligibleForQuiz(stu, quiz)) continue;
+        stats.eligibleStudentsChecked++;
+
+        // 3) Recheck submission status immediately before sending reminder
+        stats.subrequestsUsed += 1;
+        const submissionId = `${quiz.quizId}_${stu.uid}`;
+        if (await store.hasSubmission(submissionId)) {
+          stats.skippedSubmitted++;
+          continue;
+        }
+
+        const notifId = `quiz-rem-${quiz.quizId}-${stu.uid}-${win.key}`;
+        const notifDoc = {
+          id: notifId,
+          category: 'QUIZ_DEADLINE_REMINDER',
+          recipientUid: stu.uid,
+          recipientEmail: stuEmail,
+          recipientId: stu.uid,
+          recipientRole: 'STUDENT',
+          title: `Quiz Reminder: ${quiz.title}`,
+          message: `${win.message} (${quiz.subjectName || quiz.subjectCode || quiz.subjectId} — Deadline: ${deadlineText})`,
+          quizId: quiz.quizId,
+          quizTitle: quiz.title,
+          subjectId: quiz.subjectId,
+          subjectName: quiz.subjectName || quiz.subjectCode || quiz.subjectId,
+          deadlineEpochMs: Number(quiz.deadlineEpochMs),
+          deadlineIstDisplay: deadlineText,
+          deadlineVersion,
+          windowKey: win.key,
+          relatedModule: 'quizzes',
+          createdAt: new Date(nowMs).toISOString(),
+          isRead: false,
+          pushStatus: 'PENDING',
+          pushAttempts: 0,
+          pushSentAt: null,
+          nextPushRetryAtMs: null,
+          pushError: null
+        };
+
+        stats.subrequestsUsed += 1;
+        const created = await store.createNotificationIfAbsent(notifId, notifDoc);
+        if (!created) {
+          stats.skippedDuplicate++;
+          continue;
+        }
+        stats.notificationsCreated++;
+
+        if (fcmSender) {
+          const pushUsed = await deliverPushWithTracking({ store, fcmSender, notifId, uid: stu.uid, nowMs, stats });
+          stats.subrequestsUsed += pushUsed;
+        }
+      }
+
+      const isBatchComplete = !stoppedEarlyForBudget && students.length < batchSize;
+      if (typeof store.saveReminderCursor === 'function') {
+        stats.subrequestsUsed += 1;
+        await store.saveReminderCursor(quiz.quizId, win.key, {
+          quizId: quiz.quizId,
+          windowKey: win.key,
+          deadlineVersion,
+          lastEmail: isBatchComplete ? null : lastEmail,
+          processedCount: priorProcessed + processedInBatch,
+          status: isBatchComplete ? 'DONE' : 'IN_PROGRESS',
+          updatedAtMs: nowMs
+        });
+      }
+
+      // ONLY mark reminder window complete once ALL batches finish
+      if (isBatchComplete && typeof store.markQuizReminderWindowProcessed === 'function') {
+        stats.subrequestsUsed += 1;
+        await store.markQuizReminderWindowProcessed(quiz.quizId, win.key, deadlineVersion, nowMs);
+      }
+
+      if (stoppedEarlyForBudget) break;
+    }
+
+    return stats;
+  } finally {
+    if (typeof store.releaseCronLease === 'function') {
+      await store.releaseCronLease('quiz_reminders');
+    }
+  }
+}
+
+async function deliverPushWithTracking({ store, fcmSender, notifId, uid, nowMs, stats, attempt = 1 }) {
+  let used = 0;
+  try {
+    used += 1;
+    const subs = typeof store.getActivePushSubscriptions === 'function'
+      ? await store.getActivePushSubscriptions(uid)
+      : (typeof store.getActivePushTokens === 'function' ? await store.getActivePushTokens(uid) : []);
+
+    if (!subs || subs.length === 0) {
+      used += 1;
+      await store.updateNotificationPushStatus(notifId, {
+        pushStatus: 'SKIPPED',
+        pushAttempts: attempt,
+        pushError: 'No active push subscription'
+      });
+      return used;
+    }
+
+    used += subs.length; // FCM HTTP v1 sends 1 request per token
+    const res = await fcmSender.sendGenericQuizReminder({
+      subscriptions: subs,
+      tokens: subs,
+      notification: {
+        title: 'CampusOne Quiz Reminder',
+        body: 'You have an upcoming quiz deadline. Sign in to view details.'
+      },
+      data: {
+        relatedModule: 'quizzes',
+        category: 'QUIZ_DEADLINE_REMINDER',
+        dedupeKey: notifId
+      },
+      onInvalidToken: async (tokenHash, reason) => {
+        if (typeof store.deactivatePushToken === 'function') {
+          used += 1;
+          await store.deactivatePushToken(tokenHash, reason);
+          stats.invalidTokensDeactivated++;
+        }
+      }
+    });
+
+    used += 1;
+    if (res && res.ok) {
+      await store.updateNotificationPushStatus(notifId, {
+        pushStatus: 'SENT',
+        pushAttempts: attempt,
+        pushSentAt: new Date(nowMs).toISOString(),
+        nextPushRetryAtMs: null,
+        pushError: null
+      });
+      stats.pushSent++;
+    } else {
+      const retryBackoffMs = Math.min(60 * 60 * 1000, Math.pow(2, attempt) * 5 * 60 * 1000);
+      await store.updateNotificationPushStatus(notifId, {
+        pushStatus: 'FAILED',
+        pushAttempts: attempt,
+        nextPushRetryAtMs: attempt < MAX_PUSH_ATTEMPTS ? nowMs + retryBackoffMs : null,
+        pushError: (res && res.error) || 'FCM delivery failed'
+      });
+      stats.pushFailed++;
+    }
+  } catch (err) {
+    used += 1;
+    await store.updateNotificationPushStatus(notifId, {
+      pushStatus: 'FAILED',
+      pushAttempts: attempt,
+      pushError: err && err.message ? err.message : 'Push dispatch error'
+    });
+    stats.pushFailed++;
+  }
+  return used;
+}
+
+/**
+ * Pending Grade Recovery Engine:
+ * Grades valid pre-deadline SUBMITTED_PENDING_GRADE submissions even after deadline,
+ * while strictly preserving the original authoritative submittedAt timestamp.
+ */
+export async function processPendingSubmissions({ store, nowMs = Date.now(), pageSize = 50 }) {
+  const stats = { scanned: 0, graded: 0, errored: 0, rejectedLate: 0 };
+  const pending = await store.queryPendingSubmissions({ pageSize });
+
+  for (const sub of pending) {
+    stats.scanned++;
+    const subId = sub.id || sub.submissionId || `${sub.quizId}_${sub.studentUid}`;
+    try {
+      const quiz = await store.getQuiz(sub.quizId);
+      if (!quiz) {
+        await store.updateSubmissionGrade(subId, {
+          gradingStatus: 'ERROR',
+          gradingError: `Quiz ${sub.quizId} not found.`
+        });
+        stats.errored++;
+        continue;
+      }
+
+      const submittedMs = typeof sub.submittedAt === 'number'
+        ? sub.submittedAt
+        : (sub.submittedAtEpochMs ? Number(sub.submittedAtEpochMs) : Date.parse(String(sub.submittedAt || '')));
+
+      if (!Number.isFinite(submittedMs) || submittedMs >= Number(quiz.deadlineEpochMs)) {
+        await store.updateSubmissionGrade(subId, {
+          status: 'INVALID_LATE',
+          gradingStatus: 'REJECTED_LATE',
+          gradingError: 'Submission timestamp is missing or at/after authoritative deadline.'
+        });
+        stats.rejectedLate++;
+        continue;
+      }
+
+      const keyDoc = await store.getQuizAnswerKey(sub.quizId);
+      if (!keyDoc) {
+        await store.updateSubmissionGrade(subId, {
+          gradingStatus: 'ERROR',
+          gradingError: 'Protected answer key missing for quiz.'
+        });
+        stats.errored++;
+        continue;
+      }
+
+      const grading = calculateQuizScore(quiz.questions, keyDoc, sub.answers || {});
+      await store.updateSubmissionGrade(subId, {
+        // NOTE: NEVER overwrite sub.submittedAt!
+        status: 'GRADED',
+        gradingStatus: 'GRADED',
+        gradingError: null,
+        score: grading.score,
+        totalMarks: grading.totalMarks,
+        percentage: grading.percentage,
+        passed: grading.passed,
+        correctCount: grading.correctCount,
+        wrongCount: grading.wrongCount,
+        unansweredCount: grading.unansweredCount,
+        gradedAt: new Date(nowMs).toISOString(),
+        gradedBy: 'campusone-trusted-worker-recovery',
+        remindersCancelled: true
+      });
+      await store.cancelRemindersForStudentQuiz(sub.quizId, sub.studentUid, new Date(nowMs).toISOString());
+      await store.markQuizHasSubmission(sub.quizId);
+      stats.graded++;
+    } catch (err) {
+      await store.updateSubmissionGrade(subId, {
+        gradingStatus: 'ERROR',
+        gradingError: err && err.message ? err.message : 'Unexpected grading error'
+      }).catch(() => {});
+      stats.errored++;
+    }
+  }
+
+  return stats;
+}
+
+/**
+ * Trusted Quiz Submission & Server-Side Grading Handler.
+ * Never trusts UID, email, role, score, or eligibility from request body.
+ */
+export async function handleQuizSubmission({ store, authUser, quizId, answers, nowMs = Date.now() }) {
+  if (!authUser || !authUser.uid || !authUser.email) {
+    return { status: 401, body: { error: 'Authentication required.' } };
+  }
+  const email = String(authUser.email).toLowerCase().trim();
+  const uid = String(authUser.uid).trim();
+
+  if (!quizId || typeof quizId !== 'string') {
+    return { status: 400, body: { error: 'Valid quizId is required.' } };
+  }
+  const answerCheck = validateAnswerStructure(answers);
+  if (!answerCheck.ok) {
+    return { status: 400, body: { error: answerCheck.error } };
+  }
+
+  const student = await store.getStudentByEmail(email);
+  if (!student || student.status !== 'ACTIVE' || student.role !== 'STUDENT') {
+    return { status: 403, body: { error: 'Only active students may submit quizzes.' } };
+  }
+
+  const quiz = await store.getQuiz(quizId);
+  if (!quiz) {
+    return { status: 404, body: { error: 'Quiz not found.' } };
+  }
+  if (quiz.status !== 'PUBLISHED') {
+    return { status: 403, body: { error: 'Quiz is not published or has been cancelled.' } };
+  }
+  if (!isStudentEligibleForQuiz(student, quiz)) {
+    return { status: 403, body: { error: 'You are not eligible for this quiz.' } };
+  }
+
+  if (nowMs >= Number(quiz.deadlineEpochMs)) {
+    return { status: 403, body: { error: 'QUIZ IS OVER' } };
+  }
+
+  const submissionId = `${quizId}_${uid}`;
+  if (await store.hasSubmission(submissionId)) {
+    return { status: 409, body: { error: 'Duplicate submission blocked. One attempt per student.' } };
+  }
+
+  const answerKeyDoc = await store.getQuizAnswerKey(quizId);
+  if (!answerKeyDoc) {
+    return { status: 500, body: { error: 'Protected answer key missing for quiz.' } };
+  }
+
+  const grading = calculateQuizScore(quiz.questions, answerKeyDoc, answerCheck.clean);
+  const nowIso = new Date(nowMs).toISOString();
+
+  const submissionDoc = {
+    submissionId,
+    quizId,
+    quizTitle: quiz.title || '',
+    subjectId: quiz.subjectId || '',
+    subjectCode: quiz.subjectCode || '',
+    subjectName: quiz.subjectName || '',
+    studentUid: uid,
+    studentEmail: email,
+    studentName: String(student.name || email),
+    programme: String(student.programme || ''),
+    department: String(student.department || ''),
+    semester: Number(student.semester || 0),
+    section: String(student.section || ''),
+    quizVersion: Number(quiz.version) || 1,
+    quizDeadlineEpochMs: Number(quiz.deadlineEpochMs),
+    answers: answerCheck.clean,
+    status: 'GRADED',
+    gradingStatus: 'GRADED',
+    score: grading.score,
+    totalMarks: grading.totalMarks,
+    percentage: grading.percentage,
+    passed: grading.passed,
+    correctCount: grading.correctCount,
+    wrongCount: grading.wrongCount,
+    unansweredCount: grading.unansweredCount,
+    submittedAt: nowIso,
+    submittedAtEpochMs: nowMs,
+    gradedAt: nowIso,
+    gradedBy: 'campusone-trusted-worker',
+    remindersCancelled: true
+  };
+
+  const created = await store.createSubmissionIfAbsent(submissionId, submissionDoc);
+  if (!created) {
+    return { status: 409, body: { error: 'Duplicate submission blocked.' } };
+  }
+
+  await store.cancelRemindersForStudentQuiz(quizId, uid, nowIso);
+  await store.markQuizHasSubmission(quizId);
+
+  return {
+    status: 201,
+    body: {
+      submissionId,
+      status: 'GRADED',
+      score: grading.score,
+      totalMarks: grading.totalMarks,
+      percentage: grading.percentage,
+      passed: grading.passed,
+      submittedAt: nowIso,
+      remindersCancelled: true
+    }
+  };
+}
+
+// ============================================================
+// Cloudflare Worker Entry Points
+// ============================================================
+
 export default {
   async scheduled(event, env, ctx) {
     if (!env.FIREBASE_PROJECT_ID || !env.FIREBASE_CLIENT_EMAIL || !env.FIREBASE_PRIVATE_KEY) {
@@ -472,21 +1144,24 @@ export default {
     }
 
     const nowMs = Date.now();
-    const istDate = getIstDateKey(nowMs);
     const cron = event && event.cron ? event.cron : '';
 
     if (cron === '30 18 * * *') {
-      // Preserved Phase B daily IST midnight tasks:
-      // 1) Automatic Semester Promotion (promotionConfigs where scheduledPromotionDate <= istDate)
-      // 2) Daily Library Return Reminders (Day 13 / 14 / 15)
+      const istDate = getIstDateKey(nowMs);
       console.log(`[CampusOne Scheduler] Daily 00:00 IST job triggered for ${istDate}`);
+      // Preserved Phase B daily IST midnight tasks (semester promotion + library Day 13/14/15 reminders).
       return;
     }
 
-    // Default / "*/10 * * * *" quiz reminder engine
-    console.log(`[CampusOne Scheduler] Quiz reminder cron (${cron || 'manual'}) triggered at ${new Date(nowMs).toISOString()}`);
-    // Live execution requires deploying Worker with Service Account secrets via wrangler secret put.
-    // Token exchange helper ready: await getGoogleAccessToken(env);
+    const accessToken = await getGoogleAccessToken(env);
+    const store = createFirestoreRestStore({ projectId: env.FIREBASE_PROJECT_ID, accessToken });
+    const fcmSender = createFcmHttpV1Sender({ projectId: env.FIREBASE_PROJECT_ID, accessToken });
+
+    const [reminderStats, recoveryStats] = await Promise.all([
+      processQuizDeadlineReminders({ store, fcmSender, nowMs }),
+      processPendingSubmissions({ store, nowMs })
+    ]);
+    console.log('[CampusOne Scheduler] Quiz cycle complete:', JSON.stringify({ reminderStats, recoveryStats }));
   },
 
   async fetch(request, env) {
@@ -522,14 +1197,46 @@ export default {
           error: 'Trusted grading backend secrets are not configured on this Worker.'
         }), { status: 503, headers });
       }
-      return new Response(JSON.stringify({
-        error: 'Worker REST deployment pending user approval and Firebase ID token verification setup.'
-      }), { status: 501, headers });
+
+      const authHeader = String(request.headers.get('authorization') || '');
+      const match = authHeader.match(/^Bearer\s+(.+)$/i);
+      if (!match) {
+        return new Response(JSON.stringify({ error: 'Missing Bearer Firebase ID token.' }), { status: 401, headers });
+      }
+
+      let authUser;
+      try {
+        authUser = await verifyFirebaseIdToken(match[1], { projectId: env.FIREBASE_PROJECT_ID });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: `Invalid authentication token: ${err.message}` }), { status: 401, headers });
+      }
+
+      let body = {};
+      try {
+        body = await request.json();
+      } catch (_) {
+        return new Response(JSON.stringify({ error: 'Invalid JSON request body.' }), { status: 400, headers });
+      }
+
+      try {
+        const accessToken = await getGoogleAccessToken(env);
+        const store = createFirestoreRestStore({ projectId: env.FIREBASE_PROJECT_ID, accessToken });
+        const result = await handleQuizSubmission({
+          store,
+          authUser,
+          quizId: body.quizId,
+          answers: body.answers,
+          nowMs: Date.now()
+        });
+        return new Response(JSON.stringify(result.body), { status: result.status, headers });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: `Submission infrastructure error: ${err.message}` }), { status: 503, headers });
+      }
     }
 
     return new Response(JSON.stringify({
       service: 'campusone-scheduler',
-      status: 'reference-only-not-deployed',
+      status: 'ready-for-approval-not-deployed',
       timezone: QUIZ_TIMEZONE,
       crons: ['30 18 * * *', '*/10 * * * *']
     }), { status: 200, headers });
