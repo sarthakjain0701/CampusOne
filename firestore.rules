@@ -150,7 +150,7 @@ service cloud.firestore {
              (!stuData.keys().hasAny(['enrolledSubjects']) ||
               !(stuData.enrolledSubjects is list) ||
               stuData.enrolledSubjects.size() == 0
-              ? quizData.get('allowCohortFallback', true) == true
+              ? quizData.get('allowCohortFallback', false) == true
               : (quizData.subjectId in stuData.enrolledSubjects));
     }
 
@@ -167,10 +167,12 @@ service cloud.firestore {
     }
 
     function hasCleanQuizQuestions(qs) {
+      // Inline array strictly capped at 10 so Firestore Rules validates 100% of elements.
+      // Quizzes with >10 questions MUST use the quizzes/{quizId}/questions/{questionId} subcollection,
+      // which validates every question document individually with no count limit.
       return qs is list &&
-             qs.size() > 0 &&
-             qs.size() <= 100 &&
-             isCleanQuestionObj(qs[0]) &&
+             qs.size() <= 10 &&
+             (qs.size() < 1 || isCleanQuestionObj(qs[0])) &&
              (qs.size() < 2 || isCleanQuestionObj(qs[1])) &&
              (qs.size() < 3 || isCleanQuestionObj(qs[2])) &&
              (qs.size() < 4 || isCleanQuestionObj(qs[3])) &&
@@ -761,6 +763,7 @@ service cloud.firestore {
                     request.resource.data.department is string &&
                     request.resource.data.semester is int &&
                     request.resource.data.deadlineEpochMs is int &&
+                    (isAdmin() || request.resource.data.get('allowCohortFallback', false) == false) &&
                     hasCleanQuizQuestions(request.resource.data.questions) &&
                     !request.resource.data.keys().hasAny(['answerKey', 'correctAnswers', 'markingScheme', 'correctOption']);
 
@@ -769,7 +772,8 @@ service cloud.firestore {
                          (resource.data.createdByUid == request.auth.uid ||
                           resource.data.createdByEmail == getUserEmail()) &&
                          isFacultyAssignedToSubject(resource.data.subjectId) &&
-                         // Faculty CANNOT reset submissionCount or hasSubmissions to bypass edit locks
+                         // Faculty CANNOT enable allowCohortFallback or reset submission counters
+                         request.resource.data.get('allowCohortFallback', false) == resource.data.get('allowCohortFallback', false) &&
                          request.resource.data.get('hasSubmissions', false) == resource.data.get('hasSubmissions', false) &&
                          request.resource.data.get('submissionCount', 0) == resource.data.get('submissionCount', 0))) &&
                     request.resource.data.createdByUid == resource.data.createdByUid &&

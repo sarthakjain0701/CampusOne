@@ -10,6 +10,8 @@ import {
   createFcmHttpV1Sender,
   processPendingSubmissions,
   processQuizDeadlineReminders,
+  processQueuedQuizPushes,
+  processLibraryReturnReminders,
   handleQuizSubmission
 } from '../cloudflare-worker/campusone-scheduler/worker.js';
 
@@ -158,15 +160,18 @@ await seedDoc('facultySubjectAssignments/uid-fac-q1_SUB_DSA', { facultyUid: 'uid
 
 await seedDoc('authorizedUsers/stu_quiz1@poornima.org', {
   uid: 'uid-stu-q1', email: 'stu_quiz1@poornima.org', name: 'Student Eligible',
-  role: 'STUDENT', status: 'ACTIVE', programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A'
+  role: 'STUDENT', status: 'ACTIVE', programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A',
+  enrolledSubjects: ['SUB_DSA']
 });
 await seedDoc('authorizedUsers/stu_quiz2@poornima.org', {
   uid: 'uid-stu-q2', email: 'stu_quiz2@poornima.org', name: 'Student Other Dept',
-  role: 'STUDENT', status: 'ACTIVE', programme: 'B.Tech', department: 'ECE', semester: 2, section: 'A'
+  role: 'STUDENT', status: 'ACTIVE', programme: 'B.Tech', department: 'ECE', semester: 2, section: 'A',
+  enrolledSubjects: ['SUB_DSA']
 });
 await seedDoc('authorizedUsers/stu_quiz3@poornima.org', {
   uid: 'uid-stu-q3', email: 'stu_quiz3@poornima.org', name: 'Student Other Section',
-  role: 'STUDENT', status: 'ACTIVE', programme: 'B.Tech', department: 'CSE', semester: 2, section: 'B'
+  role: 'STUDENT', status: 'ACTIVE', programme: 'B.Tech', department: 'CSE', semester: 2, section: 'B',
+  enrolledSubjects: ['SUB_DSA']
 });
 
 const FUTURE_DEADLINE_MS = Date.now() + 24 * 60 * 60 * 1000;
@@ -390,7 +395,7 @@ await runScenario('26. [MOCKED WORKER] Trusted server-side grading, duplicate bl
     markingScheme: { totalMarks: 5, negativeMarking: 0, passingMarks: 2 }
   };
   const store = {
-    getStudentByEmail: async () => ({ uid: 'u1', email: 'u1@poornima.org', role: 'STUDENT', status: 'ACTIVE', programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A' }),
+    getStudentByEmail: async () => ({ uid: 'u1', email: 'u1@poornima.org', role: 'STUDENT', status: 'ACTIVE', programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A', enrolledSubjects: ['SUB_DSA'] }),
     getQuiz: async () => quiz,
     getQuizAnswerKey: async () => keyDoc,
     hasSubmission: async (id) => submissions.has(id),
@@ -464,8 +469,8 @@ await runScenario('27. [MOCKED WORKER] All 7 reminder windows, dedupe, missed-wi
   const store = {
     queryUpcomingPublishedQuizzes: async () => [quiz],
     queryEligibleStudents: async () => [
-      { uid: 'u_todo', email: 'todo@poornima.org', role: 'STUDENT', status: 'ACTIVE', programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A' },
-      { uid: 'u_done', email: 'done@poornima.org', role: 'STUDENT', status: 'ACTIVE', programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A' }
+      { uid: 'u_todo', email: 'todo@poornima.org', role: 'STUDENT', status: 'ACTIVE', programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A', enrolledSubjects: ['SUB_DSA'] },
+      { uid: 'u_done', email: 'done@poornima.org', role: 'STUDENT', status: 'ACTIVE', programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A', enrolledSubjects: ['SUB_DSA'] }
     ],
     hasSubmission: async (id) => submitted.has(id),
     createNotificationIfAbsent: async (id, doc) => { if (notifs.has(id)) return false; notifs.set(id, doc); return true; },
@@ -699,7 +704,7 @@ await runScenario('32. [MOCKED WORKER] Concurrent submission race allows exactly
     status: 'PUBLISHED', version: 1, deadlineEpochMs: nowMs + 60000, questions: BASE_QUESTIONS
   };
   const store = {
-    getStudentByEmail: async () => ({ uid: 'u1', email: 'u1@poornima.org', role: 'STUDENT', status: 'ACTIVE', programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A' }),
+    getStudentByEmail: async () => ({ uid: 'u1', email: 'u1@poornima.org', role: 'STUDENT', status: 'ACTIVE', programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A', enrolledSubjects: ['SUB_DSA'] }),
     getQuiz: async () => quiz,
     getQuizAnswerKey: async () => ({ answers: { q1: { correctOptionIndex: 1, marks: 2 } }, markingScheme: {} }),
     hasSubmission: async (id) => subs.has(id),
@@ -823,7 +828,14 @@ await runScenario('36. [EMULATOR] Subcollection per-question answer blocking & s
     allowCohortFallback: false,
     questions: BASE_QUESTIONS, totalMarks: 5, hasSubmissions: false, submissionCount: 0
   });
-  assert.equal((await fsReq('GET', 'quizzes/QZ_STRICT_ENROLL', TOKENS.studentEligible)).status, 403, 'Student missing enrolledSubjects must be 403 when allowCohortFallback=false');
+  // Strict enrollment: quiz with allowCohortFallback=false denies student without enrolledSubjects, allows enrolled student
+  await seedDoc('authorizedUsers/stu_strict_missing@poornima.org', {
+    uid: 'uid-stu-strict-missing', email: 'stu_strict_missing@poornima.org', role: 'STUDENT', status: 'ACTIVE',
+    programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A'
+  });
+  const missingEnrollTok = makeJwt('uid-stu-strict-missing', 'stu_strict_missing@poornima.org');
+  assert.equal((await fsReq('GET', 'quizzes/QZ_STRICT_ENROLL', missingEnrollTok)).status, 403, 'Student missing enrolledSubjects must be 403 when allowCohortFallback=false');
+  assert.equal((await fsReq('GET', 'quizzes/QZ_STRICT_ENROLL', TOKENS.studentEligible)).status, 200, 'Explicitly enrolled student must be 200');
 });
 
 await runScenario('37. [MOCKED WORKER] Resumable batching tested across cohorts of 50, 100, 150, 500 and 1,500 students', async () => {
@@ -839,7 +851,8 @@ await runScenario('37. [MOCKED WORKER] Resumable batching tested across cohorts 
       programme: 'B.Tech',
       department: 'CSE',
       semester: 2,
-      section: 'A'
+      section: 'A',
+      enrolledSubjects: ['SUB_DSA']
     }));
 
     const notifs = new Map();
@@ -938,6 +951,102 @@ await runScenario('39. [UNIT] Reminder window list preserves all 7 approved wind
     REMINDER_WINDOWS.map(w => w.key),
     ['48h', '36h', '24h', '12h', '6h', '2h', '30m']
   );
+});
+
+await runScenario('40. [EMULATOR] Legacy >10 inline questions array bypass & faculty allowCohortFallback blocked + default-deny enrollment', async () => {
+  // Malicious faculty trying to stash correctOptionIndex at index 10 (11 questions inline) DENIED
+  const elevenQuestions = Array.from({ length: 11 }, (_, i) =>
+    i === 10
+      ? { id: `q${i + 1}`, prompt: `Q${i + 1}`, options: ['A', 'B'], marks: 1, correctOptionIndex: 1 }
+      : { id: `q${i + 1}`, prompt: `Q${i + 1}`, options: ['A', 'B'], marks: 1 }
+  );
+  const bypass11 = await fsReq('PATCH', 'quizzes/QZ_BYPASS_11', TOKENS.facultyAssigned, toFsDoc({
+    quizId: 'QZ_BYPASS_11', title: 'Bypass 11', subjectId: 'SUB_DSA',
+    programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A',
+    createdByUid: 'uid-fac-q1', createdByEmail: 'fac_quiz1@poornima.org',
+    status: 'PUBLISHED', version: 1, deadlineEpochMs: FUTURE_DEADLINE_MS,
+    questions: elevenQuestions, totalMarks: 11, hasSubmissions: false, submissionCount: 0
+  }));
+  assert.equal(bypass11.status, 403, `Inline array >10 questions must be 403, got ${bypass11.status}`);
+
+  // Faculty trying to enable allowCohortFallback=true DENIED
+  const facFallback = await fsReq('PATCH', 'quizzes/QZ_FAC_FB', TOKENS.facultyAssigned, toFsDoc({
+    quizId: 'QZ_FAC_FB', title: 'Fallback Quiz', subjectId: 'SUB_DSA',
+    programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A',
+    createdByUid: 'uid-fac-q1', createdByEmail: 'fac_quiz1@poornima.org',
+    status: 'PUBLISHED', version: 1, deadlineEpochMs: FUTURE_DEADLINE_MS,
+    allowCohortFallback: true,
+    questions: BASE_QUESTIONS, totalMarks: 5, hasSubmissions: false, submissionCount: 0
+  }));
+  assert.equal(facFallback.status, 403, `Faculty setting allowCohortFallback=true must be 403, got ${facFallback.status}`);
+
+  // Default-deny: student WITHOUT enrolledSubjects denied normal published quiz (no allowCohortFallback)
+  await seedDoc('authorizedUsers/stu_no_enroll@poornima.org', {
+    uid: 'uid-stu-no-enroll', email: 'stu_no_enroll@poornima.org', role: 'STUDENT', status: 'ACTIVE',
+    programme: 'B.Tech', department: 'CSE', semester: 2, section: 'A'
+  });
+  const noEnrollToken = makeJwt('uid-stu-no-enroll', 'stu_no_enroll@poornima.org');
+  assert.equal((await fsReq('GET', 'quizzes/QZ_LIVE', noEnrollToken)).status, 403, 'Student missing enrolledSubjects must be 403 by default');
+});
+
+await runScenario('41. [MOCKED WORKER] Phase B Library Reminder Scheduler (Day 13/14/15, Rs 2/day fine, skip returned, reissue safe)', async () => {
+  const notifs = new Map();
+  const nowMs = Date.parse('2026-12-20T00:00:00+05:30'); // 2026-12-20 IST
+  const txs = [
+    { id: 'TX_D13', status: 'ISSUED', dueDate: '2026-12-22', reissueCount: 0, memberUid: 'u1', memberEmail: 'u1@poornima.org', bookTitle: 'CLRS' },
+    { id: 'TX_D14', status: 'ISSUED', dueDate: '2026-12-21', reissueCount: 0, memberUid: 'u1', memberEmail: 'u1@poornima.org', bookTitle: 'OS' },
+    { id: 'TX_D15', status: 'ISSUED', dueDate: '2026-12-20', reissueCount: 0, memberUid: 'u1', memberEmail: 'u1@poornima.org', bookTitle: 'CN' },
+    { id: 'TX_OVD', status: 'OVERDUE', dueDate: '2026-12-17', reissueCount: 0, memberUid: 'u1', memberEmail: 'u1@poornima.org', bookTitle: 'DBMS' },
+    { id: 'TX_RET', status: 'RETURNED', dueDate: '2026-12-17', returnDate: '2026-12-18', reissueCount: 0, memberUid: 'u1', memberEmail: 'u1@poornima.org', bookTitle: 'AI' },
+    { id: 'TX_REISS', status: 'ISSUED', dueDate: '2026-12-22', reissueCount: 1, memberUid: 'u2', memberEmail: 'u2@poornima.org', bookTitle: 'TOC' }
+  ];
+  const store = {
+    queryActiveLibraryTransactions: async () => txs,
+    createNotificationIfAbsent: async (id, doc) => {
+      if (notifs.has(id)) return false;
+      notifs.set(id, doc);
+      return true;
+    }
+  };
+
+  const run1 = await processLibraryReturnReminders({ store, nowMs });
+  assert.equal(run1.remindersCreated, 5);
+  assert.equal(run1.skippedReturned, 1);
+  assert.equal(notifs.get('lib-rem-TX_D13-r0-day13').category, 'LIBRARY_REMINDER_FINE');
+  assert.equal(notifs.get('lib-rem-TX_D14-r0-day14').category, 'LIBRARY_REMINDER_FINE');
+  assert.equal(notifs.get('lib-rem-TX_D15-r0-day15').category, 'LIBRARY_REMINDER_FINE');
+  assert.equal(notifs.get('lib-rem-TX_OVD-r0-overdue-d3').fineAmount, 6, '3 overdue days x Rs 2 = Rs 6');
+  assert.ok(notifs.has('lib-rem-TX_REISS-r1-day13'), 'Reissued book gets fresh reissue-scoped reminder ID');
+
+  // Duplicate cron run creates 0 new reminders
+  const run2 = await processLibraryReturnReminders({ store, nowMs });
+  assert.equal(run2.remindersCreated, 0);
+  assert.equal(run2.skippedDuplicate, 5);
+});
+
+await runScenario('42. [MOCKED WORKER] Decoupled push queue skips expired/submitted & respects subrequest budget', async () => {
+  const updates = new Map();
+  const nowMs = Date.parse('2026-12-20T12:00:00+05:30');
+  const store = {
+    queryPendingPushNotifications: async () => [
+      { id: 'n_exp', quizId: 'Q1', recipientUid: 'u1', deadlineEpochMs: nowMs - 1000, pushAttempts: 0 },
+      { id: 'n_sub', quizId: 'Q1', recipientUid: 'u2', deadlineEpochMs: nowMs + 3600000, pushAttempts: 0 },
+      { id: 'n_ok', quizId: 'Q1', recipientUid: 'u3', deadlineEpochMs: nowMs + 3600000, pushAttempts: 0 }
+    ],
+    hasSubmission: async (id) => id === 'Q1_u2',
+    getActivePushSubscriptions: async () => [{ token: 't3', tokenHash: 'h3' }],
+    updateNotificationPushStatus: async (id, patch) => { updates.set(id, patch); }
+  };
+  const fcmSender = {
+    sendGenericQuizReminder: async () => ({ ok: true, attempts: 1, sentCount: 1 })
+  };
+
+  const stats = await processQueuedQuizPushes({ store, fcmSender, nowMs, maxNotifications: 10, subrequestBudget: 40 });
+  assert.equal(stats.pushSkipped, 2);
+  assert.equal(stats.pushSent, 1);
+  assert.equal(updates.get('n_exp').pushStatus, 'SKIPPED');
+  assert.equal(updates.get('n_sub').pushStatus, 'SKIPPED');
+  assert.equal(updates.get('n_ok').pushStatus, 'SENT');
 });
 
 console.log(`\nALL ${results.length} REQUIREMENT 5 QUIZ EMULATOR, UNIT & MOCKED WORKER TESTS PASSED.`);

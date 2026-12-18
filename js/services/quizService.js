@@ -320,7 +320,8 @@ const QuizService = {
     const hasExplicitEnrollment = Array.isArray(student.enrolledSubjects) && student.enrolledSubjects.length > 0;
     if (hasExplicitEnrollment) {
       if (quiz.subjectId && !student.enrolledSubjects.includes(quiz.subjectId)) return false;
-    } else if (quiz.allowCohortFallback === false) {
+    } else if (quiz.allowCohortFallback !== true) {
+      // Default-deny when authoritative subject enrollment cannot be established
       return false;
     }
     return true;

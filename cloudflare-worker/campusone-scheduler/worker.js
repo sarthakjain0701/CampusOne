@@ -105,7 +105,8 @@ export function isStudentEligibleForQuiz(student, quiz) {
   const hasExplicitEnrollment = Array.isArray(student.enrolledSubjects) && student.enrolledSubjects.length > 0;
   if (hasExplicitEnrollment) {
     if (quiz.subjectId && !student.enrolledSubjects.includes(quiz.subjectId)) return false;
-  } else if (quiz.allowCohortFallback === false) {
+  } else if (quiz.allowCohortFallback !== true) {
+    // Default-deny when authoritative subject enrollment cannot be established
     return false;
   }
   return true;
@@ -476,6 +477,71 @@ export function createFirestoreRestStore({ projectId, accessToken, fetchImpl = f
     createSubmissionIfAbsent: (submissionId, doc) => createIfAbsent(`quizSubmissions/${submissionId}`, doc, 'submittedAt'),
     updateSubmissionGrade: (submissionId, patch) => patchFields(`quizSubmissions/${submissionId}`, patch),
     createNotificationIfAbsent: (notifId, doc) => createIfAbsent(`notifications/${notifId}`, doc),
+    // Batched :batchGet for submission existence checks (1 subrequest per up to 100-250 docs)
+    batchCheckSubmissions: async (submissionIds = []) => {
+      const existing = new Set();
+      if (!submissionIds.length) return existing;
+      const res = await fetchImpl(`${baseUrl}:batchGet`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          documents: submissionIds.map(id => `${root}/quizSubmissions/${id}`)
+        })
+      });
+      if (!res.ok) throw new Error(`Firestore batchGet failed: HTTP ${res.status}`);
+      const rows = await res.json();
+      for (const row of (Array.isArray(rows) ? rows : [])) {
+        if (row && row.found && row.found.name) {
+          existing.add(row.found.name.split('/').pop());
+        }
+      }
+      return existing;
+    },
+    // Batched :commit create-if-absent for notifications (1 subrequest per up to 500 docs)
+    batchCreateNotificationsIfAbsent: async (items = []) => {
+      if (!items.length) return { created: 0, skippedDuplicate: 0 };
+      const writes = items.map(({ id, doc }) => ({
+        update: { name: `${root}/notifications/${id}`, ...toFsDoc(doc) },
+        currentDocument: { exists: false }
+      }));
+      const res = await commitWrites(writes);
+      if (res.ok) return { created: items.length, skippedDuplicate: 0 };
+      // If batch hit ALREADY_EXISTS on one item, fall back safely to per-doc createIfAbsent
+      let created = 0;
+      let skippedDuplicate = 0;
+      for (const { id, doc } of items) {
+        const ok = await createIfAbsent(`notifications/${id}`, doc);
+        if (ok) created++;
+        else skippedDuplicate++;
+      }
+      return { created, skippedDuplicate };
+    },
+    queryPendingPushNotifications: ({ limit = 10, nowMs = Date.now() } = {}) =>
+      runStructuredQuery({
+        from: [{ collectionId: 'notifications' }],
+        where: {
+          compositeFilter: {
+            op: 'AND',
+            filters: [
+              { fieldFilter: { field: { fieldPath: 'category' }, op: 'EQUAL', value: toFsValue('QUIZ_DEADLINE_REMINDER') } },
+              { fieldFilter: { field: { fieldPath: 'pushStatus' }, op: 'EQUAL', value: toFsValue('PENDING') } }
+            ]
+          }
+        },
+        limit
+      }),
+    queryActiveLibraryTransactions: ({ limit = 200 } = {}) =>
+      runStructuredQuery({
+        from: [{ collectionId: 'libraryTransactions' }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: 'status' },
+            op: 'IN',
+            value: { arrayValue: { values: [toFsValue('ISSUED'), toFsValue('OVERDUE')] } }
+          }
+        },
+        limit
+      }),
     updateNotificationPushStatus: (notifId, patch) => patchFields(`notifications/${notifId}`, patch),
     cancelRemindersForStudentQuiz: (quizId, uid, nowIso) =>
       patchFields(`quizReminderStates/${quizId}_${uid}`, {
@@ -946,6 +1012,183 @@ async function deliverPushWithTracking({ store, fcmSender, notifId, uid, nowMs, 
 }
 
 /**
+ * Separate Resumable Push Queue Processor:
+ * Drains PENDING quiz reminder notifications within Cloudflare Free-plan's 50-subrequest budget.
+ * Note: FCM HTTP v1 sends 1 HTTP POST per device token (no arbitrary-token multicast).
+ */
+export async function processQueuedQuizPushes({
+  store,
+  fcmSender,
+  nowMs = Date.now(),
+  maxNotifications = 10,
+  subrequestBudget = DEFAULT_SUBREQUEST_BUDGET
+}) {
+  const stats = {
+    scanned: 0,
+    pushSent: 0,
+    pushFailed: 0,
+    pushSkipped: 0,
+    invalidTokensDeactivated: 0,
+    subrequestsUsed: 0,
+    budgetExhausted: false
+  };
+  if (!fcmSender || typeof store.queryPendingPushNotifications !== 'function') return stats;
+
+  stats.subrequestsUsed += 1;
+  const pending = await store.queryPendingPushNotifications({ limit: maxNotifications, nowMs });
+
+  for (const notif of pending) {
+    if (stats.subrequestsUsed + 4 > subrequestBudget) {
+      stats.budgetExhausted = true;
+      break;
+    }
+    stats.scanned++;
+    const notifId = notif.id;
+    const uid = notif.recipientUid;
+    if (!notifId || !uid) continue;
+
+    // Suppress push if quiz already expired or student already submitted
+    if (notif.deadlineEpochMs && nowMs >= Number(notif.deadlineEpochMs)) {
+      stats.subrequestsUsed += 1;
+      await store.updateNotificationPushStatus(notifId, { pushStatus: 'SKIPPED', pushError: 'Quiz expired' });
+      stats.pushSkipped++;
+      continue;
+    }
+    if (notif.quizId && typeof store.hasSubmission === 'function') {
+      stats.subrequestsUsed += 1;
+      if (await store.hasSubmission(`${notif.quizId}_${uid}`)) {
+        stats.subrequestsUsed += 1;
+        await store.updateNotificationPushStatus(notifId, { pushStatus: 'SKIPPED', pushError: 'Already submitted' });
+        stats.pushSkipped++;
+        continue;
+      }
+    }
+
+    const used = await deliverPushWithTracking({
+      store,
+      fcmSender,
+      notifId,
+      uid,
+      nowMs,
+      stats,
+      attempt: (Number(notif.pushAttempts) || 0) + 1
+    });
+    stats.subrequestsUsed += used;
+  }
+
+  return stats;
+}
+
+/**
+ * Phase B Library Return Reminder Scheduler (runs on 30 18 * * * UTC = 00:00 Asia/Kolkata):
+ * - Preserves 15-day borrowing period, Day 13 / Day 14 / Day 15 reminders, and ₹2/overdue-day fine.
+ * - Skips returned books; handles reissued books via reissueCount in deterministic doc ID.
+ * - Automatic semester promotion remains ON HOLD pending official ATKT/backlog policy.
+ */
+export async function processLibraryReturnReminders({ store, nowMs = Date.now(), pageSize = 200 }) {
+  const FINE_PER_DAY_INR = 2;
+  const stats = {
+    scanned: 0,
+    skippedReturned: 0,
+    skippedNoReminderDay: 0,
+    skippedDuplicate: 0,
+    remindersCreated: 0,
+    overdueWithFines: 0
+  };
+
+  const todayIst = getIstDateKey(nowMs);
+  const todayUtcMid = Date.parse(`${todayIst}T00:00:00.000Z`);
+  const txList = await store.queryActiveLibraryTransactions({ limit: pageSize });
+
+  for (const tx of txList) {
+    stats.scanned++;
+    const status = String(tx.status || '').toUpperCase();
+    if (status === 'RETURNED' || tx.returnDate) {
+      stats.skippedReturned++;
+      continue;
+    }
+
+    const dueRaw = tx.dueDate || tx.returnDueDate;
+    if (!dueRaw) {
+      stats.skippedNoReminderDay++;
+      continue;
+    }
+    const dueIso = String(dueRaw).slice(0, 10);
+    const dueUtcMid = Date.parse(`${dueIso}T00:00:00.000Z`);
+    if (!Number.isFinite(dueUtcMid)) {
+      stats.skippedNoReminderDay++;
+      continue;
+    }
+
+    const daysUntilDue = Math.round((dueUtcMid - todayUtcMid) / 86400000);
+    const reissueCount = Number(tx.reissueCount) || 0;
+    const txId = tx.id || tx.transactionId;
+    const memberEmail = String(tx.memberEmail || tx.studentEmail || '').toLowerCase().trim();
+    const memberUid = String(tx.memberUid || tx.studentUid || memberEmail).trim();
+    if (!txId || !memberUid) continue;
+
+    let dayKey = null;
+    let title = '';
+    let message = '';
+    let fineAmount = 0;
+
+    if (daysUntilDue === 2) {
+      dayKey = 'day13';
+      title = 'Library Return Reminder (Day 13)';
+      message = `Reminder: "${tx.bookTitle || 'Borrowed Book'}" is due in 2 days (${dueIso}).`;
+    } else if (daysUntilDue === 1) {
+      dayKey = 'day14';
+      title = 'Library Return Reminder (Day 14)';
+      message = `Reminder: "${tx.bookTitle || 'Borrowed Book'}" is due tomorrow (${dueIso}).`;
+    } else if (daysUntilDue === 0) {
+      dayKey = 'day15';
+      title = 'Library Book Due Today (Day 15)';
+      message = `Final reminder: "${tx.bookTitle || 'Borrowed Book'}" is due today (${dueIso}). Overdue fine is ₹${FINE_PER_DAY_INR}/day.`;
+    } else if (daysUntilDue < 0) {
+      const overdueDays = Math.abs(daysUntilDue);
+      fineAmount = overdueDays * FINE_PER_DAY_INR;
+      dayKey = `overdue-d${overdueDays}`;
+      title = `Library Book Overdue (${overdueDays} day${overdueDays > 1 ? 's' : ''})`;
+      message = `"${tx.bookTitle || 'Borrowed Book'}" is overdue by ${overdueDays} day(s). Accrued fine: ₹${fineAmount} (₹${FINE_PER_DAY_INR}/day).`;
+      stats.overdueWithFines++;
+    } else {
+      stats.skippedNoReminderDay++;
+      continue;
+    }
+
+    // Deterministic ID includes reissueCount so reissued books get fresh reminders for their new due date
+    const notifId = `lib-rem-${txId}-r${reissueCount}-${dayKey}`;
+    const doc = {
+      id: notifId,
+      category: 'LIBRARY_REMINDER_FINE',
+      recipientUid: memberUid,
+      recipientEmail: memberEmail,
+      recipientId: memberUid,
+      recipientRole: 'STUDENT',
+      title,
+      message,
+      transactionId: txId,
+      bookTitle: tx.bookTitle || '',
+      dueDate: dueIso,
+      reissueCount,
+      fineAmount,
+      fineRatePerDay: FINE_PER_DAY_INR,
+      relatedModule: 'library',
+      createdAt: new Date(nowMs).toISOString(),
+      isRead: false,
+      pushStatus: 'PENDING',
+      pushAttempts: 0
+    };
+
+    const created = await store.createNotificationIfAbsent(notifId, doc);
+    if (created) stats.remindersCreated++;
+    else stats.skippedDuplicate++;
+  }
+
+  return stats;
+}
+
+/**
  * Pending Grade Recovery Engine:
  * Grades valid pre-deadline SUBMITTED_PENDING_GRADE submissions even after deadline,
  * while strictly preserving the original authoritative submittedAt timestamp.
@@ -1146,22 +1389,24 @@ export default {
     const nowMs = Date.now();
     const cron = event && event.cron ? event.cron : '';
 
-    if (cron === '30 18 * * *') {
-      const istDate = getIstDateKey(nowMs);
-      console.log(`[CampusOne Scheduler] Daily 00:00 IST job triggered for ${istDate}`);
-      // Preserved Phase B daily IST midnight tasks (semester promotion + library Day 13/14/15 reminders).
-      return;
-    }
-
     const accessToken = await getGoogleAccessToken(env);
     const store = createFirestoreRestStore({ projectId: env.FIREBASE_PROJECT_ID, accessToken });
     const fcmSender = createFcmHttpV1Sender({ projectId: env.FIREBASE_PROJECT_ID, accessToken });
 
-    const [reminderStats, recoveryStats] = await Promise.all([
-      processQuizDeadlineReminders({ store, fcmSender, nowMs }),
+    if (cron === '30 18 * * *') {
+      const istDate = getIstDateKey(nowMs);
+      const libStats = await processLibraryReturnReminders({ store, nowMs });
+      console.log(`[CampusOne Scheduler] Daily 00:00 IST (${istDate}) library reminders:`, JSON.stringify(libStats));
+      // Automatic semester promotion remains ON HOLD pending official ATKT/backlog policy.
+      return;
+    }
+
+    const [reminderStats, pushStats, recoveryStats] = await Promise.all([
+      processQuizDeadlineReminders({ store, fcmSender: null, nowMs }), // Decoupled batched in-app creation
+      processQueuedQuizPushes({ store, fcmSender, nowMs }),             // Resumable FCM HTTP v1 queue
       processPendingSubmissions({ store, nowMs })
     ]);
-    console.log('[CampusOne Scheduler] Quiz cycle complete:', JSON.stringify({ reminderStats, recoveryStats }));
+    console.log('[CampusOne Scheduler] Quiz cycle complete:', JSON.stringify({ reminderStats, pushStats, recoveryStats }));
   },
 
   async fetch(request, env) {
