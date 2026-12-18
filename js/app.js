@@ -486,6 +486,9 @@ const App = {
 
       { id: 'digital-learning', label: 'Digital Learning', icon: 'book-open', roles: ['ADMIN', 'FACULTY', 'LAB_ASSISTANT', 'STUDENT'] },
       { id: 'quizzes', label: 'Quizzes', icon: 'help-circle', roles: ['ADMIN', 'FACULTY', 'STUDENT'] },
+      { id: 'leave-management', label: 'Leave Management', icon: 'calendar-minus', roles: ['FACULTY'] },
+      { id: 'leave-approvals', label: 'Leave Approvals', icon: 'check-circle', roles: ['FACULTY'] },
+      { id: 'admin-leave-management', label: 'Leave Management', icon: 'calendar-minus', roles: ['ADMIN'] },
       { id: 'timetable', label: 'Timetable', icon: 'calendar', roles: ['ADMIN', 'FACULTY', 'STUDENT'] },
       { id: 'exam-results', label: 'Exam Results', icon: 'award', roles: ['ADMIN', 'STUDENT'] },
       { id: 'mid-term-marks', label: 'Mid-Term Marks', icon: 'file-spreadsheet', roles: ['ADMIN', 'FACULTY', 'STUDENT'] },
@@ -525,6 +528,9 @@ const App = {
       'attendance-assignments': 'Faculty Attendance Assignments',
       'digital-learning': 'Digital Learning Portal',
       'quizzes': 'Quizzes & Assessments',
+      'leave-management': 'Faculty Leave Management',
+      'leave-approvals': 'Leave Approvals',
+      'admin-leave-management': 'Admin Leave Management',
       'timetable': 'Semester Timetable',
       'exam-results': 'Examination Results',
       'mid-term-marks': 'Mid-Term Marks',
@@ -613,6 +619,9 @@ const App = {
       'attendance-assignments': window.AttendanceAssignmentsView,
       'digital-learning': (user && user.role === 'LAB_ASSISTANT') ? window.DigitalLearningLabAssistantView : window.DigitalLearningView,
       'quizzes': window.QuizView,
+      'leave-management': window.FacultyLeaveView,
+      'leave-approvals': window.LeaveApprovalView,
+      'admin-leave-management': window.AdminLeaveView,
       'timetable': window.TimetableView,
       'exam-results': window.ExamResultsView,
       'mid-term-marks': window.MidTermMarksView,
@@ -763,6 +772,12 @@ const App = {
       }
     } else if (this.currentView === 'quizzes' && window.QuizView && window.QuizView.afterRender) {
       window.QuizView.afterRender();
+    } else if (this.currentView === 'leave-management' && window.FacultyLeaveView && window.FacultyLeaveView.afterRender) {
+      window.FacultyLeaveView.afterRender();
+    } else if (this.currentView === 'leave-approvals' && window.LeaveApprovalView && window.LeaveApprovalView.afterRender) {
+      window.LeaveApprovalView.afterRender();
+    } else if (this.currentView === 'admin-leave-management' && window.AdminLeaveView && window.AdminLeaveView.afterRender) {
+      window.AdminLeaveView.afterRender();
     } else if (this.currentView === 'notifications' && window.NotificationsView && window.NotificationsView.afterRender) {
       window.NotificationsView.afterRender();
     } else if (this.currentView === 'profile' && window.ProfileView && window.ProfileView.afterRender) {

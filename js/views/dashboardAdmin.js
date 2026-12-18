@@ -53,6 +53,12 @@ const DashboardAdmin = {
           title: 'Faculty Assignment',
           icon: 'briefcase',
           description: 'Allocate subjects and classes to faculty members.'
+        },
+        {
+          id: 'admin-leave-management',
+          title: 'Leave Management',
+          icon: 'calendar-minus',
+          description: 'Configure leave policies, approvers, and process faculty leave applications.'
         }
       ]
     },

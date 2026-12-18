@@ -398,9 +398,9 @@ export function toFsDoc(obj = {}) {
   return { fields };
 }
 
-export function createFirestoreRestStore({ projectId, accessToken, fetchImpl = fetch }) {
+export function createFirestoreRestStore({ projectId, accessToken, fetchImpl = fetch, apiBaseUrl = 'https://firestore.googleapis.com/v1' }) {
   const root = `projects/${projectId}/databases/(default)/documents`;
-  const baseUrl = `https://firestore.googleapis.com/v1/${root}`;
+  const baseUrl = `${String(apiBaseUrl).replace(/\/$/, '')}/${root}`;
   const authHeaders = {
     'content-type': 'application/json',
     authorization: `Bearer ${accessToken}`
@@ -653,7 +653,209 @@ export function createFirestoreRestStore({ projectId, accessToken, fetchImpl = f
       return true;
     },
     releaseCronLease: (lockName) =>
-      patchFields(`quizCronLocks/${lockName}`, { expiresAtMs: 0, releasedAtMs: Date.now() }).catch(() => {})
+      patchFields(`quizCronLocks/${lockName}`, { expiresAtMs: 0, releasedAtMs: Date.now() }).catch(() => {}),
+
+    // ============================================================
+    // Real Faculty Leave Firestore REST Store Methods (Atomic :commit)
+    // ============================================================
+    getFacultyByEmail: (email) => getDoc(`faculties/${String(email).toLowerCase().trim()}`),
+    getLeaveWorkflowConfig: () => getDoc('leaveWorkflowConfig/default'),
+    getLeavePolicy: (code) => getDoc(`leavePolicies/${String(code).toUpperCase().trim()}`),
+    getOfficialHolidays: () => runStructuredQuery({ from: [{ collectionId: 'holidays' }], limit: 250 }),
+    getLeaveBalance: (balanceId) => getDoc(`leaveBalances/${balanceId}`),
+    getLeaveApplication: (appId) => getDoc(`leaveApplications/${appId}`),
+    resolveFirstLeaveApprover: async (applicantUid, department) => {
+      const all = await runStructuredQuery({
+        from: [{ collectionId: 'leaveApproverAssignments' }],
+        where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: toFsValue('ACTIVE') } },
+        limit: 200
+      });
+      const deptHods = all.filter(a => a.type === 'HOD' && a.department === department);
+      const altHods = all.filter(a => a.type === 'ALT_HOD' && a.department === department);
+      const isHod = deptHods.some(h => h.facultyUid === applicantUid);
+      return isHod
+        ? (altHods.find(h => h.facultyUid !== applicantUid) || null)
+        : (deptHods.find(h => h.facultyUid !== applicantUid) || null);
+    },
+    reserveLeaveDatesIfAbsent: async ({ uid, department, appId, workingDates, slot }) => {
+      // Check FULL vs HALF overlaps atomically before committing reservation docs
+      const writes = [];
+      for (const d of workingDates) {
+        const resId = `${uid}_${d}_${slot}`;
+        if (slot === 'FULL') {
+          const [h1, h2] = await Promise.all([
+            getDoc(`leaveDateReservations/${uid}_${d}_FIRST_HALF`),
+            getDoc(`leaveDateReservations/${uid}_${d}_SECOND_HALF`)
+          ]);
+          if (h1 || h2) return false;
+        } else {
+          const full = await getDoc(`leaveDateReservations/${uid}_${d}_FULL`);
+          if (full) return false;
+        }
+        writes.push({
+          update: {
+            name: `${root}/leaveDateReservations/${resId}`,
+            ...toFsDoc({ facultyUid: uid, department, applicationId: appId, date: d, slot })
+          },
+          currentDocument: { exists: false }
+        });
+      }
+      const res = await commitWrites(writes);
+      if (res.ok) return true;
+      if (res.status === 409 || (res.status === 400 && JSON.stringify(res.data || '').includes('ALREADY_EXISTS'))) {
+        return false;
+      }
+      throw new Error(`reserveLeaveDatesIfAbsent failed: HTTP ${res.status}`);
+    },
+    createLeaveApplication: async (appId, doc) => {
+      const histId = `h_${Date.now()}_submit`;
+      const res = await commitWrites([
+        {
+          update: { name: `${root}/leaveApplications/${appId}`, ...toFsDoc(doc) },
+          currentDocument: { exists: false },
+          updateTransforms: [
+            { fieldPath: 'submittedAt', setToServerValue: 'REQUEST_TIME' },
+            { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }
+          ]
+        },
+        {
+          update: {
+            name: `${root}/leaveApplications/${appId}/approvalHistory/${histId}`,
+            ...toFsDoc({
+              actorUid: doc.applicantUid,
+              actorEmail: doc.applicantEmail,
+              designation: 'FACULTY',
+              previousStatus: 'NEW',
+              newStatus: doc.status,
+              remarks: 'Leave application submitted via trusted backend.'
+            })
+          },
+          currentDocument: { exists: false },
+          updateTransforms: [{ fieldPath: 'actionAt', setToServerValue: 'REQUEST_TIME' }]
+        }
+      ]);
+      if (!res.ok) throw new Error(`createLeaveApplication failed: HTTP ${res.status}`);
+    },
+    isAuthorizedLevel1LeaveApprover: async (uid, app) => {
+      const hod = await getDoc(`leaveApproverAssignments/${uid}_HOD`);
+      if (hod && hod.status === 'ACTIVE' && hod.department === app.department) return true;
+      const alt = await getDoc(`leaveApproverAssignments/${uid}_ALT_HOD`);
+      return Boolean(alt && alt.status === 'ACTIVE' && alt.department === app.department && app.assignedHodUid === uid);
+    },
+    getLevel2LeaveDesignation: async (uid) => {
+      const p = await getDoc(`leaveApproverAssignments/${uid}_PRINCIPAL`);
+      if (p && p.status === 'ACTIVE') return 'PRINCIPAL';
+      const d = await getDoc(`leaveApproverAssignments/${uid}_DEAN`);
+      if (d && d.status === 'ACTIVE') return 'DEAN';
+      return null;
+    },
+    isAuthorizedFinalLeaveApprover: async (uid, finalRole) => {
+      if (finalRole === 'ADMIN') {
+        const admins = await runStructuredQuery({
+          from: [{ collectionId: 'admins' }],
+          where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: toFsValue(uid) } },
+          limit: 1
+        });
+        return admins.length > 0 && admins[0].status === 'ACTIVE';
+      }
+      const fp = await getDoc(`leaveApproverAssignments/${uid}_FINAL_PROCESSOR`);
+      return Boolean(fp && fp.status === 'ACTIVE');
+    },
+    applyLeaveTransition: async (appId, patch) => {
+      const existing = await getDoc(`leaveApplications/${appId}`);
+      if (!existing) throw new Error('Application not found.');
+      const histId = `h_${Date.now()}_${patch.status}`;
+      const writes = [
+        {
+          update: { name: `${root}/leaveApplications/${appId}`, ...toFsDoc({ ...existing, ...patch }) },
+          updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }]
+        },
+        {
+          update: {
+            name: `${root}/leaveApplications/${appId}/approvalHistory/${histId}`,
+            ...toFsDoc({
+              actorUid: patch.hodDecisionByUid || patch.level2ApproverUid || 'backend',
+              designation: patch.level2Designation || (patch.hodDecisionByUid ? 'HOD' : 'FINAL'),
+              previousStatus: existing.status,
+              newStatus: patch.status,
+              remarks: patch.rejectionReason || patch.hodRemarks || patch.level2Remarks || ''
+            })
+          },
+          currentDocument: { exists: false },
+          updateTransforms: [{ fieldPath: 'actionAt', setToServerValue: 'REQUEST_TIME' }]
+        }
+      ];
+      if (patch.status === 'REJECTED' || patch.status === 'CANCELLED') {
+        const slot = existing.dayMode === 'FIRST_HALF' ? 'FIRST_HALF' : (existing.dayMode === 'SECOND_HALF' ? 'SECOND_HALF' : 'FULL');
+        for (const d of (existing.workingDates || [])) {
+          writes.push({ delete: `${root}/leaveDateReservations/${existing.applicantUid}_${d}_${slot}` });
+        }
+      }
+      const res = await commitWrites(writes);
+      if (!res.ok) throw new Error(`applyLeaveTransition failed: HTTP ${res.status}`);
+    },
+    finalizeLeaveApprovalAtomic: async ({ appId, app, ledgerId, actorUid, remarks, nowIso }) => {
+      const balId = `${app.applicantUid}_${app.periodKey || '2026-27'}`;
+      const balDoc = app.isPaidLeave ? await getDoc(`leaveBalances/${balId}`) : null;
+      let balanceBefore = 0;
+      let balanceAfter = 0;
+      const writes = [];
+
+      if (app.isPaidLeave) {
+        if (!balDoc) throw new Error('Leave balance record missing for applicant.');
+        const cats = { ...(balDoc.categories || {}) };
+        const entry = { ...(cats[app.leaveType] || { entitlement: 0, used: 0, pending: 0, remaining: 0 }) };
+        balanceBefore = Number(entry.remaining) || 0;
+        balanceAfter = Math.round((balanceBefore - Number(app.chargeableDays)) * 100) / 100;
+        entry.used = Math.round((Number(entry.used || 0) + Number(app.chargeableDays)) * 100) / 100;
+        entry.remaining = balanceAfter;
+        cats[app.leaveType] = entry;
+        writes.push({
+          update: {
+            name: `${root}/leaveBalances/${balId}`,
+            ...toFsDoc({ ...balDoc, facultyUid: app.applicantUid, categories: cats, version: (Number(balDoc.version) || 1) + 1 })
+          },
+          updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }]
+        });
+      }
+
+      writes.push({
+        update: {
+          name: `${root}/leaveBalanceLedger/${ledgerId}`,
+          ...toFsDoc({
+            applicationId: appId, facultyUid: app.applicantUid, leaveType: app.leaveType,
+            txType: 'FINAL_DEDUCTION', deltaDays: app.isPaidLeave ? -Number(app.chargeableDays) : 0,
+            balanceBefore, balanceAfter, actorUid
+          })
+        },
+        currentDocument: { exists: false },
+        updateTransforms: [{ fieldPath: 'recordedAt', setToServerValue: 'REQUEST_TIME' }]
+      });
+
+      writes.push({
+        update: {
+          name: `${root}/leaveApplications/${appId}`,
+          ...toFsDoc({ ...app, status: 'APPROVED', balanceDeducted: true, balanceLedgerId: ledgerId, finalRemarks: remarks || '' })
+        },
+        updateTransforms: [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }]
+      });
+
+      writes.push({
+        update: {
+          name: `${root}/leaveApplications/${appId}/approvalHistory/h_${Date.now()}_APPROVED`,
+          ...toFsDoc({
+            actorUid, designation: app.finalApproverRole || 'ADMIN',
+            previousStatus: app.status, newStatus: 'APPROVED',
+            remarks: remarks || 'Final approval completed.'
+          })
+        },
+        currentDocument: { exists: false },
+        updateTransforms: [{ fieldPath: 'actionAt', setToServerValue: 'REQUEST_TIME' }]
+      });
+
+      const res = await commitWrites(writes);
+      if (!res.ok) throw new Error(`finalizeLeaveApprovalAtomic failed: HTTP ${res.status}`);
+    }
   };
 }
 
@@ -1376,6 +1578,204 @@ export async function handleQuizSubmission({ store, authUser, quizId, answers, n
 }
 
 // ============================================================
+// Trusted Faculty Leave Backend Handlers (Phase A + Phase B)
+// Never trusts client duration, department, role, paidDays, or approver fields.
+// ============================================================
+
+export function calculateTrustedLeaveDuration({ fromDate, toDate, dayMode = 'FULL_DAY', weeklyHolidayDays = [], officialHolidays = [] }) {
+  const validModes = ['FULL_DAY', 'FIRST_HALF', 'SECOND_HALF'];
+  if (!validModes.includes(dayMode)) throw new Error(`Invalid dayMode "${dayMode}".`);
+  if ((dayMode === 'FIRST_HALF' || dayMode === 'SECOND_HALF') && fromDate !== toDate) {
+    throw new Error('Half-day leave must use identical From Date and To Date.');
+  }
+  const parseMid = (s) => {
+    const m = String(s || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) throw new Error(`Invalid date "${s}".`);
+    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  };
+  const start = parseMid(fromDate);
+  const end = parseMid(toDate);
+  if (end < start) throw new Error('To Date cannot be earlier than From Date.');
+
+  const weeklySet = new Set((Array.isArray(weeklyHolidayDays) ? weeklyHolidayDays : []).map(Number));
+  const officialSet = new Set((Array.isArray(officialHolidays) ? officialHolidays : [])
+    .filter(h => !h.status || h.status === 'ACTIVE')
+    .map(h => String(h.date || h).slice(0, 10)));
+
+  const uniqueExcluded = new Set();
+  const workingDates = [];
+  let calendarDays = 0;
+
+  for (let ms = start; ms <= end; ms += 86400000) {
+    calendarDays++;
+    const d = new Date(ms).toISOString().slice(0, 10);
+    const dow = new Date(ms).getUTCDay();
+    if (weeklySet.has(dow) || officialSet.has(d)) uniqueExcluded.add(d);
+    else workingDates.push(d);
+  }
+
+  const chargeableDays = (dayMode === 'FIRST_HALF' || dayMode === 'SECOND_HALF')
+    ? (workingDates.length === 1 ? 0.5 : 0)
+    : workingDates.length;
+
+  return { calendarDays, excludedTotalUnique: uniqueExcluded.size, excludedHolidayDates: Array.from(uniqueExcluded), workingDates, chargeableDays };
+}
+
+export async function handleLeaveSubmission({ store, authUser, payload, nowMs = Date.now() }) {
+  if (!authUser || !authUser.uid || !authUser.email) {
+    return { status: 401, body: { error: 'Authentication required.' } };
+  }
+  const email = String(authUser.email).toLowerCase().trim();
+  const uid = String(authUser.uid).trim();
+
+  const faculty = await store.getFacultyByEmail(email);
+  if (!faculty || String(faculty.status || '').toUpperCase() !== 'ACTIVE' || String(faculty.role || '').toUpperCase() !== 'FACULTY') {
+    return { status: 403, body: { error: 'Only active faculty members may apply for leave.' } };
+  }
+  const department = String(faculty.department || '').trim();
+  if (!department) return { status: 400, body: { error: 'Faculty profile missing authoritative department.' } };
+
+  const config = await store.getLeaveWorkflowConfig();
+  if (!config || !Array.isArray(config.weeklyHolidayDays)) {
+    return { status: 412, body: { error: 'Configuration required: institutional working days not configured.' } };
+  }
+
+  const leaveType = String((payload && payload.leaveType) || '').toUpperCase().trim();
+  const policy = await store.getLeavePolicy(leaveType);
+  if (!policy || policy.status !== 'ACTIVE') {
+    return { status: 400, body: { error: `Leave policy "${leaveType}" is not configured or inactive.` } };
+  }
+
+  const dayMode = (payload && payload.dayMode) || 'FULL_DAY';
+  if (dayMode !== 'FULL_DAY' && !policy.allowHalfDay) {
+    return { status: 400, body: { error: `Half-day leave is not enabled for ${leaveType}.` } };
+  }
+
+  let duration;
+  try {
+    const holidays = await store.getOfficialHolidays();
+    duration = calculateTrustedLeaveDuration({
+      fromDate: payload.fromDate,
+      toDate: payload.toDate,
+      dayMode,
+      weeklyHolidayDays: config.weeklyHolidayDays,
+      officialHolidays: holidays
+    });
+  } catch (err) {
+    return { status: 400, body: { error: err.message } };
+  }
+  if (duration.chargeableDays <= 0) {
+    return { status: 400, body: { error: 'Date range contains zero chargeable working days.' } };
+  }
+
+  const reason = String((payload && payload.reason) || '').trim();
+  if (reason.length < 3) return { status: 400, body: { error: 'Reason for leave is required.' } };
+
+  const periodKey = String((payload && payload.periodKey) || '2026-27');
+  if (policy.isPaid) {
+    const bal = await store.getLeaveBalance(`${uid}_${periodKey}`);
+    const rem = bal && bal.categories && bal.categories[leaveType] ? Number(bal.categories[leaveType].remaining) : 0;
+    if (!policy.allowNegativeBalance && rem < duration.chargeableDays) {
+      return { status: 409, body: { error: `Insufficient ${leaveType} balance (${rem} available, ${duration.chargeableDays} requested).` } };
+    }
+  }
+
+  const approver = await store.resolveFirstLeaveApprover(uid, department);
+  if (!approver) {
+    return { status: 412, body: { error: `No eligible HOD/alternate HOD assigned for ${department}.` } };
+  }
+
+  const slot = dayMode === 'FIRST_HALF' ? 'FIRST_HALF' : (dayMode === 'SECOND_HALF' ? 'SECOND_HALF' : 'FULL');
+  const appId = `LV_${nowMs}_${uid.slice(0, 6)}`;
+  const reserved = await store.reserveLeaveDatesIfAbsent({ uid, department, appId, workingDates: duration.workingDates, slot });
+  if (!reserved) {
+    return { status: 409, body: { error: 'Overlapping leave application exists for one or more requested dates.' } };
+  }
+
+  const appDoc = {
+    applicationId: appId,
+    applicantUid: uid,
+    applicantEmail: email,
+    employeeId: String(faculty.employeeId || ''),
+    department,
+    assignedHodUid: approver.facultyUid,
+    assignedHodEmail: approver.facultyEmail,
+    assignedHodType: approver.type,
+    leaveType,
+    policyVersion: Number(policy.version) || 1,
+    isPaidLeave: Boolean(policy.isPaid),
+    fromDate: payload.fromDate,
+    toDate: payload.toDate,
+    dayMode,
+    periodKey,
+    calendarDays: duration.calendarDays,
+    excludedHolidayDates: duration.excludedHolidayDates,
+    chargeableDays: duration.chargeableDays,
+    workingDates: duration.workingDates,
+    paidDays: policy.isPaid ? duration.chargeableDays : 0,
+    unpaidDays: policy.isPaid ? 0 : duration.chargeableDays,
+    reason,
+    status: 'PENDING_HOD_APPROVAL',
+    finalApproverRole: config.finalApproverRole === 'FINANCE_OFFICER' ? 'FINANCE_OFFICER' : 'ADMIN',
+    balanceDeducted: false,
+    submittedAt: new Date(nowMs).toISOString(),
+    updatedAt: new Date(nowMs).toISOString()
+  };
+
+  await store.createLeaveApplication(appId, appDoc);
+  return { status: 201, body: appDoc };
+}
+
+export async function handleLeaveDecision({ store, authUser, appId, decision, remarks = '', nowMs = Date.now() }) {
+  if (!authUser || !authUser.uid || !authUser.email) {
+    return { status: 401, body: { error: 'Authentication required.' } };
+  }
+  const uid = String(authUser.uid).trim();
+  const isApprove = decision === 'APPROVE';
+  if (!isApprove && String(remarks || '').trim().length < 3) {
+    return { status: 400, body: { error: 'Rejection reason (min 3 characters) is mandatory.' } };
+  }
+
+  const app = await store.getLeaveApplication(appId);
+  if (!app) return { status: 404, body: { error: 'Leave application not found.' } };
+  if (app.applicantUid === uid) return { status: 403, body: { error: 'Self-approval is strictly prohibited.' } };
+
+  const nowIso = new Date(nowMs).toISOString();
+  if (app.status === 'PENDING_HOD_APPROVAL') {
+    const allowed = await store.isAuthorizedLevel1LeaveApprover(uid, app);
+    if (!allowed) return { status: 403, body: { error: 'Not authorized as HOD or specifically assigned alternate HOD.' } };
+    const newStatus = isApprove ? 'PENDING_PRINCIPAL_DEAN_APPROVAL' : 'REJECTED';
+    await store.applyLeaveTransition(appId, { status: newStatus, hodDecisionByUid: uid, hodRemarks: remarks, updatedAt: nowIso, ...(isApprove ? {} : { rejectionReason: remarks }) });
+    return { status: 200, body: { applicationId: appId, status: newStatus } };
+  }
+
+  if (app.status === 'PENDING_PRINCIPAL_DEAN_APPROVAL') {
+    const l2Role = await store.getLevel2LeaveDesignation(uid);
+    if (!l2Role) return { status: 403, body: { error: 'Not authorized as Principal or Dean.' } };
+    const newStatus = isApprove ? 'PENDING_FINAL_PROCESSING' : 'REJECTED';
+    await store.applyLeaveTransition(appId, { status: newStatus, level2ApproverUid: uid, level2Designation: l2Role, level2Remarks: remarks, updatedAt: nowIso, ...(isApprove ? {} : { rejectionReason: remarks }) });
+    return { status: 200, body: { applicationId: appId, status: newStatus, level2Designation: l2Role } };
+  }
+
+  if (app.status === 'PENDING_FINAL_PROCESSING') {
+    const isFinal = await store.isAuthorizedFinalLeaveApprover(uid, app.finalApproverRole || 'ADMIN');
+    if (!isFinal) return { status: 403, body: { error: 'Not authorized for final leave processing.' } };
+    if (!isApprove) {
+      await store.applyLeaveTransition(appId, { status: 'REJECTED', rejectionReason: remarks, updatedAt: nowIso });
+      return { status: 200, body: { applicationId: appId, status: 'REJECTED' } };
+    }
+    if (app.balanceDeducted === true) {
+      return { status: 409, body: { error: 'Leave balance already deducted for this application.' } };
+    }
+    const ledgerId = `${appId}_FINAL_DEDUCTION`;
+    await store.finalizeLeaveApprovalAtomic({ appId, app, ledgerId, actorUid: uid, remarks, nowIso });
+    return { status: 200, body: { applicationId: appId, status: 'APPROVED', balanceLedgerId: ledgerId, balanceDeducted: true } };
+  }
+
+  return { status: 409, body: { error: `Invalid state transition from terminal/unmatched status ${app.status}.` } };
+}
+
+// ============================================================
 // Cloudflare Worker Entry Points
 // ============================================================
 
@@ -1476,6 +1876,43 @@ export default {
         return new Response(JSON.stringify(result.body), { status: result.status, headers });
       } catch (err) {
         return new Response(JSON.stringify({ error: `Submission infrastructure error: ${err.message}` }), { status: 503, headers });
+      }
+    }
+
+    if ((url.pathname === '/api/leave/submit' || url.pathname === '/api/leave/decision') && request.method === 'POST') {
+      if (!env || !env.FIREBASE_PROJECT_ID || !env.FIREBASE_CLIENT_EMAIL || !env.FIREBASE_PRIVATE_KEY) {
+        return new Response(JSON.stringify({
+          error: 'Trusted leave backend secrets are not configured on this Worker.'
+        }), { status: 503, headers });
+      }
+      const authHeader = String(request.headers.get('authorization') || '');
+      const match = authHeader.match(/^Bearer\s+(.+)$/i);
+      if (!match) {
+        return new Response(JSON.stringify({ error: 'Missing Bearer Firebase ID token.' }), { status: 401, headers });
+      }
+      let authUser;
+      try {
+        authUser = await verifyFirebaseIdToken(match[1], { projectId: env.FIREBASE_PROJECT_ID });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: `Invalid authentication token: ${err.message}` }), { status: 401, headers });
+      }
+
+      let body = {};
+      try {
+        body = await request.json();
+      } catch (_) {
+        return new Response(JSON.stringify({ error: 'Invalid JSON request body.' }), { status: 400, headers });
+      }
+
+      try {
+        const accessToken = await getGoogleAccessToken(env);
+        const store = createFirestoreRestStore({ projectId: env.FIREBASE_PROJECT_ID, accessToken });
+        const result = url.pathname === '/api/leave/submit'
+          ? await handleLeaveSubmission({ store, authUser, payload: body, nowMs: Date.now() })
+          : await handleLeaveDecision({ store, authUser, appId: body.applicationId, decision: body.decision, remarks: body.remarks, nowMs: Date.now() });
+        return new Response(JSON.stringify(result.body), { status: result.status, headers });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: `Leave backend error: ${err.message}` }), { status: 503, headers });
       }
     }
 

@@ -191,6 +191,47 @@ service cloud.firestore {
     }
 
     // ============================================================
+    // Faculty Leave Management Helpers (Scoped Designations, No Admin Escalation)
+    // ============================================================
+
+    function hasActiveLeaveAssignment(uid, type) {
+      return isFaculty() &&
+             uid is string &&
+             exists(/databases/$(database)/documents/leaveApproverAssignments/$(uid + '_' + type)) &&
+             get(/databases/$(database)/documents/leaveApproverAssignments/$(uid + '_' + type)).data.status == 'ACTIVE';
+    }
+
+    function isDeptHodFor(dept) {
+      return hasActiveLeaveAssignment(request.auth.uid, 'HOD') &&
+             get(/databases/$(database)/documents/leaveApproverAssignments/$(request.auth.uid + '_HOD')).data.department == dept;
+    }
+
+    function isAuthorizedAltHodForApp(appData) {
+      return hasActiveLeaveAssignment(request.auth.uid, 'ALT_HOD') &&
+             get(/databases/$(database)/documents/leaveApproverAssignments/$(request.auth.uid + '_ALT_HOD')).data.department == appData.department &&
+             appData.assignedHodUid == request.auth.uid;
+    }
+
+    function isAuthorizedLevel1Approver(appData) {
+      return isDeptHodFor(appData.department) || isAuthorizedAltHodForApp(appData);
+    }
+
+    function isPrincipalOrDean() {
+      return hasActiveLeaveAssignment(request.auth.uid, 'PRINCIPAL') ||
+             hasActiveLeaveAssignment(request.auth.uid, 'DEAN');
+    }
+
+    function isConfiguredFinalLeaveApprover(appData) {
+      return (appData.finalApproverRole == 'ADMIN' && isAdmin()) ||
+             (appData.finalApproverRole == 'FINANCE_OFFICER' &&
+              hasActiveLeaveAssignment(request.auth.uid, 'FINAL_PROCESSOR'));
+    }
+
+    function getLeaveApp(appId) {
+      return get(/databases/$(database)/documents/leaveApplications/$(appId));
+    }
+
+    // ============================================================
     // Admins
     // ============================================================
 
@@ -635,7 +676,18 @@ service cloud.firestore {
                      ) &&
                      docId == ('quiz-pub-' + request.resource.data.quizId + '-' + request.resource.data.recipientUid)) ||
                     (isLibrarian() &&
-                     request.resource.data.category in ['LIBRARY_TRANSACTION', 'LIBRARY_REMINDER_FINE', 'LIBRARY']);
+                     request.resource.data.category in ['LIBRARY_TRANSACTION', 'LIBRARY_REMINDER_FINE', 'LIBRARY']) ||
+                    (isFaculty() &&
+                     request.resource.data.category in [
+                       'LEAVE_SUBMITTED', 'LEAVE_FORWARDED_PRINCIPAL_DEAN',
+                       'LEAVE_FORWARDED_FINAL', 'LEAVE_APPROVED',
+                       'LEAVE_REJECTED', 'LEAVE_CANCELLED'
+                     ] &&
+                     request.resource.data.recipientId != 'ALL' &&
+                     request.resource.data.recipientUid is string &&
+                     request.resource.data.recipientId == request.resource.data.recipientUid &&
+                     request.resource.data.applicationId is string &&
+                     docId == ('leave-' + request.resource.data.category + '-' + request.resource.data.applicationId + '-' + request.resource.data.recipientUid));
 
       allow update: if isAdmin() ||
                     (isFaculty() &&
@@ -896,6 +948,178 @@ service cloud.firestore {
 
     match /quizCronLocks/{lockName} {
       allow read, write: if isAdmin();
+    }
+
+    // ============================================================
+    // Faculty Leave Management System (Phase A + Phase B)
+    // ============================================================
+
+    match /leaveWorkflowConfig/{configId} {
+      allow read: if isAdmin() || isFaculty();
+      allow write: if isAdmin();
+    }
+
+    match /leavePolicies/{policyCode} {
+      allow read: if isAdmin() || isFaculty();
+      allow write: if isAdmin();
+
+      // Immutable historical policy versions (never overwritten when quotas/rules change)
+      match /versions/{versionId} {
+        allow read: if isAdmin() || isFaculty();
+        allow create: if isAdmin();
+        allow update, delete: if false;
+      }
+    }
+
+    match /leaveApproverAssignments/{assignId} {
+      allow read: if isAdmin() ||
+                  (isFaculty() && resource.data.facultyUid == request.auth.uid) ||
+                  isPrincipalOrDean();
+      allow write: if isAdmin();
+    }
+
+    match /leaveBalances/{balanceId} {
+      allow read: if isAdmin() ||
+                  (isFaculty() && resource.data.facultyUid == request.auth.uid);
+      // Direct client writes blocked for ALL client sessions (incl. ordinary Admin client).
+      // Authoritative updates execute only via trusted backend service account.
+      allow write: if false;
+    }
+
+    match /leaveBalanceLedger/{ledgerId} {
+      allow read: if isAdmin() ||
+                  (isFaculty() && resource.data.facultyUid == request.auth.uid);
+      // Direct client writes blocked for ALL client sessions; immutable audit trail.
+      allow create, update, delete: if false;
+    }
+
+    // Concurrency-safe per-faculty date reservation docs: {facultyUid}_{YYYY-MM-DD}_{SLOT}
+    // 100% trusted backend-only writes (prevents client bypass/deletion of reservations).
+    match /leaveDateReservations/{resId} {
+      allow read: if isAdmin() ||
+                  (isFaculty() && resource.data.facultyUid == request.auth.uid) ||
+                  (isFaculty() && isDeptHodFor(resource.data.department));
+      allow create, update, delete: if false;
+    }
+
+    match /leaveApplications/{appId} {
+      allow read: if isAdmin() ||
+                  (isFaculty() && resource.data.applicantUid == request.auth.uid) ||
+                  (isFaculty() && isAuthorizedLevel1Approver(resource.data)) ||
+                  (isPrincipalOrDean() &&
+                   resource.data.status in ['PENDING_PRINCIPAL_DEAN_APPROVAL', 'PENDING_FINAL_PROCESSING', 'APPROVED', 'REJECTED']);
+
+      allow create: if isFaculty() &&
+                    request.resource.data.applicantUid == request.auth.uid &&
+                    request.resource.data.applicantEmail == getUserEmail() &&
+                    request.resource.data.department is string &&
+                    request.resource.data.leaveType is string &&
+                    request.resource.data.fromDate is string &&
+                    request.resource.data.toDate is string &&
+                    request.resource.data.dayMode in ['FULL_DAY', 'FIRST_HALF', 'SECOND_HALF'] &&
+                    request.resource.data.status == 'PENDING_HOD_APPROVAL' &&
+                    request.resource.data.balanceDeducted == false &&
+                    request.resource.data.finalApproverRole == 'ADMIN' &&
+                    request.resource.data.submittedAt == request.time &&
+                    request.resource.data.updatedAt == request.time &&
+                    !request.resource.data.keys().hasAny([
+                      'hodApprovedAt', 'level2ApprovedAt', 'finalApprovedAt',
+                      'approvedByUid', 'balanceLedgerId'
+                    ]);
+
+      allow update: if
+        // Immutable identity, date, and leave-type fields across all transitions
+        request.resource.data.applicantUid == resource.data.applicantUid &&
+        request.resource.data.applicantEmail == resource.data.applicantEmail &&
+        request.resource.data.department == resource.data.department &&
+        request.resource.data.leaveType == resource.data.leaveType &&
+        request.resource.data.fromDate == resource.data.fromDate &&
+        request.resource.data.toDate == resource.data.toDate &&
+        request.resource.data.dayMode == resource.data.dayMode &&
+        request.resource.data.updatedAt == request.time &&
+        (
+          // 1) Applicant cancellation BEFORE HOD approval
+          (resource.data.status == 'PENDING_HOD_APPROVAL' &&
+           request.resource.data.status == 'CANCELLED' &&
+           resource.data.applicantUid == request.auth.uid)
+          ||
+          // 2) Department HOD (or specifically assigned ALT_HOD) approve -> PENDING_PRINCIPAL_DEAN_APPROVAL (NO self-approval)
+          (resource.data.status == 'PENDING_HOD_APPROVAL' &&
+           request.resource.data.status == 'PENDING_PRINCIPAL_DEAN_APPROVAL' &&
+           request.auth.uid != resource.data.applicantUid &&
+           isAuthorizedLevel1Approver(resource.data) &&
+           request.resource.data.balanceDeducted == false)
+          ||
+          // 3) Department HOD (or specifically assigned ALT_HOD) reject (mandatory reason, NO self-approval)
+          (resource.data.status == 'PENDING_HOD_APPROVAL' &&
+           request.resource.data.status == 'REJECTED' &&
+           request.auth.uid != resource.data.applicantUid &&
+           isAuthorizedLevel1Approver(resource.data) &&
+           request.resource.data.rejectionReason is string &&
+           request.resource.data.rejectionReason.size() >= 3)
+          ||
+          // 4) Principal OR Dean approve -> PENDING_FINAL_PROCESSING (NO self-approval, first decision wins)
+          (resource.data.status == 'PENDING_PRINCIPAL_DEAN_APPROVAL' &&
+           request.resource.data.status == 'PENDING_FINAL_PROCESSING' &&
+           request.auth.uid != resource.data.applicantUid &&
+           isPrincipalOrDean() &&
+           request.resource.data.balanceDeducted == false)
+          ||
+          // 5) Principal OR Dean reject (mandatory reason, NO self-approval)
+          (resource.data.status == 'PENDING_PRINCIPAL_DEAN_APPROVAL' &&
+           request.resource.data.status == 'REJECTED' &&
+           request.auth.uid != resource.data.applicantUid &&
+           isPrincipalOrDean() &&
+           request.resource.data.rejectionReason is string &&
+           request.resource.data.rejectionReason.size() >= 3)
+          ||
+          // 6) Configured final processing officer (ADMIN now, FINANCE_OFFICER later) approve -> APPROVED (NO self-approval)
+          (resource.data.status == 'PENDING_FINAL_PROCESSING' &&
+           request.resource.data.status == 'APPROVED' &&
+           request.auth.uid != resource.data.applicantUid &&
+           isConfiguredFinalLeaveApprover(resource.data))
+          ||
+          // 7) Configured final processing officer reject (mandatory reason, NO self-approval)
+          (resource.data.status == 'PENDING_FINAL_PROCESSING' &&
+           request.resource.data.status == 'REJECTED' &&
+           request.auth.uid != resource.data.applicantUid &&
+           isConfiguredFinalLeaveApprover(resource.data) &&
+           request.resource.data.rejectionReason is string &&
+           request.resource.data.rejectionReason.size() >= 3)
+        );
+
+      allow delete: if false;
+
+      // Append-only immutable approval audit trail: trusted backend-only creation.
+      // Direct client creation is denied to prevent fabricated history entries.
+      match /approvalHistory/{entryId} {
+        allow read: if isAdmin() ||
+                    (isFaculty() && getLeaveApp(appId).data.applicantUid == request.auth.uid) ||
+                    (isFaculty() && isAuthorizedLevel1Approver(getLeaveApp(appId).data)) ||
+                    isPrincipalOrDean();
+
+        allow create, update, delete: if false;
+      }
+    }
+
+    // Restricted confidential medical certificates / supporting documents metadata
+    match /leaveDocuments/{appId} {
+      allow read: if isAdmin() ||
+                  (isFaculty() && resource.data.uploadedByUid == request.auth.uid) ||
+                  (exists(/databases/$(database)/documents/leaveApplications/$(appId)) &&
+                   ((isFaculty() && isAuthorizedLevel1Approver(getLeaveApp(appId).data)) ||
+                    (isPrincipalOrDean() &&
+                     getLeaveApp(appId).data.status in ['PENDING_PRINCIPAL_DEAN_APPROVAL', 'PENDING_FINAL_PROCESSING', 'APPROVED', 'REJECTED'])));
+
+      allow create: if isFaculty() &&
+                    request.resource.data.uploadedByUid == request.auth.uid &&
+                    request.resource.data.sizeBytes is int &&
+                    request.resource.data.sizeBytes <= 26214400 &&
+                    request.resource.data.contentType in ['application/pdf', 'image/jpeg', 'image/png'] &&
+                    request.resource.data.confidential == true;
+
+      // Prevent unauthorized document replacement or deletion after submission
+      allow update, delete: if false;
     }
 
     // ============================================================

@@ -4,6 +4,7 @@ const ROLE_CONFIG = {
   lab_assistant: { dashboard: "dashboard", label: "Lab Assistant" },
   proctor: { dashboard: "dashboard", label: "Proctor" },
   hod: { dashboard: "dashboard", label: "HOD" },
+  principal: { dashboard: "dashboard", label: "Principal" },
   dean: { dashboard: "dashboard", label: "Dean" },
   registrar: { dashboard: "dashboard", label: "Registrar" },
   coe: { dashboard: "dashboard", label: "COE" },
