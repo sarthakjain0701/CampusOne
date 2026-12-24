@@ -1,0 +1,47 @@
+interface Window {
+  DataStore: typeof DataStore
+  UIService: typeof UIService
+  AuthorizationService: typeof AuthorizationService
+  authService: typeof authService
+  FirebaseService: typeof FirebaseService
+  RealtimeSyncService: typeof RealtimeSyncService
+  PushNotificationService: typeof PushNotificationService
+  notificationService: typeof notificationService
+  LearningResourceService: typeof LearningResourceService
+  CloudFunctionsService: typeof CloudFunctionsService
+  BackendSimulationService: typeof CloudFunctionsService
+  departmentService: typeof departmentService
+  subjectService: typeof subjectService
+  classService: typeof classService
+  assignmentService: typeof assignmentService
+  AttendanceAssignmentService: typeof AttendanceAssignmentService
+  attendanceService: typeof attendanceService
+  studentService: typeof studentService
+  facultyService: typeof facultyService
+  ExcelImportService: typeof ExcelImportService
+  BulkImportValidationService: typeof BulkImportValidationService
+  adminService: typeof adminService
+  AcademicCalendarService: typeof AcademicCalendarService
+  MasterTimetableService: typeof MasterTimetableService
+  TimetableService: typeof TimetableService
+  HolidayService: typeof HolidayService
+  GoogleCalendarService: typeof GoogleCalendarService
+  CampusIntelligenceService: typeof CampusIntelligenceService
+  examResultRepository: FirebaseExamResultRepository
+  ExamResultService: typeof ExamResultService
+  ExamFormService: typeof ExamFormService
+  hallTicketService: typeof hallTicketService
+  midTermMarksService: typeof midTermMarksService
+  QuizService: typeof QuizService
+  LeaveService: typeof LeaveService
+  QRService: typeof QRService
+  ReportService: typeof ReportService
+  LibrarySettingsService: typeof LibrarySettingsService
+  LibraryPolicy: typeof LibraryPolicy
+  LibraryService: typeof LibraryService
+  LaboratoryService: LaboratoryService
+  LabProblemService: typeof LabProblemService
+  PhaseBMigrationService: typeof PhaseBMigrationService
+  SemesterPromotionService: typeof SemesterPromotionService
+  ReferenceMigrationService: typeof ReferenceMigrationService
+}

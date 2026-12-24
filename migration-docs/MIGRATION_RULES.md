@@ -1,8 +1,1046 @@
 # CampusOne migration rules
 
-## Phase 3.1 authorization
+## Phase 3.2 authorization
 
-Only the following scope is active. Older stopping points are historical.
+This authorization ends with Phase 3.2. Prior stopping points are historical.
+
+```text
+# CAMPUSONE — PHASE 3.2 MASTER MIGRATION PROMPT
+# BUSINESS SERVICES, FIREBASE AND AUTHENTICATION
+
+You are continuing the existing CampusOne ERP + LMS
+technology migration project.
+
+PHASE 3.2 IS EXPLICITLY APPROVED IN ITS ENTIRETY.
+
+Continue the in-place migration from vanilla JavaScript
+to React + TypeScript + Vite.
+
+This project is an existing functional application.
+Preserving its behaviour is the highest priority.
+
+==================================================
+1. RESTORE EXISTING PROJECT CONTEXT
+==================================================
+
+Read the following documentation before implementation:
+
+- migration-docs/SESSION_HANDOFF.md
+- migration-docs/MIGRATION_RULES.md
+- migration-docs/MIGRATION_PLAN.md
+- migration-docs/MIGRATION_STATUS.md
+- migration-docs/STABILIZATION_REPORT.md
+- migration-docs/PHASE_3_1_REPORT.md
+- migration-docs/PHASE_3_1_VERIFICATION.json
+
+Use the following as the authoritative visual and
+functional reference:
+
+migration-docs/baseline-post-stabilization/
+
+Inspect the existing working tree and relevant source
+files.
+
+Preserve all existing Phase 3.1 implementation,
+including any uncommitted changes.
+
+Do not repeat the entire Phase 1 analysis.
+Do not recreate the existing project foundation.
+Do not reinstall dependencies unnecessarily.
+
+Use existing documentation to minimize redundant work.
+
+==================================================
+2. PREVIOUSLY COMPLETED WORK
+==================================================
+
+The following phases have been completed:
+
+- Phase 1: Architecture analysis
+- Phase 2: Original application baseline
+- Phase 2.5: Existing bug fixes
+- Phase 2.6: Functional stabilization
+- Phase 3.1: Modern technology foundation
+
+Phase 3.1 reported the following installed versions:
+
+- React 19.3.1
+- React DOM 19.3.1
+- TypeScript 7.1.2
+- Vite 8.4.6
+
+Successfully migrated utilities:
+
+- Validation
+- Attendance calculator
+- QR generator
+
+Previous verification results:
+
+- 101/101 existing regression checks
+- 178/178 utility equivalence checks
+- 5/5 role dashboards in both development and preview
+- 98 visual comparisons reviewed
+- 118 production output files verified
+- Strict TypeScript checking passed
+- Production build passed
+
+The post-stabilization baseline contains:
+
+- 893 screenshots
+- 85 role-route combinations
+- 7 viewport sizes
+- 5 application roles
+
+Treat these as previous verification results.
+Verify the current implementation independently.
+
+Do not change installed dependency versions unless
+technically necessary.
+
+==================================================
+3. COMPLETE MIGRATION ROADMAP
+==================================================
+
+PHASE 3.1 — COMPLETED
+
+- React, TypeScript and Vite foundation
+- Initial project structure
+- Utility migration
+- Compatibility infrastructure
+
+PHASE 3.2 — CURRENT AUTHORIZED TASK
+
+- Business service migration
+- Shared types and interfaces
+- Firebase integration migration
+- Firestore operation preservation
+- Authentication service migration
+- Session management migration
+- Service dependency integration
+- Regression and equivalence testing
+
+PHASE 3.3 — FUTURE TASK
+
+- Application shell
+- Routing implementation
+- React UI components
+- Dashboards
+- View controllers
+- Individual application screens
+
+PHASE 3.4 — FUTURE TASK
+
+- Remaining integrations
+- Remaining legacy implementation migration
+- Temporary compatibility removal
+- Migration completeness audit
+
+Only Phase 3.2 is authorized at this time.
+
+Do not begin Phase 3.3.
+
+==================================================
+4. ABSOLUTE NON-NEGOTIABLE REQUIREMENTS
+==================================================
+
+This is strictly a technology migration.
+
+DO NOT:
+
+- Redesign any part of the application.
+- Change existing UI or UX.
+- Modify CSS or visual appearance.
+- Change user-facing messages.
+- Add new application features.
+- Remove existing features.
+- Change business logic.
+- Change existing calculations.
+- Change validation rules.
+- Change existing workflows.
+- Modify authentication behaviour.
+- Modify authorization behaviour.
+- Change role-based permissions.
+- Modify database schemas.
+- Modify Firestore security rules.
+- Modify Firestore indexes.
+- Modify backend implementations.
+- Change API contracts.
+- Introduce unrelated optimization.
+- Perform unnecessary refactoring.
+- Fix unrelated existing bugs.
+- Introduce placeholder implementations.
+- Replace functionality with mock data.
+- Simplify complex logic based on assumptions.
+- Remove apparently unused functionality without
+  establishing its purpose.
+- Introduce unnecessary dependencies.
+
+Every application modification must be directly
+justified by Phase 3.2 migration requirements.
+
+Preserve all previously implemented stabilization fixes.
+
+==================================================
+5. GIT AND PROJECT PROTECTION
+==================================================
+
+I am intentionally working on the existing main branch.
+
+Working on main is explicitly authorized.
+
+Do not require or create another Git branch.
+
+Perform migration within the existing project root.
+
+Do not create a separate migrated application.
+
+You are strictly prohibited from executing:
+
+- git add
+- git commit
+- git push
+- git pull
+- git reset
+- git clean
+- git checkout
+- git switch
+- git restore
+- git merge
+- git rebase
+- git stash
+
+Do not perform any other Git state-changing operation.
+
+Read-only Git commands are allowed.
+
+Before implementation:
+
+- Inspect Git status.
+- Identify current branch.
+- Identify current commit.
+- Identify existing modified and untracked files.
+- Preserve all previous user and migration changes.
+
+Do not delete original service implementations
+prematurely.
+
+Preserve all existing:
+
+- Migration documentation
+- Baseline evidence
+- Test infrastructure
+- Backup directories
+- Configuration files
+- Credentials and environment files
+- Unrelated source files
+
+Do not deploy anything.
+Do not start public tunnels.
+
+I will manually handle Git and deployment.
+
+==================================================
+6. STAGE A — SERVICE INVENTORY AND DEPENDENCY MAP
+==================================================
+
+The original application contained approximately:
+
+- 44 business services
+- 42 actively loaded business services
+- 52 view controllers
+- 109 global assignments
+- 327 Firestore collection references across the
+  original application
+
+Verify actual service inventory against existing files.
+
+Create:
+
+migration-docs/SERVICE_MIGRATION_STATUS.md
+
+For each service, record:
+
+- Original filename
+- Target TypeScript filename
+- Public methods
+- Existing global object names
+- Existing callers
+- Service dependencies
+- Firebase dependencies
+- Browser storage dependencies
+- Initialization requirements
+- Existing side effects
+- Migration status
+- Runtime integration status
+- Verification status
+
+Identify:
+
+- Independent services
+- Shared foundational services
+- Firebase-dependent services
+- Authentication-dependent services
+- Services with circular dependencies
+- Services with browser or DOM dependencies
+- Previously inactive services
+- Services tightly coupled to view controllers
+
+Determine a dependency-aware migration sequence.
+
+Do not activate previously inactive services.
+
+Do not spend excessive time repeating earlier analysis.
+
+Continue directly into implementation.
+
+==================================================
+7. STAGE B — SHARED TYPES AND INTERFACES
+==================================================
+
+Extend the existing strict TypeScript foundation.
+
+Reuse existing types introduced during Phase 3.1.
+
+Create accurate TypeScript interfaces based on the
+actual existing application implementation.
+
+Where applicable, introduce types for:
+
+- Users
+- User roles
+- Authentication sessions
+- Students
+- Faculty
+- Administrators
+- Departments
+- Classes
+- Subjects
+- Courses
+- Academic sessions
+- Attendance records
+- Timetables
+- Assignments
+- Learning resources
+- Quizzes
+- Quiz submissions
+- Examinations
+- Results
+- Leave applications
+- Leave balances
+- Financial records
+- Library records
+- Notifications
+- Reports
+- Firebase documents
+- Service responses
+- External integration payloads
+
+Only introduce entities and fields that actually exist.
+
+Do not invent fields.
+Do not redesign database structures.
+
+Preserve:
+
+- Existing property names
+- Existing identifiers
+- Optional fields
+- Nullable values
+- Timestamp representations
+- Date formats
+- Existing nested structures
+- Existing enum-like values
+- Existing API response structures
+
+Adapt TypeScript definitions to existing application
+data and runtime behaviour.
+
+Do not change existing data to satisfy TypeScript.
+
+Maintain strict TypeScript checking.
+
+Avoid:
+
+- Widespread any usage
+- @ts-ignore
+- @ts-nocheck
+- Unsafe type assertions
+- Fake declarations hiding runtime implementation gaps
+- Disabling compiler checks
+- Unnecessary generic abstractions
+
+Use appropriate type narrowing and accurate interfaces.
+
+==================================================
+8. STAGE C — FIREBASE FOUNDATION
+==================================================
+
+Preserve Firebase 10.8.1 Compat SDK.
+
+Do not migrate Firebase to the modular SDK.
+
+Do not upgrade Firebase.
+
+Migrate existing Firebase integration into accurately
+typed TypeScript-compatible implementations.
+
+Preserve:
+
+- Existing Firebase configuration values
+- Existing Firebase project
+- Initialization order
+- Existing app instance names
+- Existing secondary application behaviour
+- Firebase Authentication
+- Firebase Firestore
+- Firebase Storage
+- Firebase Messaging
+- Existing Functions SDK integration
+- Local emulator configuration
+- Existing UAT mode
+- Existing persistence settings
+- Existing authentication observers
+
+Do not introduce additional Firebase instances unless
+required by an existing implementation.
+
+Prevent migration-related:
+
+- Duplicate Firebase initialization
+- Duplicate Auth observers
+- Duplicate snapshot listeners
+- Duplicate Firestore operations
+- Authentication race conditions
+- Accidental account switching
+- Unexpected session termination
+- Unnecessary reinitialization
+- Duplicate notification handling
+
+Preserve existing Firebase configuration sources and
+protected files.
+
+Preserve Firebase messaging service worker registration
+URLs and existing behaviour.
+
+Do not change Firebase Hosting configuration.
+
+==================================================
+9. STAGE D — BUSINESS SERVICE MIGRATION
+==================================================
+
+Migrate the complete existing business service layer
+to genuine strict TypeScript implementations.
+
+Work incrementally in dependency-aware batches of
+approximately 3–6 related services.
+
+Adjust batch sizes according to implementation
+complexity and dependencies.
+
+For every service:
+
+1. Inspect its complete original implementation.
+2. Identify existing public and private methods.
+3. Identify all dependencies and callers.
+4. Understand initialization side effects.
+5. Identify database and external operations.
+6. Define accurate TypeScript types.
+7. Migrate the actual implementation.
+8. Preserve existing business logic.
+9. Preserve asynchronous execution behaviour.
+10. Integrate the migrated implementation.
+11. Verify runtime usage.
+12. Run applicable equivalence tests.
+13. Update the service migration checklist.
+
+Preserve all existing:
+
+- Public method names
+- Function signatures
+- Parameter order
+- Optional arguments
+- Default arguments
+- Return values
+- Return structures
+- Promise behaviour
+- Callback behaviour
+- Error propagation
+- Error messages
+- Validation conditions
+- Calculations
+- Rounding and precision
+- Date handling
+- Timezone handling
+- Object identity where required
+- Method binding and this context
+- Initialization sequence
+- Service state
+- Caching behaviour
+- Browser storage keys
+- Event dispatching
+- Global accessibility
+- Data synchronization
+
+Do not perform mechanical file renaming.
+
+Do not simply rename JavaScript files to TypeScript.
+
+Do not create TypeScript wrappers that continue
+delegating all implementation to the original
+JavaScript and claim successful migration.
+
+The actual business service logic must be migrated.
+
+Previously inactive services must remain inactive.
+Migrate them without activating them where appropriate,
+or document their justified deferral.
+
+==================================================
+10. STAGE E — FIRESTORE OPERATION PRESERVATION
+==================================================
+
+Preserve exact existing Firestore operation behaviour.
+
+Do not change:
+
+- Collection names
+- Document paths
+- Document IDs
+- Field names
+- Existing field representations
+- Query filters
+- Query operators
+- Query ordering
+- Query limits
+- Pagination behaviour
+- Query cursors
+- Timestamp handling
+- Composite index requirements
+- Transaction boundaries
+- Batch write contents
+- Atomic operations
+- Merge behaviour
+- Document update semantics
+- Existing read conditions
+- Existing write conditions
+
+Preserve Firestore-specific values including:
+
+- Timestamps
+- Document references
+- Server timestamps
+- Field transforms
+- Atomic increments
+- Array operations
+- Existing deletion markers
+
+Do not convert Firestore-specific objects into plain
+JSON when doing so changes their behaviour.
+
+Preserve real-time:
+
+- Snapshot listeners
+- Subscription ownership
+- Listener registration
+- Listener cleanup
+- Error handling
+- Data synchronization
+
+Ensure migration does not introduce additional
+database operations through accidental execution.
+
+Do not introduce new caching policies.
+
+Do not change Firestore rules or indexes.
+
+Do not introduce PostgreSQL, Prisma, Supabase or
+any alternative database system.
+
+Some Firestore operations may exist directly inside
+legacy view controllers.
+
+Do not migrate entire view controllers during this
+phase solely to move those operations.
+
+Document remaining view-level Firestore interactions
+for Phase 3.3.
+
+==================================================
+11. STAGE F — AUTHENTICATION AND SESSION MANAGEMENT
+==================================================
+
+Migrate existing authentication-related service
+implementations and session management to TypeScript.
+
+Preserve existing:
+
+- Login behaviour
+- Logout behaviour
+- Login persistence
+- Session restoration
+- Account switching
+- Authentication state observers
+- Role identification
+- Role-based authorization
+- Password reset workflows
+- Forced password changes
+- Authentication providers
+- Protected route decisions
+- LocalStorage keys
+- SessionStorage keys
+- Session expiration behaviour
+- Existing redirect decisions
+- Authentication error handling
+- Existing secondary authentication instances
+- User provisioning workflows
+
+Preserve all five existing user roles.
+
+Do not introduce additional roles.
+Do not grant additional permissions.
+Do not bypass existing authorization checks.
+
+Keep existing application shell and view controllers
+responsible for rendering and navigation until
+Phase 3.3.
+
+If authentication logic is tightly coupled to the
+legacy application shell, extract only the necessary
+service logic while preserving execution order.
+
+Verify repeated:
+
+- Login
+- Logout
+- Page refresh
+- Session restoration
+- Navigation
+- Account switching
+
+Ensure no duplicate listeners or stale user state
+are introduced by migration.
+
+==================================================
+12. PRESERVE PREVIOUS BUG FIXES
+==================================================
+
+Explicitly preserve all verified Phase 2.5 and
+Phase 2.6 stabilization work.
+
+Include applicable regression coverage for:
+
+- Student attendance permissions
+- Student quiz access
+- Student quiz submission history
+- Student submission privacy
+- Answer-key protection
+- Quiz submission deadlines
+- Faculty leave balance handling
+- Missing leave balance documents
+- Faculty leave approvals
+- Department persistence
+- Class persistence
+- Subject persistence
+- Academic records after page refresh
+- Academic records after logout and login
+- Previously resolved repeated rendering issues
+- Previously resolved report generation issues
+
+Do not introduce arbitrary default leave balances.
+
+Do not reintroduce mock data fallbacks where genuine
+persistent operations were already established.
+
+Preserve existing unrelated mock catalog behaviour
+unless a migration requirement explicitly affects it.
+
+Preserve documented security-rule limitations.
+
+Do not silently change application behaviour to
+make a test pass.
+
+==================================================
+13. STAGE G — LEGACY COMPATIBILITY
+==================================================
+
+Existing dashboards and view controllers will remain
+legacy JavaScript implementations until Phase 3.3.
+
+Maintain compatibility with existing callers.
+
+Reuse the compatibility infrastructure established
+during Phase 3.1.
+
+Provide typed compatibility bridges where required.
+
+Preserve existing global service names temporarily.
+
+Prevent:
+
+- Duplicate service instances
+- Duplicate method execution
+- Competing legacy and migrated implementations
+- Circular initialization problems
+- Premature service execution
+- Broken synchronous dependencies
+- Missing global objects
+- Incorrect method binding
+- Broken inline event handlers
+- Duplicate initialization side effects
+
+The migrated TypeScript implementation must become
+the active runtime implementation for every service
+marked as migrated.
+
+Do not execute original and migrated database-writing
+implementations simultaneously for comparison.
+
+Document every temporary compatibility mechanism.
+
+Preserve the compatibility bridges required by
+remaining legacy view controllers.
+
+Track their future removal in Phase 3.4.
+
+==================================================
+14. PRODUCTION DATA AND BACKEND PROTECTION
+==================================================
+
+Protected resources include:
+
+- Firebase project configuration
+- Firestore security rules
+- Firestore indexes
+- Firebase Storage rules
+- Cloud Functions
+- Cloudflare Worker source
+- Existing backend services
+- Environment files
+- Credentials
+- Backup directories
+- Original migration baselines
+
+Do not modify these resources.
+
+All automated database testing must use isolated
+local Firebase emulators or isolated test doubles.
+
+Verify isolation before executing application
+workflows.
+
+Pay particular attention to:
+
+- Secondary Firebase Auth instances
+- Firebase Storage access
+- Cloudflare Worker submissions
+- Firebase Messaging
+- Automatic background operations
+- Academic record seeders
+- External integrations
+- Account provisioning
+
+Do not execute automated operations against
+production resources.
+
+Do not create, modify or delete production accounts.
+
+Do not send live notifications.
+
+Do not perform live Worker submissions.
+
+Do not deploy any Firebase resources.
+
+If safe isolation is unavailable, document the
+affected verification as unverified.
+
+Continue remaining independent implementation work.
+
+Preserve existing manual ngrok compatibility.
+
+Do not start ngrok or public tunnels.
+
+==================================================
+15. TESTING AND REGRESSION VERIFICATION
+==================================================
+
+Use the existing testing infrastructure located in:
+
+tests/migration/
+
+Preserve and execute all applicable existing checks:
+
+- 101 existing regression checks
+- 178 utility equivalence checks
+- Additional service-level equivalence tests
+
+Create targeted tests for migrated services where
+existing coverage is insufficient.
+
+Adapt test-loading mechanisms when necessary so that
+tests exercise actual migrated TypeScript code.
+
+Do not weaken existing assertions.
+Do not delete existing tests.
+Do not silently skip failing tests.
+Do not report legacy-only tests as TypeScript
+migration verification.
+
+Verify applicable:
+
+- Input and output equivalence
+- Error handling
+- Validation behaviour
+- Database query construction
+- Database write payloads
+- Transaction behaviour
+- Batch operations
+- Listener registration and cleanup
+- Authentication transitions
+- Permission decisions
+- Data persistence
+- Browser storage behaviour
+- Session restoration
+- Service dependency interactions
+
+After each completed service batch:
+
+- Run strict TypeScript checks.
+- Run relevant service tests.
+- Run relevant regression checks.
+- Verify runtime integration.
+- Fix migration-introduced regressions.
+- Record the results.
+
+Run production builds at meaningful integration
+checkpoints and at phase completion.
+
+Avoid executing the entire expensive regression
+suite after every individual service when targeted
+verification is sufficient.
+
+Before completing Phase 3.2:
+
+- Run npm run typecheck.
+- Run npm run build.
+- Verify npm run dev.
+- Verify npm run preview.
+- Execute the complete applicable regression suite.
+- Execute all utility equivalence checks.
+- Execute new service equivalence checks.
+- Verify all five role dashboards.
+- Verify login, logout and session restoration.
+- Verify student ERP and LMS workspace switching.
+- Verify representative academic workflows.
+- Verify representative service integrations.
+- Check browser console errors.
+- Check missing assets and failed requests.
+- Check duplicate service execution.
+- Check duplicate Firebase initialization.
+- Check listener lifecycle behaviour.
+
+Perform targeted visual comparisons against the
+post-stabilization baseline.
+
+Do not regenerate all 893 screenshots after every
+implementation batch.
+
+Store new verification evidence separately from
+original baselines.
+
+==================================================
+16. CONTEXT AND USAGE LIMIT MANAGEMENT
+==================================================
+
+This is a substantial migration phase that may span
+multiple usage windows or conversations.
+
+Work efficiently in manageable batches.
+
+Avoid:
+
+- Repeated architectural analysis
+- Excessive terminal output
+- Printing complete source files unnecessarily
+- Repeated dependency installation
+- Repeated full baseline processing
+- Unnecessary documentation duplication
+- Verbose progress explanations
+- Repeating successfully completed work
+
+After EVERY completed service batch, update:
+
+- migration-docs/MIGRATION_STATUS.md
+- migration-docs/SESSION_HANDOFF.md
+- migration-docs/SERVICE_MIGRATION_STATUS.md
+
+Record:
+
+- Current implementation stage
+- Completed service names
+- Remaining service names
+- Modified files
+- Created files
+- Active TypeScript implementations
+- Temporary compatibility bridges
+- TypeScript verification results
+- Regression results
+- Known discrepancies
+- Partially completed work
+- Exact next implementation steps
+
+Use the following status categories:
+
+- NOT STARTED
+- IN PROGRESS
+- MIGRATED BUT UNVERIFIED
+- MIGRATED AND VERIFIED
+- BLOCKED
+- INACTIVE AND PRESERVED
+
+Keep checkpoints sufficiently frequent.
+
+Do not depend on receiving advance warning before
+usage limits or context limits are reached.
+
+Ensure that another Codex conversation can resume
+the migration safely using the working tree and
+documentation.
+
+If context compaction occurs, preserve all original
+migration restrictions.
+
+Do not interpret context compaction as authorization
+to restart, redesign or expand the migration.
+
+==================================================
+17. FINAL COMPLETENESS AUDIT
+==================================================
+
+Before declaring Phase 3.2 complete, account for
+every originally discovered business service.
+
+Verify:
+
+- Every service has an explicit migration status.
+- Every migrated service has an actual TypeScript
+  implementation.
+- Active migrated services are used at runtime.
+- Legacy service files are not executing alongside
+  their migrated replacements.
+- Previously inactive services remain inactive.
+- Existing service contracts remain compatible.
+- Existing database behaviour remains preserved.
+- Existing authentication remains functional.
+- Existing user permissions remain unchanged.
+- Compatibility bridges are documented.
+- Remaining view-level operations are documented.
+- No unrelated application changes were introduced.
+- Protected backend resources remain unchanged.
+
+Do not claim complete migration based solely on
+compilation or successful production builds.
+
+Review Git diff and untracked files.
+
+Identify any original service that could not be
+fully migrated and explain the reason.
+
+==================================================
+18. FINAL DELIVERABLES
+==================================================
+
+Create:
+
+migration-docs/PHASE_3_2_REPORT.md
+
+Create machine-readable verification evidence where
+practical:
+
+migration-docs/PHASE_3_2_VERIFICATION.json
+
+Include:
+
+- Total services discovered
+- Total services migrated
+- Total services verified
+- Total services actively using TypeScript
+- Inactive services preserved
+- Remaining legacy services
+- Firebase integration migration status
+- Authentication migration status
+- Session management status
+- Shared types introduced
+- Compatibility bridges introduced
+- Original-to-migrated file mappings
+- TypeScript checking results
+- Production build results
+- Original regression results
+- Utility equivalence results
+- New service equivalence results
+- Visual comparison results
+- Database operation verification results
+- Known limitations
+- Unverified integrations
+- Remaining view-level database operations
+- Readiness for Phase 3.3
+
+Update all relevant migration tracking documents.
+
+Provide a concise completion summary in chat.
+
+Keep detailed implementation evidence inside
+migration documentation.
+
+==================================================
+19. EXECUTION AUTHORITY
+==================================================
+
+PHASE 3.2 IS FULLY AUTHORIZED.
+
+Begin actual implementation immediately after
+restoring necessary project context.
+
+Continue autonomously through all approved stages.
+
+Do not request approval after every service.
+Do not request approval after every batch.
+Do not stop after dependency mapping.
+Do not stop after creating interfaces.
+Do not stop after Firebase initialization.
+Do not stop after migrating a few sample services.
+
+Continue until the entire authorized scope has
+been completed or a genuine blocker prevents
+further progress.
+
+If one service is blocked, continue with other
+independent services.
+
+Only request my intervention when:
+
+- An existing functionality must change.
+- A protected backend resource must be modified.
+- A database schema modification is required.
+- A security-rule modification is required.
+- A destructive operation requires authorization.
+- A genuine technical decision cannot be resolved
+  from existing code and documentation.
+
+Do not invent additional migration phases.
+
+Do not begin Phase 3.3.
+Do not migrate dashboards or application views.
+Do not perform final legacy cleanup.
+
+DO NOT COMMIT.
+DO NOT PUSH.
+DO NOT DEPLOY.
+
+STOP AFTER PHASE 3.2.
+```
+
+## Phase 3.1 authorization
 
 ```text
 # CAMPUSONE — PHASE 3.1

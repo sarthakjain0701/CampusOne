@@ -118,6 +118,11 @@ module.exports=async function({page,role,seed,log,capture,account,password,flush
       await page.reload({waitUntil:'domcontentloaded'});
       await page.waitForSelector('#view-container');
       assert.deepEqual(await get(),ids.map(id=>[[id,'ACTIVE']]));
+      // The restored dashboard also reads five collections in sequence.
+      // Verify completion before the next test revokes its credentials.
+      await page.waitForFunction(()=>DashboardAdmin._hasLoaded && !DashboardAdmin._isFetching,
+        undefined,{timeout:10000});
+      assert.equal(await page.evaluate(()=>DashboardAdmin.error),null);
     });
     await test('update, logout and login persistence',async()=>{
       await page.evaluate(async([d,c,s])=>{

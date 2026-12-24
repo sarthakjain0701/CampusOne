@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { build } from 'vite'
+import { build, transformWithOxc } from 'vite'
 import react from '@vitejs/plugin-react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -32,7 +32,16 @@ for (const [,file] of original.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)) 
   if(!file.startsWith('js/utils/')) paths.add(file)
 }
 assert.equal(paths.size,116)
-for(const file of paths) assert.deepEqual(readFileSync('dist/'+file),readFileSync(file),file)
+let services=0
+for(const file of paths) {
+  if (file.startsWith('js/services/')) {
+    const ts = process.cwd()+'/src/'+file.slice(3,-3)+'.ts'
+    const output = await transformWithOxc(readFileSync(ts,'utf8'),ts,{lang:'ts',target:'esnext',sourcemap:false})
+    assert.equal(readFileSync('dist/'+file,'utf8'),'// CampusOne typed service\n'+output.code,file)
+    services++
+  } else assert.deepEqual(readFileSync('dist/'+file),readFileSync(file),file)
+}
+assert.equal(services,43)
 const emitted = readdirSync('dist',{recursive:true,withFileTypes:true}).filter(d=>d.isFile())
   .map(d=>(d.parentPath+'/'+d.name).slice('dist/'.length))
 assert.deepEqual(emitted.sort(),[...paths,'index.html','js/utils/campusone.js'].sort())

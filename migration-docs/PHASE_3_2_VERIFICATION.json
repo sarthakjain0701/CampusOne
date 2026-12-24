@@ -1,0 +1,2011 @@
+{
+  "phase": "3.2",
+  "branch": "main",
+  "startHead": "28495fbc7fbaeb2ca733c06108b6a257b6325e7f",
+  "datesIST": [
+    "2026-12-24",
+    "2026-12-25"
+  ],
+  "inventory": {
+    "discovered": 44,
+    "migrated": 43,
+    "verified": 43,
+    "activeTypeScript": 43,
+    "activeLegacy": 0,
+    "inactivePreserved": 1
+  },
+  "integration": {
+    "firebase": "10.8.1 Compat",
+    "auth": "TypeScript",
+    "session": "TypeScript services with legacy shell",
+    "bridge": "Vite classic scripts at original URLs and typed Window bindings",
+    "types": [
+      "src/types/firebase-compat.d.ts",
+      "src/types/services.d.ts",
+      "src/types/workflows.d.ts"
+    ],
+    "viewOperations": [
+      "- js/views/changePasswordView.js · users · update",
+      "- js/views/dashboardStudent.js · attendance, authorizedUsers, libraryFines, libraryTransactions, subjects · get",
+      "- js/views/digitalLearningLabAssistantView.js · learningResources · get",
+      "- js/views/digitalLearningView.js · faculties, subjects · get",
+      "- js/views/libraryView.js · libraryFines, libraryTransactions · get"
+    ]
+  },
+  "build": {
+    "strict": true,
+    "production": true,
+    "outputs": 118,
+    "tsxRender": true,
+    "dev": 5173,
+    "preview": 4173,
+    "hostRejection": 403,
+    "privatePaths": 404,
+    "inactiveSeeder": 404
+  },
+  "checks": {
+    "existing": 101,
+    "utilityCases": 178,
+    "legacyScanBackupOnly": 5,
+    "referenceImages": 893,
+    "serviceEquivalence": {
+      "files": 43,
+      "globals": 45,
+      "methods": 503,
+      "batches": [
+        {
+          "batch": 1,
+          "operations": 26
+        },
+        {
+          "batch": 2,
+          "operations": 61
+        },
+        {
+          "batch": 3,
+          "operations": 28
+        },
+        {
+          "batch": 4,
+          "operations": 6
+        },
+        {
+          "batch": 5,
+          "operations": 3
+        },
+        {
+          "batch": 6,
+          "operations": 11
+        },
+        {
+          "batch": 7,
+          "operations": 0
+        },
+        {
+          "batch": 8,
+          "operations": 4
+        },
+        {
+          "batch": 9,
+          "operations": 0
+        }
+      ]
+    },
+    "structuralCalls": {
+      "files": 43,
+      "counts": {
+        "getItem": 21,
+        "setItem": 28,
+        "removeItem": 5,
+        "get": 258,
+        "set": 77,
+        "add": 46,
+        "sendPasswordResetEmail": 2,
+        "signOut": 8,
+        "initializeApp": 2,
+        "useEmulator": 2,
+        "setPersistence": 1,
+        "onAuthStateChanged": 1,
+        "delete": 32,
+        "doc": 186,
+        "collection": 327,
+        "signInWithEmailAndPassword": 1,
+        "limit": 100,
+        "batch": 14,
+        "commit": 14,
+        "where": 120,
+        "update": 60,
+        "getToken": 1,
+        "onMessage": 1,
+        "documentId": 1,
+        "orderBy": 15,
+        "startAfter": 6,
+        "serverTimestamp": 6,
+        "onSnapshot": 13,
+        "runTransaction": 12,
+        "getIdToken": 2,
+        "put": 1,
+        "getDownloadURL": 1,
+        "createUserWithEmailAndPassword": 1
+      }
+    },
+    "regression": {
+      "suites": [
+        [
+          "tests/phase_b_emulator_and_unit_tests.mjs",
+          19
+        ],
+        [
+          "tests/req5_quiz_emulator_and_unit_tests.mjs",
+          21
+        ],
+        [
+          "tests/faculty_leave_emulator_tests.mjs",
+          12
+        ]
+      ],
+      "checks": 35,
+      "stabilize": 14,
+      "foundation": [
+        "dev ADMIN",
+        "dev STUDENT",
+        "dev FACULTY",
+        "dev LAB_ASSISTANT",
+        "dev LIBRARIAN",
+        "preview ADMIN",
+        "preview STUDENT",
+        "preview FACULTY",
+        "preview LAB_ASSISTANT",
+        "preview LIBRARIAN"
+      ]
+    },
+    "browser": [
+      {
+        "mode": "dev",
+        "run": "foundation",
+        "role": "ADMIN",
+        "matches": 43,
+        "navigationAborts": 4,
+        "missingQuizWarnings": 0,
+        "clock": "2026-12-24T20:00:00+05:30",
+        "realClockSessionMatch": true,
+        "sessionChecks": {
+          "uat": true,
+          "signedIn": "ADMIN",
+          "startup": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "ADMIN",
+            "hash": "#/dashboard",
+            "auth": true
+          },
+          "restored": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "ADMIN",
+            "hash": "#/dashboard",
+            "auth": true
+          },
+          "accountSwitches": [
+            "STUDENT",
+            "FACULTY",
+            "ADMIN"
+          ]
+        }
+      },
+      {
+        "mode": "dev",
+        "run": "foundation",
+        "role": "FACULTY",
+        "matches": 43,
+        "navigationAborts": 1,
+        "missingQuizWarnings": 0,
+        "clock": "2026-12-24T20:00:00+05:30",
+        "realClockSessionMatch": true,
+        "sessionChecks": {
+          "uat": true,
+          "signedIn": "FACULTY",
+          "startup": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "FACULTY",
+            "hash": "#/dashboard",
+            "auth": true
+          },
+          "restored": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "FACULTY",
+            "hash": "#/dashboard",
+            "auth": true
+          }
+        }
+      },
+      {
+        "mode": "dev",
+        "run": "foundation",
+        "role": "LAB_ASSISTANT",
+        "matches": 43,
+        "navigationAborts": 1,
+        "missingQuizWarnings": 0,
+        "clock": "2026-12-24T20:00:00+05:30",
+        "realClockSessionMatch": true,
+        "sessionChecks": {
+          "uat": true,
+          "signedIn": "LAB_ASSISTANT",
+          "startup": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "LAB_ASSISTANT",
+            "hash": "#/dashboard",
+            "auth": true
+          },
+          "restored": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "LAB_ASSISTANT",
+            "hash": "#/dashboard",
+            "auth": true
+          }
+        }
+      },
+      {
+        "mode": "dev",
+        "run": "foundation",
+        "role": "LIBRARIAN",
+        "matches": 43,
+        "navigationAborts": 1,
+        "missingQuizWarnings": 0,
+        "clock": "2026-12-24T20:00:00+05:30",
+        "realClockSessionMatch": true,
+        "sessionChecks": {
+          "uat": true,
+          "signedIn": "LIBRARIAN",
+          "startup": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "LIBRARIAN",
+            "hash": "#/library-dashboard",
+            "auth": true
+          },
+          "restored": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "LIBRARIAN",
+            "hash": "#/library-dashboard",
+            "auth": true
+          }
+        }
+      },
+      {
+        "mode": "dev",
+        "run": "foundation",
+        "role": "STUDENT",
+        "matches": 43,
+        "navigationAborts": 1,
+        "missingQuizWarnings": 0,
+        "clock": "2026-12-24T20:00:00+05:30",
+        "realClockSessionMatch": true,
+        "sessionChecks": {
+          "uat": true,
+          "signedIn": "STUDENT",
+          "startup": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "STUDENT",
+            "hash": "#/dashboard",
+            "auth": true
+          },
+          "restored": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "STUDENT",
+            "hash": "#/dashboard",
+            "auth": true
+          }
+        }
+      },
+      {
+        "mode": "preview",
+        "run": "foundation",
+        "role": "ADMIN",
+        "matches": 43,
+        "navigationAborts": 4,
+        "missingQuizWarnings": 0,
+        "clock": "2026-12-24T20:00:00+05:30",
+        "realClockSessionMatch": true,
+        "sessionChecks": {
+          "uat": true,
+          "signedIn": "ADMIN",
+          "startup": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "ADMIN",
+            "hash": "#/dashboard",
+            "auth": true
+          },
+          "restored": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "ADMIN",
+            "hash": "#/dashboard",
+            "auth": true
+          },
+          "accountSwitches": [
+            "STUDENT",
+            "FACULTY",
+            "ADMIN"
+          ]
+        }
+      },
+      {
+        "mode": "preview",
+        "run": "foundation",
+        "role": "FACULTY",
+        "matches": 43,
+        "navigationAborts": 1,
+        "missingQuizWarnings": 0,
+        "clock": "2026-12-24T20:00:00+05:30",
+        "realClockSessionMatch": true,
+        "sessionChecks": {
+          "uat": true,
+          "signedIn": "FACULTY",
+          "startup": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "FACULTY",
+            "hash": "#/dashboard",
+            "auth": true
+          },
+          "restored": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "FACULTY",
+            "hash": "#/dashboard",
+            "auth": true
+          }
+        }
+      },
+      {
+        "mode": "preview",
+        "run": "foundation",
+        "role": "LAB_ASSISTANT",
+        "matches": 43,
+        "navigationAborts": 1,
+        "missingQuizWarnings": 0,
+        "clock": "2026-12-24T20:00:00+05:30",
+        "realClockSessionMatch": true,
+        "sessionChecks": {
+          "uat": true,
+          "signedIn": "LAB_ASSISTANT",
+          "startup": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "LAB_ASSISTANT",
+            "hash": "#/dashboard",
+            "auth": true
+          },
+          "restored": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "LAB_ASSISTANT",
+            "hash": "#/dashboard",
+            "auth": true
+          }
+        }
+      },
+      {
+        "mode": "preview",
+        "run": "foundation",
+        "role": "LIBRARIAN",
+        "matches": 43,
+        "navigationAborts": 1,
+        "missingQuizWarnings": 0,
+        "clock": "2026-12-24T20:00:00+05:30",
+        "realClockSessionMatch": true,
+        "sessionChecks": {
+          "uat": true,
+          "signedIn": "LIBRARIAN",
+          "startup": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "LIBRARIAN",
+            "hash": "#/library-dashboard",
+            "auth": true
+          },
+          "restored": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "LIBRARIAN",
+            "hash": "#/library-dashboard",
+            "auth": true
+          }
+        }
+      },
+      {
+        "mode": "preview",
+        "run": "foundation",
+        "role": "STUDENT",
+        "matches": 43,
+        "navigationAborts": 1,
+        "missingQuizWarnings": 0,
+        "clock": "2026-12-24T20:00:00+05:30",
+        "realClockSessionMatch": true,
+        "sessionChecks": {
+          "uat": true,
+          "signedIn": "STUDENT",
+          "startup": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "STUDENT",
+            "hash": "#/dashboard",
+            "auth": true
+          },
+          "restored": {
+            "apps": 1,
+            "project": "demo-campusone",
+            "app": 1,
+            "utilities": [
+              "js/utils/campusone.js"
+            ],
+            "valid": true,
+            "attendance": "GOOD",
+            "qr": 25,
+            "roots": 1,
+            "role": "STUDENT",
+            "hash": "#/dashboard",
+            "auth": true
+          }
+        }
+      },
+      {
+        "mode": "preview",
+        "run": "checks",
+        "role": "ADMIN",
+        "matches": 43,
+        "navigationAborts": 4,
+        "missingQuizWarnings": 0,
+        "passed": [
+          "admin-leave-management data access",
+          "admin-leave-management direct hash",
+          "admin-leave-management lifecycle",
+          "classes lifecycle",
+          "departments lifecycle",
+          "group report and CSV",
+          "individual report",
+          "laboratory denied",
+          "low report and CSV",
+          "quizzes data access",
+          "quizzes direct hash",
+          "quizzes lifecycle",
+          "report validation",
+          "subject add and refresh",
+          "subjects lifecycle"
+        ]
+      },
+      {
+        "mode": "preview",
+        "run": "checks",
+        "role": "FACULTY",
+        "matches": 43,
+        "navigationAborts": 6,
+        "missingQuizWarnings": 0,
+        "passed": [
+          "laboratory denied",
+          "leave-approvals data access",
+          "leave-approvals direct hash",
+          "leave-approvals lifecycle",
+          "leave-management data access",
+          "leave-management direct hash",
+          "leave-management lifecycle",
+          "mobile navigation",
+          "quizzes data access",
+          "quizzes direct hash",
+          "quizzes lifecycle"
+        ]
+      },
+      {
+        "mode": "preview",
+        "run": "checks",
+        "role": "LAB_ASSISTANT",
+        "matches": 43,
+        "navigationAborts": 0,
+        "missingQuizWarnings": 0,
+        "passed": [
+          "laboratory assignment, detail and selection",
+          "mobile navigation"
+        ]
+      },
+      {
+        "mode": "preview",
+        "run": "checks",
+        "role": "LIBRARIAN",
+        "matches": 43,
+        "navigationAborts": 0,
+        "missingQuizWarnings": 0,
+        "passed": [
+          "laboratory denied",
+          "mobile navigation"
+        ]
+      },
+      {
+        "mode": "preview",
+        "run": "checks",
+        "role": "STUDENT",
+        "matches": 43,
+        "navigationAborts": 2,
+        "missingQuizWarnings": 0,
+        "passed": [
+          "laboratory denied",
+          "own attendance, peer exclusion and read only",
+          "quizzes data access",
+          "quizzes direct hash",
+          "quizzes lifecycle"
+        ]
+      },
+      {
+        "mode": "preview",
+        "run": "stabilize",
+        "role": "ADMIN",
+        "matches": 43,
+        "navigationAborts": 5,
+        "missingQuizWarnings": 0,
+        "passed": [
+          "assignment selectors use persisted IDs",
+          "create department class and subject",
+          "delete and reload",
+          "preserve linked records",
+          "update, logout and login persistence"
+        ]
+      },
+      {
+        "mode": "preview",
+        "run": "stabilize",
+        "role": "FACULTY",
+        "matches": 43,
+        "navigationAborts": 0,
+        "missingQuizWarnings": 0,
+        "passed": [
+          "current period and existing entitlement",
+          "missing balance stays uninitialized",
+          "other faculty balances denied"
+        ]
+      },
+      {
+        "mode": "preview",
+        "run": "stabilize",
+        "role": "STUDENT",
+        "matches": 43,
+        "navigationAborts": 5,
+        "missingQuizWarnings": 2,
+        "passed": [
+          "Firestore submission is immutable",
+          "eligible list, history and deadlines",
+          "explicit enrollment across subject batches",
+          "logout clears private quiz state",
+          "peer, answer key and ineligible reads denied",
+          "student academic writes fail without mock changes"
+        ]
+      }
+    ]
+  },
+  "isolation": {
+    "project": "demo-campusone",
+    "auth": 9099,
+    "firestore": 8080,
+    "worker": "loopback",
+    "serviceWorkers": "blocked",
+    "liveOperations": false
+  },
+  "limitations": [
+    "Signature counts include aliases. Only selected methods exercised.",
+    "Pre-existing asynchronous exam result errors preserved.",
+    "Dashboard reads can race immediate logout.",
+    "Quiz ownership warning and historical data limitations remain.",
+    "No remote integrations, production indexes, physical device or live provisioning verification."
+  ],
+  "readyForReview": "3.3 pending approval",
+  "services": [
+    {
+      "batch": 1,
+      "original": "js/services/dataStore.js",
+      "source": "src/services/dataStore.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "DataStore"
+      ],
+      "originalSha256": "ebbd2e1a008c4c9f962db260c49e397f0371aa957fb1f3ffb7238d42e3f3b21f",
+      "sourceSha256": "f238940a61427977c3309ca5583476a7717c23907af805a50c38f52ffe80f90f",
+      "servedSha256": "cc4c64f1c79c139a24049415bcbfa63f7818b8603cf4fa13f7f768e37e2fbe3c"
+    },
+    {
+      "batch": 1,
+      "original": "js/services/uiService.js",
+      "source": "src/services/uiService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "UIService"
+      ],
+      "originalSha256": "e5a7670c7b87010382ddf4f3f3723eac645c5827a93e361a5a2e34ec1b1ac74d",
+      "sourceSha256": "07aaab9fd89dafe0d986e4bd2c940fbc51c3f8d7b4c03f90bebda36266d2303d",
+      "servedSha256": "2e1a06c908b3b7d232c32577fbad9880c85f141909715b00efd3fc9b5c572c05"
+    },
+    {
+      "batch": 1,
+      "original": "js/services/authorizationService.js",
+      "source": "src/services/authorizationService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "AuthorizationService"
+      ],
+      "originalSha256": "402f1632158d970ee0ccf712577770b8af5def2b0597aa1e32f0308cf0842465",
+      "sourceSha256": "8060286958352597108e95dd2b949e88ac87db24bbee92d57ed534604efb8ed1",
+      "servedSha256": "db5a744aa39a6fc69a4cf03f7cf24f652c56824f33c813053ab5e0f3555f39c1"
+    },
+    {
+      "batch": 1,
+      "original": "js/services/authService.js",
+      "source": "src/services/authService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "authService"
+      ],
+      "originalSha256": "53124161e74e9fcb215609c6742a05555d5a904ba9caa3767d1ef87d2282e477",
+      "sourceSha256": "bd9b1c83bc450bb682382070d648b56fca075c8f2471b1a3eef33a3db795b3d4",
+      "servedSha256": "ffe1d598524a13fa6837cc07fea4c1ea47c40ce92bb1435bda1acee2eaeed324"
+    },
+    {
+      "batch": 1,
+      "original": "js/services/firebaseService.js",
+      "source": "src/services/firebaseService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "FirebaseService"
+      ],
+      "originalSha256": "c86366a43077820ad78c02d9b7d2f795c1e5d8352957dd54aea1934feb979991",
+      "sourceSha256": "588af646e798da64866ee45909ab4654e604789f37606afbc3c81e4dca7cfec7",
+      "servedSha256": "8a32035ebaf3be2b2275d0cb56ae84a945164ad4eac002b7bcc144221a8ca0d5"
+    },
+    {
+      "batch": 1,
+      "original": "js/services/realtimeSyncService.js",
+      "source": "src/services/realtimeSyncService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "RealtimeSyncService"
+      ],
+      "originalSha256": "a4274389a164da4479ee4eb2656d6ae81fd8d2e242e6d02c1c0501cd3be31b22",
+      "sourceSha256": "a11730a8b5c408033bd0b1c2c2c07c8cf7bca294c2937814a14255a6629cccca",
+      "servedSha256": "98a8234704e50a36cc5f3803dacbf46023b555c2a0bef7eb866e424e3c1f18ce"
+    },
+    {
+      "batch": 2,
+      "original": "js/services/pushNotificationService.js",
+      "source": "src/services/pushNotificationService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "PushNotificationService"
+      ],
+      "originalSha256": "67849196d6a3fc6d281afddef411528943ad67d13192fbbc72c8455ccbbe67ac",
+      "sourceSha256": "497af314a54684bb0c20167837c0fab49cdc5d03604d6004259cd7c0cd730972",
+      "servedSha256": "4f6a6d96d0197ec2e8286bb523b1212f97ae03016f35ea032330b060e3f70e4a"
+    },
+    {
+      "batch": 2,
+      "original": "js/services/notificationService.js",
+      "source": "src/services/notificationService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "notificationService"
+      ],
+      "originalSha256": "c8052e66820586ac8afa733d053b326338109673eea56d0a4dd1e10b8a561980",
+      "sourceSha256": "d7ff9aa666762080ba82c831f24be0a532f747a542ec0f9f3cc7fb862f3386fa",
+      "servedSha256": "e9060fdca68d7cb88c646a45cdf6e8c89da8cc22377e3442f45053ee8ea67635"
+    },
+    {
+      "batch": 2,
+      "original": "js/services/learningService.js",
+      "source": "src/services/learningService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "LearningResourceService"
+      ],
+      "originalSha256": "58b4a0e1e859b388b9a523f263dfdb4e8f4f47d74980c8c33ced04358841688c",
+      "sourceSha256": "930814887c25dc09cac7d1fe7ef9fa2eefaf9c881bf5defc26e2cb53c20c4a98",
+      "servedSha256": "00718e606906e5b5df360544b1035d87348e62d199a8e2da747ef8c3374d5fa9"
+    },
+    {
+      "batch": 2,
+      "original": "js/services/cloudFunctionsService.js",
+      "source": "src/services/cloudFunctionsService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "CloudFunctionsService",
+        "BackendSimulationService"
+      ],
+      "originalSha256": "3cae01c207fc93813d7a44627ad6b18bba6314fad26fed31b382b25e4bbda21e",
+      "sourceSha256": "be5cabadc8efd905d4666ce1f96777b90db36adf12f418e2998799bfbb148f7d",
+      "servedSha256": "d2e131c4a2e991844069a020d52746434e1e3fbb415ec7308181f56743a9655a"
+    },
+    {
+      "batch": 3,
+      "original": "js/services/departmentService.js",
+      "source": "src/services/departmentService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "departmentService"
+      ],
+      "originalSha256": "0732e9c849c84df3c2d6b7d7e7eda3290cda8dadf996d7492854187d6b313d9e",
+      "sourceSha256": "b504b4ab51521fb8e04279c006b26232a61910aa64ba60c7aac4bbdad95a2f54",
+      "servedSha256": "123901ea464d837f999c71d2ae2cc5341e1b49956a12962bc11d4dce19a7d019"
+    },
+    {
+      "batch": 3,
+      "original": "js/services/subjectService.js",
+      "source": "src/services/subjectService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "subjectService"
+      ],
+      "originalSha256": "b3d98fc6d549f5f9223c41aad6cfb15fe312fd796cba06a4f183bc1ed99949a9",
+      "sourceSha256": "6005031ef3e4a4d99b37f2b19d0f36697ac175bf29448a7ff5126628ce8ff6f2",
+      "servedSha256": "6bba7989ee39cd1239dc9a4a8942a975399974693ca6c7c82a2c7837bcbe2469"
+    },
+    {
+      "batch": 3,
+      "original": "js/services/classService.js",
+      "source": "src/services/classService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "classService"
+      ],
+      "originalSha256": "f44f1411fe5a2c9211ce6bd8367f17158f1c2849adeb365d25d82dddb04a2e2e",
+      "sourceSha256": "8a36da0b2db32cad992c816cd52ca8bea7894a7fb9f79c3f303fe7798fc8eee5",
+      "servedSha256": "247c64ec3b12e85a6c35fc764e045605fac5edc9102a3836b3b4f65781895803"
+    },
+    {
+      "batch": 3,
+      "original": "js/services/assignmentService.js",
+      "source": "src/services/assignmentService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "assignmentService"
+      ],
+      "originalSha256": "29640b118db73ce007c5bd38820b8790382033977b253adbeb74dbb9bfb212f4",
+      "sourceSha256": "c6fe91b051774ba251731da7052fa472110e00c9fd2e7f0cfdec57d9fcec1d8d",
+      "servedSha256": "40b76c5f19e2e42677217ee0e1214d5fc42d8cac2d5a74a510252dff651a422d"
+    },
+    {
+      "batch": 3,
+      "original": "js/services/attendanceAssignmentService.js",
+      "source": "src/services/attendanceAssignmentService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "AttendanceAssignmentService"
+      ],
+      "originalSha256": "e6e9b37ea19d029f3b1080bd41489aaf30d21db5a70877e119ae59e26d90669b",
+      "sourceSha256": "aba19bc392c3e7f334123ee17de478280b49e9529315ee768c25be1e18dc0d7c",
+      "servedSha256": "0c0a665cd136ca5b01f409693d6ecd3d731edea972ca7ad16dc50e022e0ae124"
+    },
+    {
+      "batch": 3,
+      "original": "js/services/attendanceService.js",
+      "source": "src/services/attendanceService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "attendanceService"
+      ],
+      "originalSha256": "44bf8e5d4c2dc8f27569159e4e0e1691c06ac94002278e74debe4bd2cdb2986d",
+      "sourceSha256": "05abf99470425258072b1a0d76c5e5f959a7d0d631c3769c9043ea6c5a4941d4",
+      "servedSha256": "68e25daf43947c582fcc6c237a4012f9014b71d294deda8b19c8bc7985f480ef"
+    },
+    {
+      "batch": 4,
+      "original": "js/services/studentService.js",
+      "source": "src/services/studentService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "studentService"
+      ],
+      "originalSha256": "7bc4e51187d35c25cfdca8d38866c99711a133b086aaa72be5d98659d5af3196",
+      "sourceSha256": "97461733e0a4dd21034abf4291b3927f33272173d61af7b2996f35faa2a37394",
+      "servedSha256": "43a69e1efdb6dfb5c8e5309e1fffe01f082a65da8cc65db40946567a1c78c444"
+    },
+    {
+      "batch": 4,
+      "original": "js/services/facultyService.js",
+      "source": "src/services/facultyService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "facultyService"
+      ],
+      "originalSha256": "189bd511b30a0e768305e6ae1c9407ededd67a9fa4ee184e839315b1bd59eeb5",
+      "sourceSha256": "d673aadfde1f2e0cef9fd397749a23048570014d8fff623105f3115c0daf0bb4",
+      "servedSha256": "897d1e3853d93dcf4eee4200d7aafc634495978c3ece7449ed0408d8f87f8c5d"
+    },
+    {
+      "batch": 4,
+      "original": "js/services/excelImportService.js",
+      "source": "src/services/excelImportService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "ExcelImportService"
+      ],
+      "originalSha256": "38e744dbdb39acda9001835126f73de09ed679eeeed89eb7875dece895c33a3a",
+      "sourceSha256": "e897b31edc2dbf07db15cabdb3e81bc560cf78a05c0cb0863fa06b21a2858920",
+      "servedSha256": "da3eb9f93b7e3de395e7f8a610fd1d10f0ef6bbb30528ec1712b83c0ab72c0ce"
+    },
+    {
+      "batch": 4,
+      "original": "js/services/bulkImportValidationService.js",
+      "source": "src/services/bulkImportValidationService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "BulkImportValidationService"
+      ],
+      "originalSha256": "0419be70b317e09d63c134c9d23336a447e5064a67830b70a7c8ce62ee04eec1",
+      "sourceSha256": "1be21ac4c1d1e491938f555ebfb1f70460fa32a3993f53f652f5dd7cf067ef87",
+      "servedSha256": "69a0f54c562fa203bcdb14d2d6c8dd0421a7b2ba079a4354daab544b8c4f5efe"
+    },
+    {
+      "batch": 4,
+      "original": "js/services/adminService.js",
+      "source": "src/services/adminService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "adminService"
+      ],
+      "originalSha256": "df667a4c2e942cd05901ff29027f5edff52d5ca3e79b932b9a30c3bd76c21481",
+      "sourceSha256": "5b028e3fa03e230508a062ca8ef056e1267fb14d6998bb93f6320a8147d3b0d2",
+      "servedSha256": "d6da3175daf456881273732b7dee0bb1e7218715c870dddc25a1aefef1d7abf4"
+    },
+    {
+      "batch": 5,
+      "original": "js/services/academicCalendarService.js",
+      "source": "src/services/academicCalendarService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "AcademicCalendarService"
+      ],
+      "originalSha256": "5e3c4ca4ea9813cd2d414ef2c72df1325115334b60f6d0a8ce234e73e1ac9095",
+      "sourceSha256": "6f71d245a83f7b23c12648e25793f1d22b42fc1f4af1426193c24a0c6254be0b",
+      "servedSha256": "c8f2e34c45405044d461f3891dde0f1148df0c256b7d0f4dad9a8c81a24649c4"
+    },
+    {
+      "batch": 5,
+      "original": "js/services/masterTimetableService.js",
+      "source": "src/services/masterTimetableService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "MasterTimetableService"
+      ],
+      "originalSha256": "1a6b71b26360a0e31272b3b5d88c48e03f934934b142d891b1cb3a007ac75d8d",
+      "sourceSha256": "2db51c63bff57f189342e68cfb549a4bc511de2bf215d6206e7077162f4bf614",
+      "servedSha256": "2b2c8841da004bd0fc81975e3d71d4ab920798ec6e86a5073fefd14aae22d064"
+    },
+    {
+      "batch": 5,
+      "original": "js/services/timetableService.js",
+      "source": "src/services/timetableService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "TimetableService"
+      ],
+      "originalSha256": "9446357cfec2d59c45f0216b480f12c6fdb660b4dfcf8e6620a3009c79a99659",
+      "sourceSha256": "2e1fbcc513b77129f16f438e56cf0cb8138f3c20d0cac7948bd81ef1dab99b96",
+      "servedSha256": "6e338ca26378ae63535c6a6926612eadd1e5d1bd513850c9cf3386dab96e8589"
+    },
+    {
+      "batch": 5,
+      "original": "js/services/holidayService.js",
+      "source": "src/services/holidayService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "HolidayService"
+      ],
+      "originalSha256": "3d4c6e4a38992c19e55fc62828a1b341883433e8fb89cc2f052ce729efb8f046",
+      "sourceSha256": "ea9d9dd02290c61f388bc6251736297b7187cd5a3327adca9839bddd160c9b18",
+      "servedSha256": "a56e041adf5ff550d91e5ad6ae36a7c8fadb17b2da4f62aca858d1c45d41244e"
+    },
+    {
+      "batch": 5,
+      "original": "js/services/googleCalendarService.js",
+      "source": "src/services/googleCalendarService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "GoogleCalendarService"
+      ],
+      "originalSha256": "57263126c3949458f5f33cabd1dd7f85d510c125359c61894a93bd44a69ae76d",
+      "sourceSha256": "b8b2d24eb6d3046a4da4095bb8b7b9a81a904d78d853f698cd2f2744346b3e1a",
+      "servedSha256": "7082783502d9546fed118faeaab59fd1dab1eeda037d549db6353b71195899f8"
+    },
+    {
+      "batch": 5,
+      "original": "js/services/campusIntelligenceService.js",
+      "source": "src/services/campusIntelligenceService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "CampusIntelligenceService"
+      ],
+      "originalSha256": "354f4ef538998b208f91542a589751c68b2031c55e26b00978bbf527c5d4cdab",
+      "sourceSha256": "ac00ae4977d2144b971571c6e65d2d2f17c0ec6eb348973e367f0d3e829395d2",
+      "servedSha256": "29c25177d65c1523a37f2907e76399fd12c97b065a5e6e16b964cf9fc30c1a90"
+    },
+    {
+      "batch": 6,
+      "original": "js/services/examResultRepository.js",
+      "source": "src/services/examResultRepository.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "examResultRepository"
+      ],
+      "originalSha256": "1345a0519b3003af91095c34f984a0be0a75dfc094497444943b7f27834d2c3d",
+      "sourceSha256": "044ffc82dd34e3dce99b75fa872d18a745c2b83732007374bd76c8d659447784",
+      "servedSha256": "8a961d1d13aafe4ef16dc92147a4efb141afbfab8e3196ae6eaf9c07d56c90a0"
+    },
+    {
+      "batch": 6,
+      "original": "js/services/examResultService.js",
+      "source": "src/services/examResultService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "ExamResultService"
+      ],
+      "originalSha256": "9416399a8f9ef2683f38439afcfb8d5bc2c187e0ed0717a3bb00734837b3196e",
+      "sourceSha256": "c43f7fbc7d021e65f0455f93908b1313446ea24317e3ff9c3f2ae256b261c2a1",
+      "servedSha256": "196dade6c14bb24bb32bfb3e565ac385e9efb796e5c2814b8ed3b408acd0f311"
+    },
+    {
+      "batch": 6,
+      "original": "js/services/examFormService.js",
+      "source": "src/services/examFormService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "ExamFormService"
+      ],
+      "originalSha256": "6be4df455a950c2a09ae33788d3972ff695c8a0e352dd511db426792e547479f",
+      "sourceSha256": "68b28f08624ffb942ce94d938d4e044145cbbb84837ae27b59212efa5a474a84",
+      "servedSha256": "b202e164e15dc52ea2e0aa60c00f36e9fdc8140247858934e9ea6de9c12bb467"
+    },
+    {
+      "batch": 6,
+      "original": "js/services/hallTicketService.js",
+      "source": "src/services/hallTicketService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "hallTicketService"
+      ],
+      "originalSha256": "3e4e8aa50127f9a49e190687aa36dd63310e2b2bbe62b5e59eb4dcc0cf894fc2",
+      "sourceSha256": "b01b45afba836115cf73becbdb993e69104e9e849cc0c189a0cdf9fc35616ad8",
+      "servedSha256": "7483771e1b4659755cf292af4d762ae663aacba94f8388c4f5e82ab5997435a8"
+    },
+    {
+      "batch": 6,
+      "original": "js/services/midTermMarksService.js",
+      "source": "src/services/midTermMarksService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "midTermMarksService"
+      ],
+      "originalSha256": "a8a067b9a26ff70e97ed9083175e8bdf6388bedb10ca5d62180259342ce7b6a9",
+      "sourceSha256": "517b61ad04e785460dee3baa779bc01eae4e6d866f95e6b168d9235fc838bca8",
+      "servedSha256": "cb2170d691ffe7b4563122ffceafb42b2ff678a9796df0f2c11d96a580d6017a"
+    },
+    {
+      "batch": 7,
+      "original": "js/services/quizService.js",
+      "source": "src/services/quizService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "QuizService"
+      ],
+      "originalSha256": "cd113d3b35bbecd5927f29e729d6a333df82f850d10ff8a2989578093ac6089f",
+      "sourceSha256": "8625aa7ff6635440af9040cdb54e271f70ca4f250d802f995c46a91334c9b203",
+      "servedSha256": "167e7ebfff0178360feebcc21deab5d7df3f16a5ebc5f8a9ce4fca0096de2d02"
+    },
+    {
+      "batch": 7,
+      "original": "js/services/leaveService.js",
+      "source": "src/services/leaveService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "LeaveService"
+      ],
+      "originalSha256": "ad7726c00fd4746d73808c41cb4c76fe0e29698469e73703f4e8aa174a8889a2",
+      "sourceSha256": "42b9bb3688aab27349c326c430272211636792ce53fe1e7f10edb27b2056ed2f",
+      "servedSha256": "a51218ccb09ee57c6d13aa431c09a06a391aac1c252dfb48b831b7dc8002505b"
+    },
+    {
+      "batch": 7,
+      "original": "js/services/qrService.js",
+      "source": "src/services/qrService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "QRService"
+      ],
+      "originalSha256": "900ca913e48193495c8c854cb4d940743e29f8608d6ac4aaad74a5245ff6ee47",
+      "sourceSha256": "3a84dcb303335a5d50ec8f89eea59e8fb4e6552c491894a5c32760f5f3cbf383",
+      "servedSha256": "806b83c8010cb57b0d6d9b2934a00b89a8b69cf5befa80fa15ad12c6d8099569"
+    },
+    {
+      "batch": 7,
+      "original": "js/services/reportService.js",
+      "source": "src/services/reportService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "ReportService"
+      ],
+      "originalSha256": "afd296fcc15e56abce761de8ebb8e121f60a6c1200ea72c6f4d5f74441701ba0",
+      "sourceSha256": "b853e6de14d652df40d1bdfed3efcfebd96849054caac2c3c359e81166413990",
+      "servedSha256": "4e00f63a09dadbd2794bc9a97cfd65e2d54072f59c3237adce22d47bd2862648"
+    },
+    {
+      "batch": 8,
+      "original": "js/services/librarySettingsService.js",
+      "source": "src/services/librarySettingsService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "LibrarySettingsService"
+      ],
+      "originalSha256": "fb87cb7995fd05a45bce81f88fccebcf9d63a291d2d4d4f15531710813699dd1",
+      "sourceSha256": "b55208c1022dccdebec05f64de17b87d9cf7785349dd475b712c7b9cdbb231d3",
+      "servedSha256": "f23c08fffe48c8563ccc0e15c05e54b689e0f1ac017c7cf0ba3075f50593d25c"
+    },
+    {
+      "batch": 8,
+      "original": "js/services/libraryService.js",
+      "source": "src/services/libraryService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "LibraryPolicy",
+        "LibraryService"
+      ],
+      "originalSha256": "9e4a717bc5d977e195fcc26b111b83ed0c328e674dcacdd3071d990971ba4633",
+      "sourceSha256": "17d2ff12441276eda8663d45a1b4cb35fb509055867ee608f96e2aaf4ad31844",
+      "servedSha256": "4374444de32fd536f85f4d2b2503b26bdae8430915e1f38fafda513abb86d94b"
+    },
+    {
+      "batch": 8,
+      "original": "js/services/laboratoryService.js",
+      "source": "src/services/laboratoryService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "LaboratoryService"
+      ],
+      "originalSha256": "451a7b9435f522c78fafe344967009eae8f6355c77b16a7a9ea7cbfe7ddc2ec4",
+      "sourceSha256": "d6febe5740d00494d27de2de031f929a0747a704c4c57262efecf956932a1714",
+      "servedSha256": "d9ec13f399699563320c06bf9f4263c2b6049067859638aecd0c3a30358899c2"
+    },
+    {
+      "batch": 8,
+      "original": "js/services/labProblemService.js",
+      "source": "src/services/labProblemService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "LabProblemService"
+      ],
+      "originalSha256": "741063d85302019727cdd2c0f208e0f4f31aed3976b49874fd5e2ac98fd2e17e",
+      "sourceSha256": "6d4496238fd9c8eadb6e87edc2c3132c4ae6a0241e1c23e01b96a9f93b5953b5",
+      "servedSha256": "9baf11717abc29223926b250a57e49bd194601dde00136065d7365d655066c2c"
+    },
+    {
+      "batch": 9,
+      "original": "js/services/phaseBMigrationService.js",
+      "source": "src/services/phaseBMigrationService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "PhaseBMigrationService"
+      ],
+      "originalSha256": "9750b8479d8db0df2a5c1768924dcb5caed600bb28718d05768fae1bd6a34f4d",
+      "sourceSha256": "f1364b946eee0a824e75daeb9d932119b273181f77ca94da13b3a4a4da9a90b6",
+      "servedSha256": "2d36e783944bbb7b262520f58092bac9717aad15d71fa84b0324a2d285a37afc"
+    },
+    {
+      "batch": 9,
+      "original": "js/services/semesterPromotionService.js",
+      "source": "src/services/semesterPromotionService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "SemesterPromotionService"
+      ],
+      "originalSha256": "97100ef4b6dd268ae78136c0ecd56565b7c6766a836b896f92a1239db6cd55b2",
+      "sourceSha256": "7c7a638a7857c9a0c9e82bc0aba95a9e1b4bbd0a1faf51180f3e5ae8ef7762c5",
+      "servedSha256": "dab03a27fc0718b4a3ae858e0d7d5b519fc77355f27c063c07d7629b5a7f8f28"
+    },
+    {
+      "batch": 9,
+      "original": "js/services/referenceMigrationService.js",
+      "source": "src/services/referenceMigrationService.ts",
+      "status": "MIGRATED AND VERIFIED",
+      "globals": [
+        "ReferenceMigrationService"
+      ],
+      "originalSha256": "1a82ab40bd9a5c2660a39f0fb348b2187350a6c08d099c04905de9fdb9befe36",
+      "sourceSha256": "46622e690daea707382edddb61cfc77c76c3667f6295291bbb9eae8a901410e3",
+      "servedSha256": "56d2c814f84e02dca5adcb3e5ca13ce6245fe656f1938d40f5f0d3f4ba5c7ecc"
+    },
+    {
+      "original": "js/services/studentDataSeeder.js",
+      "source": null,
+      "status": "INACTIVE AND PRESERVED",
+      "reason": "No entry tag. Administrative seeding is outside the active runtime."
+    }
+  ],
+  "visual": {
+    "reference": "migration-docs/baseline-post-stabilization",
+    "pairs": 98,
+    "exact": 43,
+    "maxPercentOver16": 6.6889,
+    "devPreviewPairs": 14,
+    "devPreviewExact": 11,
+    "metadataMatch": true,
+    "images": [
+      {
+        "mode": "preview",
+        "file": "admin/reports-group-1440x900.jpg",
+        "sha256": "c081f541340dd83e6556c849cb159388880ac32a007537f6a2719d59b29fb44e",
+        "identical": false,
+        "percentOver16": 0.0312
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-group-1920x1080.jpg",
+        "sha256": "7c62f0aa04a2fb9f911e6ddafb087e1824c14c635d916ed17cd3ee80254ea1fd",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-group-1366x768.jpg",
+        "sha256": "7c59577d18f00fff09eb204c5624a018d96576baa3ab927104d03751f0b7cc2b",
+        "identical": false,
+        "percentOver16": 0.2953
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-group-1024x768.jpg",
+        "sha256": "f7acbdb719db6710491abd34a9983719b2382d365b9e701875c11ecc51ca0eb9",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-group-768x1024.jpg",
+        "sha256": "9fb863b2c61f62800c91e1c173633d627002800c177a948f91c84dbb823aa1df",
+        "identical": false,
+        "percentOver16": 0.0121
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-group-390x844.jpg",
+        "sha256": "ae947cf484094da6857b05caea904dc01869346bc1ca4f5e944bd228058f04a4",
+        "identical": false,
+        "percentOver16": 0.4344
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-group-360x800.jpg",
+        "sha256": "608f1305aafbdc159b1099e23b8a5b8dcadcc5246519aff4d43917d82d680763",
+        "identical": false,
+        "percentOver16": 0.6132
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-low-1440x900.jpg",
+        "sha256": "17f6ead05640287e619790d1fbf5ccc5f2297cddbc2c070f1b0672158d8aa0bc",
+        "identical": false,
+        "percentOver16": 0.0016
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-low-1920x1080.jpg",
+        "sha256": "f9b10a9e9ee6d8b5da8c0cb1d948439cc75621593afdc8f8d05504d838bbe608",
+        "identical": false,
+        "percentOver16": 0.0752
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-low-1366x768.jpg",
+        "sha256": "738bdfb49de1f26cb28129dcf1af9cb7717fef3570004760652dcfac6ba1c2a3",
+        "identical": false,
+        "percentOver16": 0.0006
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-low-1024x768.jpg",
+        "sha256": "43352adf7f86bedf085896078f7a0c8aef829af99d55e6ed951b768d2fa7cd4e",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-low-768x1024.jpg",
+        "sha256": "f65b68456466b3fe3e7a4849aec482af26ea116bfa1f1dc1614e6a7e0f604cd9",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-low-390x844.jpg",
+        "sha256": "a64335e9fb777c957face123f4f8bf86bc833942de017fa87fdd5b604b25abd3",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-low-360x800.jpg",
+        "sha256": "a83e43d2cf8657c2369c7f5c74b29acee4155b376a336cac2264cc285fba0f0e",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-individual-1440x900.jpg",
+        "sha256": "57fff4e54c863916d5389d5b8ad28944a70bb7c049ffd7c37809b9ffd2261da8",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-individual-1920x1080.jpg",
+        "sha256": "572b0f9e88b44cd753f135bf19f4497490c35ec35c224f5c15d1f7116aedef60",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-individual-1366x768.jpg",
+        "sha256": "1c8f761d1d99db57cffaceff3beee77082c130985d78efeae801d6305aac444d",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-individual-1024x768.jpg",
+        "sha256": "227c8bd5af84d6ed592e4cc1d04d9590f5be5f9630ec99aec20a1af1f40bacb4",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-individual-768x1024.jpg",
+        "sha256": "d8f73ad41987f3275b1561995805528232524ac83c4fd114cc21d5b6fa316f9a",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-individual-390x844.jpg",
+        "sha256": "54dbc907943e36c5c913c7415d5f317b110bdb768b2266a64c704ae2bb5bd8d6",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/reports-individual-360x800.jpg",
+        "sha256": "de05cc3ceb0d252ee33d9134d4282bccc1868eb9d0b52b285bd61db0b2a1c3cd",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "student/attendance-own-1440x900.jpg",
+        "sha256": "72abab0d24858e58474c17eabf83c21551ed409e0fdd259cd3f0685ca78f81fd",
+        "identical": false,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "student/attendance-own-1920x1080.jpg",
+        "sha256": "9a08711742e92aec9974b691d0f325e4182c7b846cf728521d933cebbc3a37db",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "student/attendance-own-1366x768.jpg",
+        "sha256": "bd9ee4cf512ff0f502ec5327400449252abe6037718fe028d915407e9540678e",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "student/attendance-own-1024x768.jpg",
+        "sha256": "3a193543d06b30a7dbddd1caf537004fca383eef593e990eff458b0ac4fd496d",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "student/attendance-own-768x1024.jpg",
+        "sha256": "5f837b48e1bd289a0d0af364a309fd203bdd79f1764c95c2fb2f039fe2dce710",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "student/attendance-own-390x844.jpg",
+        "sha256": "fbad6dfc505a1a5fc63aa8748e5b31b81f91f9e66e1b8719f6740b96754503e3",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "student/attendance-own-360x800.jpg",
+        "sha256": "c0505084bf6230026ff49bcf867d1af40ba7d12cd0bb8eac002034cd6b2ac737",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/leave-with-balance-1440x900.jpg",
+        "sha256": "f6b872ada40586fe628347f6802ab989d404d47e3d81488903640580d6733b5e",
+        "identical": false,
+        "percentOver16": 2.4594
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/leave-with-balance-1920x1080.jpg",
+        "sha256": "f0a69cec08666e6ae9403f8c4e3378115ebf5a2086c64963631e844a31e5085f",
+        "identical": false,
+        "percentOver16": 0.7568
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/leave-with-balance-1366x768.jpg",
+        "sha256": "6fec5c9b64de6e5a12220b91a9d23b0e23d5342381ff950465c63f5c0b8f55b7",
+        "identical": false,
+        "percentOver16": 0.1479
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/leave-with-balance-1024x768.jpg",
+        "sha256": "8edb66d4e579ddcf1843bda0ff3ea23a566c6d8f0c58207d9475f77f306b578b",
+        "identical": false,
+        "percentOver16": 0.1339
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/leave-with-balance-768x1024.jpg",
+        "sha256": "faccda099f9361047485123bcdce84630fa04b06d0bb6fc577a720e0ce409c42",
+        "identical": false,
+        "percentOver16": 0.0558
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/leave-with-balance-390x844.jpg",
+        "sha256": "7c764484af0a190d166a9dd928c19a0b92208941b0e67f0320aadba7cd359b8a",
+        "identical": false,
+        "percentOver16": 0.1246
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/leave-with-balance-360x800.jpg",
+        "sha256": "2ea5a60d035ed0a15c8839830aa080f3f1600a03ccd0e3fdf3049b3134c726ef",
+        "identical": false,
+        "percentOver16": 0.1441
+      },
+      {
+        "mode": "preview",
+        "file": "lab_assistant/laboratory-assigned-1440x900.jpg",
+        "sha256": "2572a2082b806fef41ee5415595fe56533d052be3831454f5bd15e7d0e22d705",
+        "identical": false,
+        "percentOver16": 0.0309
+      },
+      {
+        "mode": "preview",
+        "file": "lab_assistant/laboratory-assigned-1920x1080.jpg",
+        "sha256": "f635f6cd8adaf19c4a5c2c65882bf5956c10ed249b5cf4792092929df63719cc",
+        "identical": false,
+        "percentOver16": 0.0193
+      },
+      {
+        "mode": "preview",
+        "file": "lab_assistant/laboratory-assigned-1366x768.jpg",
+        "sha256": "e75e97f6297ba4d36262965b57fd776a556adbcbb23f9d0042692d6725fbb735",
+        "identical": false,
+        "percentOver16": 0.039
+      },
+      {
+        "mode": "preview",
+        "file": "lab_assistant/laboratory-assigned-1024x768.jpg",
+        "sha256": "f0b5b9027a37d2b87ac8237371f57f8d5e4314be22b752b2ecb896a5a4a422ac",
+        "identical": false,
+        "percentOver16": 0.116
+      },
+      {
+        "mode": "preview",
+        "file": "lab_assistant/laboratory-assigned-768x1024.jpg",
+        "sha256": "cc823d7ac6472949256e8e74231ae196884fa2476d006ae988214068edcd9dd0",
+        "identical": false,
+        "percentOver16": 0.0558
+      },
+      {
+        "mode": "preview",
+        "file": "lab_assistant/laboratory-assigned-390x844.jpg",
+        "sha256": "20434abcb56cd234413ba27e8158deea87f94386ca66a9a6b20404804f6be261",
+        "identical": false,
+        "percentOver16": 0.1246
+      },
+      {
+        "mode": "preview",
+        "file": "lab_assistant/laboratory-assigned-360x800.jpg",
+        "sha256": "bfdf3e08ef2e071fb59853daf6394096cec28ebc43a7d9485746864d8a70fb84",
+        "identical": false,
+        "percentOver16": 0.1392
+      },
+      {
+        "mode": "preview",
+        "file": "admin/classes-persistent-1440x900.jpg",
+        "sha256": "6e97d5d642d0aed98f0b810055d315c0a1948c0ab8255390fe358581aae3ce7d",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/classes-persistent-1920x1080.jpg",
+        "sha256": "e115f30bddb8b84d0054f012a88b47784af3757375ec09761374b5b7c7b47986",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/classes-persistent-1366x768.jpg",
+        "sha256": "c8fab38ec589f57df1ea91930572099d0db5d66e23af163c4a32cc36259c9f6d",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/classes-persistent-1024x768.jpg",
+        "sha256": "683b1bb1d88037e94f34d5fa761f3bf71de1228028c5da8b97be098cb77dfdd3",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/classes-persistent-768x1024.jpg",
+        "sha256": "c006e7d81e9ecb3c9dac4e389e9eaa709bbd2626a1f05f93283b954fd458d3f3",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/classes-persistent-390x844.jpg",
+        "sha256": "20191679965c9e43d658894ed1759c2743d38555b0cf7658b40ea4e10a57603b",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/classes-persistent-360x800.jpg",
+        "sha256": "5bafe89cef8d12d6186d229e4c1d49f4667eb6b1e524920fc7cd1ab4d4640425",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "student/quizzes-cohort-1440x900.jpg",
+        "sha256": "c42cd56be77f0df67609472a870cf3fb6f2df0e674782f489d7a84bc4dac0b0d",
+        "identical": false,
+        "percentOver16": 0.1549
+      },
+      {
+        "mode": "preview",
+        "file": "student/quizzes-cohort-1920x1080.jpg",
+        "sha256": "af21aa88e74e337c8750f772560f322b97bc393ff9824fe67128440aa9378323",
+        "identical": false,
+        "percentOver16": 0.1087
+      },
+      {
+        "mode": "preview",
+        "file": "student/quizzes-cohort-1366x768.jpg",
+        "sha256": "e820dad1757e924cdbd5581c1a747e72fde9042a85805dfe7fa021123d844eb8",
+        "identical": false,
+        "percentOver16": 0.2152
+      },
+      {
+        "mode": "preview",
+        "file": "student/quizzes-cohort-1024x768.jpg",
+        "sha256": "01be300185a85b43936f9aca98c9bd8a6b59fb81a5e368980e84022b0fd8b95a",
+        "identical": false,
+        "percentOver16": 0.2928
+      },
+      {
+        "mode": "preview",
+        "file": "student/quizzes-cohort-768x1024.jpg",
+        "sha256": "c78fec047b772fe55764a510d38bfdde467860671fff54359a85deb532eafabe",
+        "identical": false,
+        "percentOver16": 0.2829
+      },
+      {
+        "mode": "preview",
+        "file": "student/quizzes-cohort-390x844.jpg",
+        "sha256": "e751e788236cd89e7e0c36b9bfa9ebdaf41c550aff965a21601c3c7c810c9942",
+        "identical": false,
+        "percentOver16": 0.7045
+      },
+      {
+        "mode": "preview",
+        "file": "student/quizzes-cohort-360x800.jpg",
+        "sha256": "a7935936b2cfccf28d16831b057387c8adb2a2992c11e06ad75ea091830ca66a",
+        "identical": false,
+        "percentOver16": 0.5167
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/balance-missing-1440x900.jpg",
+        "sha256": "53c05101cfd336a83e86b25b5cf873dafca2ad20981a63ceccc3ec58c0bed253",
+        "identical": false,
+        "percentOver16": 0.1221
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/balance-missing-1920x1080.jpg",
+        "sha256": "722500b1b203f6d7e02e596059612623455fa288cca1b5eadf73c7138fec5f83",
+        "identical": false,
+        "percentOver16": 0.0747
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/balance-missing-1366x768.jpg",
+        "sha256": "f67ed053089d7d5465b9a7e161fb4eba2c7c2f73e50a931dffaa0c3957c84a3a",
+        "identical": false,
+        "percentOver16": 0.0478
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/balance-missing-1024x768.jpg",
+        "sha256": "165cdd030712b7d25d267eca019077f26ef4959e86e6f8d36864aacb1bdbf87f",
+        "identical": false,
+        "percentOver16": 0.0551
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/balance-missing-768x1024.jpg",
+        "sha256": "4a7a895f50b41a63eb08fb1c5d880a5ac086e895d57e5eb02b2b1afc3a8b2eb8",
+        "identical": false,
+        "percentOver16": 0.0558
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/balance-missing-390x844.jpg",
+        "sha256": "ed04ac6499aad34007e27dd67cf8fef2c16777b04c57529270fd03f069cb0b9d",
+        "identical": false,
+        "percentOver16": 0.1246
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/balance-missing-360x800.jpg",
+        "sha256": "b060c3088a0fa2a544fec9c29b8220162e16af7afa36291ad8104b215a1f4d78",
+        "identical": false,
+        "percentOver16": 0.1441
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/balance-current-1440x900.jpg",
+        "sha256": "333f94db3b2b34ca1c0756364a78096da4b1db87e6cce2e38470f992a2ed15ed",
+        "identical": false,
+        "percentOver16": 6.6889
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/balance-current-1920x1080.jpg",
+        "sha256": "1e335aad882a23a5d3ab898e005f5fbc4e9d11dcbe5ff9d4c45f162e2b49e3b3",
+        "identical": false,
+        "percentOver16": 0.0498
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/balance-current-1366x768.jpg",
+        "sha256": "21172c5b8cacbd99b9bf18d4a7fb37dc2775e6de6bc3c7e4a0f85701638cbab2",
+        "identical": false,
+        "percentOver16": 0.039
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/balance-current-1024x768.jpg",
+        "sha256": "fdf500ec415f81001b99aa443f5fc64efdf1b1a9656b998edb370d94335116db",
+        "identical": false,
+        "percentOver16": 0.0534
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/balance-current-768x1024.jpg",
+        "sha256": "9f068eee90e43d92b1e8e9bf377db43ec73066d3c16f4c07627619587369ee6d",
+        "identical": false,
+        "percentOver16": 0.1376
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/balance-current-390x844.jpg",
+        "sha256": "031e6d759bc08dcdef9cfc18623b9fbe5371bd501056c0ed50ef5ead18c69917",
+        "identical": false,
+        "percentOver16": 0.1246
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/balance-current-360x800.jpg",
+        "sha256": "0043e42909cc57a4714ed762491acbcbf0215bd48a0ab23c7a15ee513eb7d716",
+        "identical": false,
+        "percentOver16": 0.1441
+      },
+      {
+        "mode": "dev",
+        "file": "admin/dashboard-1440x900.jpg",
+        "sha256": "3302506e0a40e6251d2a31f42348afdedea5e1a77a7f781e7a7c016c47b865f8",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "dev",
+        "file": "admin/dashboard-390x844.jpg",
+        "sha256": "2a6708dc4ff660dfeb7f595d8eb7adc56feb931eb388340719d6fb61462c85c6",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "dev",
+        "file": "student/dashboard-1440x900.jpg",
+        "sha256": "9f72db747dcd6142522087d29f431f26913d53ce04bc8cdfce04152d50fb2144",
+        "identical": false,
+        "percentOver16": 0
+      },
+      {
+        "mode": "dev",
+        "file": "student/dashboard-390x844.jpg",
+        "sha256": "2c35ef624ff6be6e205c4850e5e2c027ff09be71db5c0488ba230ef0ba3c9b9c",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "dev",
+        "file": "student/dashboard-lms-1440x900.jpg",
+        "sha256": "2780d8eae827732162d8f6a272b0c3a4148c3a2a7deea5adc0fa97ed95792dd1",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "dev",
+        "file": "student/dashboard-lms-390x844.jpg",
+        "sha256": "23c5004c0201460ce95a68b3a9cec526ff7a9eaad400dfcf93f96ef4d1e25a61",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "dev",
+        "file": "student/digital-id-1440x900.jpg",
+        "sha256": "67b018ee0035349a24e5d8fbc3589c453f527ef6e2c0f9b37dfdc1284b2d980b",
+        "identical": false,
+        "percentOver16": 0
+      },
+      {
+        "mode": "dev",
+        "file": "student/digital-id-390x844.jpg",
+        "sha256": "4cbfaf2344a866440995c2297b6feeeb1c2af39abb1a1004394bf78e0769b897",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "dev",
+        "file": "faculty/dashboard-1440x900.jpg",
+        "sha256": "bf5d4f7152f5160fae54cb98618100f52a2bb48419f77ca9d4aa3726db721034",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "dev",
+        "file": "faculty/dashboard-390x844.jpg",
+        "sha256": "ac02cdcc58071bcea30231ad7fb45f3afb9117b8785674885fc5efe9f7c9e0c0",
+        "identical": false,
+        "percentOver16": 0.1486
+      },
+      {
+        "mode": "dev",
+        "file": "lab_assistant/dashboard-1440x900.jpg",
+        "sha256": "1a56900fa75951832c8ce001a1782d6f8a77a2168ecf558b70da102a9f54e7ea",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "dev",
+        "file": "lab_assistant/dashboard-390x844.jpg",
+        "sha256": "595df91e1b4cb190163fdb59f56b95a9bdd1a854d57e885821c1040b1d8c6857",
+        "identical": false,
+        "percentOver16": 0.1674
+      },
+      {
+        "mode": "dev",
+        "file": "librarian/library-dashboard-1440x900.jpg",
+        "sha256": "2cfc74b56b36d447f988d88df31baa8bb21210b9f8f54db0782fdf01a7cc35c0",
+        "identical": true,
+        "percentOver16": 0
+      },
+      {
+        "mode": "dev",
+        "file": "librarian/library-dashboard-390x844.jpg",
+        "sha256": "bf6b54afa5e676a319de758a6e2dc85b479fd543427d7bd90a1e072023cf8905",
+        "identical": false,
+        "percentOver16": 0.1546
+      },
+      {
+        "mode": "preview",
+        "file": "admin/dashboard-1440x900.jpg",
+        "sha256": "3302506e0a40e6251d2a31f42348afdedea5e1a77a7f781e7a7c016c47b865f8",
+        "identical": true,
+        "percentOver16": 0,
+        "devIdentical": true,
+        "devPercentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "admin/dashboard-390x844.jpg",
+        "sha256": "2a6708dc4ff660dfeb7f595d8eb7adc56feb931eb388340719d6fb61462c85c6",
+        "identical": true,
+        "percentOver16": 0,
+        "devIdentical": true,
+        "devPercentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "student/dashboard-1440x900.jpg",
+        "sha256": "9f72db747dcd6142522087d29f431f26913d53ce04bc8cdfce04152d50fb2144",
+        "identical": false,
+        "percentOver16": 0,
+        "devIdentical": true,
+        "devPercentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "student/dashboard-390x844.jpg",
+        "sha256": "2c35ef624ff6be6e205c4850e5e2c027ff09be71db5c0488ba230ef0ba3c9b9c",
+        "identical": true,
+        "percentOver16": 0,
+        "devIdentical": true,
+        "devPercentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "student/dashboard-lms-1440x900.jpg",
+        "sha256": "2780d8eae827732162d8f6a272b0c3a4148c3a2a7deea5adc0fa97ed95792dd1",
+        "identical": true,
+        "percentOver16": 0,
+        "devIdentical": true,
+        "devPercentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "student/dashboard-lms-390x844.jpg",
+        "sha256": "23c5004c0201460ce95a68b3a9cec526ff7a9eaad400dfcf93f96ef4d1e25a61",
+        "identical": true,
+        "percentOver16": 0,
+        "devIdentical": true,
+        "devPercentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "student/digital-id-1440x900.jpg",
+        "sha256": "67b018ee0035349a24e5d8fbc3589c453f527ef6e2c0f9b37dfdc1284b2d980b",
+        "identical": false,
+        "percentOver16": 0,
+        "devIdentical": true,
+        "devPercentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "student/digital-id-390x844.jpg",
+        "sha256": "4cbfaf2344a866440995c2297b6feeeb1c2af39abb1a1004394bf78e0769b897",
+        "identical": true,
+        "percentOver16": 0,
+        "devIdentical": true,
+        "devPercentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/dashboard-1440x900.jpg",
+        "sha256": "39dd0634b56832b0fcb9c88dc94fa1e54672b48cb5facf4b4800fb964062aba0",
+        "identical": false,
+        "percentOver16": 0,
+        "devIdentical": false,
+        "devPercentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "faculty/dashboard-390x844.jpg",
+        "sha256": "ce7370e9b279416bda483334f8c78fd90d4337ab16892d149a4b4ef043f97250",
+        "identical": false,
+        "percentOver16": 0.2704,
+        "devIdentical": false,
+        "devPercentOver16": 0.1625
+      },
+      {
+        "mode": "preview",
+        "file": "lab_assistant/dashboard-1440x900.jpg",
+        "sha256": "1a56900fa75951832c8ce001a1782d6f8a77a2168ecf558b70da102a9f54e7ea",
+        "identical": true,
+        "percentOver16": 0,
+        "devIdentical": true,
+        "devPercentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "lab_assistant/dashboard-390x844.jpg",
+        "sha256": "1b94a3ca3f7edea53e6a5863a6ea20568d608fbf5958f2f40b61f3a6620e362a",
+        "identical": false,
+        "percentOver16": 0.1039,
+        "devIdentical": false,
+        "devPercentOver16": 0.0656
+      },
+      {
+        "mode": "preview",
+        "file": "librarian/library-dashboard-1440x900.jpg",
+        "sha256": "2cfc74b56b36d447f988d88df31baa8bb21210b9f8f54db0782fdf01a7cc35c0",
+        "identical": true,
+        "percentOver16": 0,
+        "devIdentical": true,
+        "devPercentOver16": 0
+      },
+      {
+        "mode": "preview",
+        "file": "librarian/library-dashboard-390x844.jpg",
+        "sha256": "bf6b54afa5e676a319de758a6e2dc85b479fd543427d7bd90a1e072023cf8905",
+        "identical": false,
+        "percentOver16": 0.1546,
+        "devIdentical": true,
+        "devPercentOver16": 0
+      }
+    ]
+  }
+}

@@ -95,7 +95,7 @@ function loadLeaveService(extraGlobals = {}) {
   };
   sandbox.window = sandbox;
   const ctx = vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/services/leaveService.js'), 'utf8'), ctx, { filename: 'js/services/leaveService.js' });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, process.env.CAMPUS_VITE ? 'dist' : '', 'js/services/leaveService.js'), 'utf8'), ctx, { filename: 'js/services/leaveService.js' });
   return sandbox;
 }
 

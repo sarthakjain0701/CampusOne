@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { build, defineConfig, type Connect, type LibraryOptions, type Plugin } from 'vite'
+import { build, defineConfig, transformWithOxc, type Connect, type LibraryOptions, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
@@ -47,6 +47,18 @@ const restrict: Connect.NextHandleFunction = (req, res, next) => {
   next()
 }
 
+// The index allowlist is also the activation list. No service directory
+// scan, no JS fallback and no second entry point for the same singleton.
+async function frontendFile(file: string) {
+  if (!files.has(file)) throw Error('Unexpected frontend file')
+  if (!file.startsWith('js/services/')) return readFileSync(join(root, file))
+  const path = join(source, file.slice(3, -3) + '.ts')
+  const result = await transformWithOxc(readFileSync(path, 'utf8'), path, {
+    lang: 'ts', target: 'esnext', sourcemap: false,
+  })
+  return '// CampusOne typed service\n' + result.code
+}
+
 // A synchronous classic bundle avoids a race between deferred modules and
 // the existing global services. Recompile on a browser reload during dev.
 async function devBundle() {
@@ -62,10 +74,10 @@ async function devBundle() {
 function classicFrontend(): Plugin {
   return {
     name: 'campusone-classic-frontend',
-    generateBundle() {
+    async generateBundle() {
       this.emitFile({ type: 'asset', fileName: 'index.html', source: html })
       for (const fileName of files) {
-        this.emitFile({ type: 'asset', fileName, source: readFileSync(join(root, fileName)) })
+        this.emitFile({ type: 'asset', fileName, source: await frontendFile(fileName) })
       }
     },
     configureServer(server) {
@@ -76,7 +88,7 @@ function classicFrontend(): Plugin {
         try {
           const file = requestFile(req.url)
           const body = file === 'index.html' ? html : file === bridge ? await devBundle()
-            : readFileSync(join(root, file))
+            : await frontendFile(file)
           res.setHeader('Content-Type', mime[extname(file)])
           res.setHeader('Cache-Control', 'no-cache')
           res.end(body)

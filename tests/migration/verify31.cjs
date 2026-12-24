@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const {createHash} = require('node:crypto');
 const {jpegjs} = require((process.env.PLAYWRIGHT_PATH || process.env.HOME+'/.cache/ms-playwright-go/1.57.0/package')+'/lib/utilsBundle.js');
 const reference='migration-docs/baseline-post-stabilization';
-const runtime=__dirname+'/node_modules/.runtime/results';
+const services=process.argv.includes('--services');
+const runtime=__dirname+'/node_modules/.runtime/results'+(services?'/phase32':'');
 const read=name=>JSON.parse(fs.readFileSync(name,'utf8'));
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const suites=read(runtime+'/suites.json');
@@ -31,6 +32,11 @@ for(const [mode,run] of [['preview','checks'],['preview','stabilize'],['dev','fo
   for(const role of run==='stabilize'?roles.slice(0,3):roles){
     const log=read(dir+'/'+role+'.json');
     const previous=read(reference+'/'+role+(run==='foundation'?'':'-'+run)+'.json');
+    if(services) {
+      assert.equal(Object.keys(log.typedServices).length,43);
+      for(const [path,hash] of Object.entries(log.typedServices))assert.equal(sha(fs.readFileSync('dist/'+path)),hash);
+      if(run==='foundation' && role==='ADMIN')assert.deepEqual(log.checks.accountSwitches,['STUDENT','FACULTY','ADMIN']);
+    }
     assert.equal(log.checks.signedIn,role);
     assert.equal(log.checks.uat,true);
     assert.deepEqual(log.unavailable,[]);

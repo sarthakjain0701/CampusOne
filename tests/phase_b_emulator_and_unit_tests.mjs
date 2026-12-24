@@ -255,7 +255,7 @@ function loadAppScripts(extraGlobals = {}) {
   vm.createContext(sandbox);
 
   const load = (relPath) => {
-    const code = fs.readFileSync(path.resolve(relPath), 'utf8');
+    const code = fs.readFileSync(path.resolve(process.env.CAMPUS_VITE && relPath.startsWith('js/services/') ? 'dist/'+relPath : relPath), 'utf8');
     vm.runInContext(code, sandbox, { filename: relPath });
   };
   return { sandbox, load };

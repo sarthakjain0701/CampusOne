@@ -12,7 +12,7 @@ const phase25=process.env.PHASE25;
 const regression=require('./phase25.cjs');
 assert.ok(!phase25 || ['before','measure','checks','post','stabilize','foundation'].includes(phase25));
 const post=phase25==='post';
-const out = process.env.TEST_RESULTS+(vite?'/vite-'+vite:'')+(phase25?'/'+phase25:'');
+const out = process.env.TEST_RESULTS+(vite?'/phase32/vite-'+vite:'')+(phase25?'/'+phase25:'');
 fs.mkdirSync(out,{recursive:true});
 assert.equal(process.env.TEST_RESULTS, __dirname+'/node_modules/.runtime/results');
 const origin = 'http://127.0.0.1:52749';
@@ -75,6 +75,12 @@ async function exercise(browser,role) {
   }
   const context=await browser.newContext({viewport:{width:1440,height:900},timezoneId:'Asia/Kolkata',locale:'en-US',serviceWorkers:'block'});
   const page=await context.newPage();
+  // Repeat the dashboard comparison on the reference Thursday. The normal
+  // clock remains the default for authentication and deadline regressions.
+  if(vite && phase25==='foundation' && process.env.CAMPUS_BASELINE_DATE==='1'){
+    log.visualTime='2026-12-24T20:00:00+05:30';
+    await page.clock.install({time:new Date(log.visualTime)});
+  }
   page.setDefaultTimeout(3500);
   let starts=0;
   page.on('console',m=>{if(m.text().startsWith('Initializing Poornima Attendance System'))starts++});
@@ -100,13 +106,25 @@ async function exercise(browser,role) {
          url.origin==='http://127.0.0.1:8080' && decodeURIComponent(req.url()).includes('projects/demo-campusone/databases/(default)') ||
          url.origin==='http://127.0.0.1:8787' && url.pathname==='/api/time' && req.method()==='GET') return await route.continue();
       event('blocked',label(url)); await route.abort('blockedbyclient');
-    } catch { if(!page.isClosed()) event('interception',label(url)); }
+    } catch { if(!page.isClosed()){ event('interception',label(url)); await route.abort().catch(()=>{}); } }
   });
   await context.routeWebSocket('**/*',socket=>socket.close());
   page.on('console',m=>{if(['warning','error'].includes(m.type()))event(m.type(),m.text())});
   page.on('pageerror',e=>event('uncaught',e.message));
   page.on('requestfailed',r=>event('requestfailed',label(new URL(r.url()))+' '+r.failure()?.errorText));
   page.on('response',r=>{if(r.status()>=400)event('http',label(new URL(r.url()))+' '+r.status())});
+  // Read the browser's actual responses. Do not proxy parallel script loads
+  // through Playwright's API client, especially across direct hash reloads.
+  if(vite)page.on('response',async response=>{
+    const url=new URL(response.url()),path=url.pathname.slice(1);
+    if(url.origin!==origin || !path.startsWith('js/services/') || !publicFiles.has(path))return;
+    try{
+      assert.equal(response.status(),200);
+      const body=await response.body();
+      assert.ok(body.equals(fs.readFileSync('dist/'+path)),path);
+      (log.typedServices??={})[path]=digest(body);
+    }catch{event('service response mismatch',path)}
+  });
   page.on('dialog',async d=>{event('dialog',d.type());await d.dismiss()});
   const dir=out+'/'+role.toLowerCase();
   fs.mkdirSync(dir,{recursive:true});
@@ -182,6 +200,7 @@ async function exercise(browser,role) {
       assert.ok(vite);
       step='foundation';
       await require('./foundation.cjs')({page,role,capture,log,starts:()=>starts});
+      if(role==='ADMIN') await require('./session32.cjs')({page,account,password,log,starts:()=>starts});
       return;
     }
     if(phase25==='stabilize'){

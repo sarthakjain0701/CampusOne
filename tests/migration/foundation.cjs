@@ -5,6 +5,11 @@ module.exports = async function({page,role,capture,log,starts}){
   const matrix=[[1440,900],[390,844]];
   const checkStartup=async count=>{
     assert.equal(starts(),count);
+    const services=await page.evaluate(()=>Array.from(document.scripts,s=>s.getAttribute('src'))
+      .filter(path=>path?.startsWith('js/services/')));
+    assert.equal(services.length,43);
+    assert.equal(new Set(services).size,43);
+    assert.deepEqual(services.slice().sort(),Object.keys(log.typedServices).sort());
     const startup=await page.evaluate(()=>{
       const scripts=Array.from(document.scripts,s=>s.getAttribute('src')).filter(Boolean);
       return {

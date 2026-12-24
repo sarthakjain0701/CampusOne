@@ -2,13 +2,13 @@
 
 [Plan](MIGRATION_PLAN.md) · [Binding instructions](MIGRATION_RULES.md) · [Baseline evidence](BASELINE_REPORT.md) · [Session handoff](SESSION_HANDOFF.md)
 
-## Phase 3.1 checkpoint
+## Phase 3.2 complete
 
-Started on clean main at `616513939d30fb69d555e48124323ad05162b2a8`. Preserve all prior fixes and [the stabilized reference](baseline-post-stabilization/). Only Phase 3.1 is approved. No Git mutations, public tunnel, backend work, deployment or Phase 3.2.
+**Stop here. Phase 3.3 needs separate approval.** Work began on clean main at `28495fbc7fbaeb2ca733c06108b6a257b6325e7f`. Changes are local and unstaged. Keep the [Phase 2.6 baseline](baseline-post-stabilization/), [foundation](PHASE_3_1_REPORT.md), original JS sources and all protected resources intact.
 
-**Phase 3.1 complete. Stop pending explicit Phase 3.2 approval.** Read the [report and test commands](PHASE_3_1_REPORT.md) and [verification data](PHASE_3_1_VERIFICATION.json). All 101 existing regressions, 178 differential cases, strict type checking, build and both five-role runs passed.
+[Service inventory and batch results](SERVICE_MIGRATION_STATUS.md) · [Report, changed files and commands](PHASE_3_2_REPORT.md) · [Verification](PHASE_3_2_VERIFICATION.json)
 
-Three of 112 frontend sources are migrated and verified. All three standalone utilities run through the Vite bridge. The static fallback and 109 other sources remain. Zero of 14 functional groups have been fully converted. The legacy shell owns the page. Installed React and React DOM 19.3.1, Vite 8.4.6 and TypeScript 7.1.2. Preserve the root npm files, strict configs, src tree, test harness updates and working changes. Do not start service conversion yet.
+46 of 112 sources verified through Vite including the three utilities and all 43 active services. 66 sources remain, including the inactive student seeder. The legacy shell and 52 controllers retain DOM ownership. No functional group has had its entire UI converted. All 101 regression and 178 utility checks passed. Keep the existing React and React DOM 19.3.1, Vite 8.4.6 and TypeScript 7.1.2 packages.
 
 ## Progress
 
@@ -17,13 +17,13 @@ Three of 112 frontend sources are migrated and verified. All three standalone ut
 - [x] Phase 2.5 student attendance scoping, quiz and leave rendering, academic table reloads, reports, Laboratory dispatch and responsive layout.
 - [x] Phase 2.6 student quiz reads, missing faculty balances and persistent academic management.
 - [x] Phase 3.1 project foundation and three standalone utility implementations.
-- [ ] Phase 3.2 business services, Firebase and authentication after approval.
+- [x] Phase 3.2 active services, Firebase and authentication. One inactive seeder preserved.
 - [ ] Phase 3.3 shell, routing, components, dashboards and views after approval.
 - [ ] Phase 3.4 remaining integrations, compatibility removal and audit after approval.
 - [ ] Phase 4 cross-module, browser, emulator, typecheck, build, preview and visual comparison.
 - [ ] Phase 5 audit, verified cleanup and final 25-item delivery. No Git mutations, tunnel, database migration or deployment.
 
-Use MIGRATED AND VERIFIED, MIGRATED BUT UNVERIFIED, PARTIALLY MIGRATED, NOT MIGRATED or BLOCKED. Every unchecked row below is NOT MIGRATED. Mark a checkbox only after verification with linked evidence. Baseline capture alone is never migration verification.
+Checked sources are MIGRATED AND VERIFIED. Unchecked sources are NOT STARTED unless marked INACTIVE AND PRESERVED. Mark a checkbox only after verification with linked evidence. Baseline capture alone is never migration verification.
 
 ## Functional checklist
 
@@ -44,7 +44,7 @@ Use MIGRATED AND VERIFIED, MIGRATED BUT UNVERIFIED, PARTIALLY MIGRATED, NOT MIGR
 
 ## Source checklist and proposed destinations
 
-Checked utilities run through Vite and retain their original JavaScript files for historical comparisons. Other targets are proposed paths. The same-path entries require compatibility verification. Split a file further only where the existing implementation requires it.
+Checked services and utilities run through Vite and retain their original JavaScript files for historical comparisons. Other targets are proposed paths. The same-path entries require compatibility verification. Split a file further only where the existing implementation requires it.
 
 ### Entry, configuration, shared helpers and dataset
 
@@ -62,50 +62,50 @@ Checked utilities run through Vite and retain their original JavaScript files fo
 
 ### All 44 services
 
-- [ ] `js/services/academicCalendarService.js` → `src/services/academicCalendarService.ts`
-- [ ] `js/services/adminService.js` → `src/services/adminService.ts`
-- [ ] `js/services/assignmentService.js` → `src/services/assignmentService.ts`
-- [ ] `js/services/attendanceAssignmentService.js` → `src/services/attendanceAssignmentService.ts`
-- [ ] `js/services/attendanceService.js` → `src/services/attendanceService.ts`
-- [ ] `js/services/authService.js` → `src/services/authService.ts`
-- [ ] `js/services/authorizationService.js` → `src/services/authorizationService.ts`
-- [ ] `js/services/bulkImportValidationService.js` → `src/services/bulkImportValidationService.ts`
-- [ ] `js/services/campusIntelligenceService.js` → `src/services/campusIntelligenceService.ts`
-- [ ] `js/services/classService.js` → `src/services/classService.ts`
-- [ ] `js/services/cloudFunctionsService.js` → `src/services/cloudFunctionsService.ts`
-- [ ] `js/services/dataStore.js` → `src/services/dataStore.ts`
-- [ ] `js/services/departmentService.js` → `src/services/departmentService.ts`
-- [ ] `js/services/examFormService.js` → `src/services/examFormService.ts`
-- [ ] `js/services/examResultRepository.js` → `src/services/examResultRepository.ts`
-- [ ] `js/services/examResultService.js` → `src/services/examResultService.ts`
-- [ ] `js/services/excelImportService.js` → `src/services/excelImportService.ts`
-- [ ] `js/services/facultyService.js` → `src/services/facultyService.ts`
-- [ ] `js/services/firebaseService.js` → `src/services/firebaseService.ts`
-- [ ] `js/services/googleCalendarService.js` → `src/services/googleCalendarService.ts`
-- [ ] `js/services/hallTicketService.js` → `src/services/hallTicketService.ts`
-- [ ] `js/services/holidayService.js` → `src/services/holidayService.ts`
-- [ ] `js/services/labProblemService.js` → `src/services/labProblemService.ts`
-- [ ] `js/services/laboratoryService.js` → `src/services/laboratoryService.ts` (active since Phase 2.5)
-- [ ] `js/services/learningService.js` → `src/services/learningService.ts`
-- [ ] `js/services/leaveService.js` → `src/services/leaveService.ts`
-- [ ] `js/services/libraryService.js` → `src/services/libraryService.ts`
-- [ ] `js/services/librarySettingsService.js` → `src/services/librarySettingsService.ts`
-- [ ] `js/services/masterTimetableService.js` → `src/services/masterTimetableService.ts`
-- [ ] `js/services/midTermMarksService.js` → `src/services/midTermMarksService.ts`
-- [ ] `js/services/notificationService.js` → `src/services/notificationService.ts`
-- [ ] `js/services/phaseBMigrationService.js` → `src/services/phaseBMigrationService.ts`
-- [ ] `js/services/pushNotificationService.js` → `src/services/pushNotificationService.ts`
-- [ ] `js/services/qrService.js` → `src/services/qrService.ts`
-- [ ] `js/services/quizService.js` → `src/services/quizService.ts`
-- [ ] `js/services/realtimeSyncService.js` → `src/services/realtimeSyncService.ts`
-- [ ] `js/services/referenceMigrationService.js` → `src/services/referenceMigrationService.ts`
-- [ ] `js/services/reportService.js` → `src/services/reportService.ts`
-- [ ] `js/services/semesterPromotionService.js` → `src/services/semesterPromotionService.ts`
-- [ ] `js/services/studentDataSeeder.js` → `src/services/studentDataSeeder.ts` (unloaded, preserve inactive)
-- [ ] `js/services/studentService.js` → `src/services/studentService.ts`
-- [ ] `js/services/subjectService.js` → `src/services/subjectService.ts`
-- [ ] `js/services/timetableService.js` → `src/services/timetableService.ts`
-- [ ] `js/services/uiService.js` → `src/services/uiService.ts`
+- [x] `js/services/academicCalendarService.js` → `src/services/academicCalendarService.ts`
+- [x] `js/services/adminService.js` → `src/services/adminService.ts`
+- [x] `js/services/assignmentService.js` → `src/services/assignmentService.ts`
+- [x] `js/services/attendanceAssignmentService.js` → `src/services/attendanceAssignmentService.ts`
+- [x] `js/services/attendanceService.js` → `src/services/attendanceService.ts`
+- [x] `js/services/authService.js` → `src/services/authService.ts`
+- [x] `js/services/authorizationService.js` → `src/services/authorizationService.ts`
+- [x] `js/services/bulkImportValidationService.js` → `src/services/bulkImportValidationService.ts`
+- [x] `js/services/campusIntelligenceService.js` → `src/services/campusIntelligenceService.ts`
+- [x] `js/services/classService.js` → `src/services/classService.ts`
+- [x] `js/services/cloudFunctionsService.js` → `src/services/cloudFunctionsService.ts`
+- [x] `js/services/dataStore.js` → `src/services/dataStore.ts`
+- [x] `js/services/departmentService.js` → `src/services/departmentService.ts`
+- [x] `js/services/examFormService.js` → `src/services/examFormService.ts`
+- [x] `js/services/examResultRepository.js` → `src/services/examResultRepository.ts`
+- [x] `js/services/examResultService.js` → `src/services/examResultService.ts`
+- [x] `js/services/excelImportService.js` → `src/services/excelImportService.ts`
+- [x] `js/services/facultyService.js` → `src/services/facultyService.ts`
+- [x] `js/services/firebaseService.js` → `src/services/firebaseService.ts`
+- [x] `js/services/googleCalendarService.js` → `src/services/googleCalendarService.ts`
+- [x] `js/services/hallTicketService.js` → `src/services/hallTicketService.ts`
+- [x] `js/services/holidayService.js` → `src/services/holidayService.ts`
+- [x] `js/services/labProblemService.js` → `src/services/labProblemService.ts`
+- [x] `js/services/laboratoryService.js` → `src/services/laboratoryService.ts` (active since Phase 2.5)
+- [x] `js/services/learningService.js` → `src/services/learningService.ts`
+- [x] `js/services/leaveService.js` → `src/services/leaveService.ts`
+- [x] `js/services/libraryService.js` → `src/services/libraryService.ts`
+- [x] `js/services/librarySettingsService.js` → `src/services/librarySettingsService.ts`
+- [x] `js/services/masterTimetableService.js` → `src/services/masterTimetableService.ts`
+- [x] `js/services/midTermMarksService.js` → `src/services/midTermMarksService.ts`
+- [x] `js/services/notificationService.js` → `src/services/notificationService.ts`
+- [x] `js/services/phaseBMigrationService.js` → `src/services/phaseBMigrationService.ts`
+- [x] `js/services/pushNotificationService.js` → `src/services/pushNotificationService.ts`
+- [x] `js/services/qrService.js` → `src/services/qrService.ts`
+- [x] `js/services/quizService.js` → `src/services/quizService.ts`
+- [x] `js/services/realtimeSyncService.js` → `src/services/realtimeSyncService.ts`
+- [x] `js/services/referenceMigrationService.js` → `src/services/referenceMigrationService.ts`
+- [x] `js/services/reportService.js` → `src/services/reportService.ts`
+- [x] `js/services/semesterPromotionService.js` → `src/services/semesterPromotionService.ts`
+- [ ] `js/services/studentDataSeeder.js` → `src/services/studentDataSeeder.ts` (INACTIVE AND PRESERVED, proposed path only)
+- [x] `js/services/studentService.js` → `src/services/studentService.ts`
+- [x] `js/services/subjectService.js` → `src/services/subjectService.ts`
+- [x] `js/services/timetableService.js` → `src/services/timetableService.ts`
+- [x] `js/services/uiService.js` → `src/services/uiService.ts`
 
 ### All 52 view controllers
 
@@ -191,4 +191,4 @@ Keep the original five tests/*.mjs scripts. Adapt the VM input loader only when 
 - Deprecated attendance assignments, library placeholders, generic search and disconnected implementations remain outside this work.
 - Secondary Auth, Storage, remote Worker submissions, push, Calendar, live deadlines and data-dependent states remain outside the full browser baseline.
 - Baseline uses synthetic data. Mobile screenshots are resized Chromium viewports. Full manual testing, ngrok and deployment belong to the user.
-- See the [foundation verification](PHASE_3_1_REPORT.md). Stop until Phase 3.2 approval, then follow SESSION_HANDOFF.md.
+- See the [foundation verification](PHASE_3_1_REPORT.md). Stop until Phase 3.3 approval, then follow SESSION_HANDOFF.md.
