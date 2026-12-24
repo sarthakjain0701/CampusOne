@@ -6,11 +6,13 @@ const assert = require('node:assert/strict');
 const {chromium} = require(process.env.PLAYWRIGHT_PATH);
 const emulator = global.fetch;
 require('./guard.cjs');
+const vite=process.env.CAMPUS_VITE;
+assert.ok(!vite || ['dev','preview'].includes(vite));
 const phase25=process.env.PHASE25;
 const regression=require('./phase25.cjs');
-assert.ok(!phase25 || ['before','measure','checks','post','stabilize'].includes(phase25));
+assert.ok(!phase25 || ['before','measure','checks','post','stabilize','foundation'].includes(phase25));
 const post=phase25==='post';
-const out = process.env.TEST_RESULTS+(phase25?'/'+phase25:'');
+const out = process.env.TEST_RESULTS+(vite?'/vite-'+vite:'')+(phase25?'/'+phase25:'');
 fs.mkdirSync(out,{recursive:true});
 assert.equal(process.env.TEST_RESULTS, __dirname+'/node_modules/.runtime/results');
 const origin = 'http://127.0.0.1:52749';
@@ -26,6 +28,10 @@ const safety = {project:'demo-campusone',worker:'loopback',serviceWorkers:'block
 const supplement=process.env.BASELINE_EXTRA==='1';
 const detail=process.env.BASELINE_EXTRA==='2';
 const publicFiles = new Set(['index.html','js/config.js',...fs.readFileSync('index.html','utf8').matchAll(/(?:src|href)="((?:css|js|assets)\/[^"]+)"/g)].map(v=>typeof v==='string'?v:v[1]));
+if(vite){
+  for(const key of publicFiles)if(key.startsWith('js/utils/'))publicFiles.delete(key);
+  publicFiles.add('js/utils/campusone.js');
+}
 for (const dir of ['images','logo']) for(const file of fs.readdirSync('assets/'+dir)) publicFiles.add('assets/'+dir+'/'+file);
 async function seed(path,data) {
   function field(v){
@@ -70,6 +76,8 @@ async function exercise(browser,role) {
   const context=await browser.newContext({viewport:{width:1440,height:900},timezoneId:'Asia/Kolkata',locale:'en-US',serviceWorkers:'block'});
   const page=await context.newPage();
   page.setDefaultTimeout(3500);
+  let starts=0;
+  page.on('console',m=>{if(m.text().startsWith('Initializing Poornima Attendance System'))starts++});
   const flush=()=>fs.writeFileSync(out+'/'+role+(detail?'-details':extras?'-additional':'')+'.json',JSON.stringify(log,null,2)+'\n');
   const label=url=>url.origin===origin?url.pathname:url.hostname==='127.0.0.1'?'local:'+url.port:url.hostname+url.pathname.slice(0,70);
   await context.route('**/*',async route=>{
@@ -168,6 +176,12 @@ async function exercise(browser,role) {
     console.log(role,'login OK, routes',routes.length);
     if(phase25==='before' || phase25==='measure'){
       await regression.measure({page,role,routes:routes.filter(id=>!id.startsWith('admin-category/') && (phase25==='measure' || !loopRisks.includes(id))),log,flush});
+      return;
+    }
+    if(phase25==='foundation'){
+      assert.ok(vite);
+      step='foundation';
+      await require('./foundation.cjs')({page,role,capture,log,starts:()=>starts});
       return;
     }
     if(phase25==='stabilize'){
@@ -353,11 +367,23 @@ async function exercise(browser,role) {
   } finally {flush();await context.close();}
 }
 async function run(){
-  const http=spawn('python3',['-B','-m','http.server','52749','--bind','127.0.0.1'],{stdio:'ignore'});
+  const http=vite?spawn(process.execPath,['node_modules/vite/bin/vite.js',...(vite==='preview'?['preview']:[]),'--port','52749','--strictPort'],{stdio:'inherit'}):spawn('python3',['-B','-m','http.server','52749','--bind','127.0.0.1'],{stdio:'ignore'});
   const worker=spawn(process.execPath,['--require','./tests/migration/guard.cjs','tests/uat_local_worker.mjs'],{stdio:'ignore',env:{...process.env,UAT_WORKER_PORT:'8787'}});
   let browser;
   try {
     await fixtures();
+    if(vite){
+      for(let i=0;i<50;i++){
+        const response=await emulator(base,{redirect:'error'}).catch(()=>null);
+        if(response){
+          assert.equal(response.status,200);
+          assert.ok((await response.text()).includes('js/utils/campusone.js'));
+          break;
+        }
+        assert.ok(i<49,'Vite startup timed out');
+        await delay(100);
+      }
+    }
     const health=await emulator('http://127.0.0.1:8787/health',{redirect:'error'});
     assert.equal((await health.json()).projectId,'demo-campusone');
     browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,
@@ -369,7 +395,7 @@ async function run(){
       queue.splice(0,queue.length,process.env.CAPTURE_ROLE);
     }
     // Stabilization cases change roster and academic fixtures between roles.
-    const workers=phase25==='stabilize'?[1]:post?[1,2,3]:[1,2];
+    const workers=phase25==='stabilize' || vite?[1]:post?[1,2,3]:[1,2];
     await Promise.all(workers.map(async()=>{while(queue.length && (!process.exitCode || ["checks","stabilize"].includes(phase25)))await exercise(browser,queue.shift())}));
     if(post && process.env.CAPTURE_ROLE){
       const all=JSON.parse(fs.readFileSync(out+'/browser.json','utf8'));

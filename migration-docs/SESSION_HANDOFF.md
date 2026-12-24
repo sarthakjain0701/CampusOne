@@ -1,19 +1,25 @@
 # CampusOne session handoff
 
-**Phase 2.6 is complete. Stop until the user explicitly approves Phase 3.** Work on the existing main branch is intentional and authorized. No separate branch is required. No React, TypeScript or Vite installation, migration or deployment has occurred. The user owns all Git mutations.
+## Phase 3.1 checkpoint
+
+Started on clean main at `616513939d30fb69d555e48124323ad05162b2a8`. Preserve all prior fixes and [the stabilized reference](baseline-post-stabilization/). Only Phase 3.1 is approved. No Git mutations, public tunnel, backend work, deployment or Phase 3.2.
+
+**Phase 3.1 complete. Stop pending explicit Phase 3.2 approval.** Read the [report and test commands](PHASE_3_1_REPORT.md) and [verification data](PHASE_3_1_VERIFICATION.json). All 101 existing regressions, 178 differential cases, strict type checking, build and both five-role runs passed.
+
+Three of 112 frontend sources are migrated and verified. All three standalone utilities run through the Vite bridge. The static fallback and 109 other sources remain. Zero of 14 functional groups have been fully converted. The legacy shell owns the page. Installed React and React DOM 19.3.1, Vite 8.4.6 and TypeScript 7.1.2. Preserve the root npm files, strict configs, src tree, test harness updates and working changes. Do not start service conversion yet.
 
 Use the corrected vanilla working tree and [Phase 2.6 evidence](baseline-post-stabilization/) as the migration reference. Start with [stabilization report](STABILIZATION_REPORT.md). Do not restore the six original bugs. Preserve all three stabilization fixes and their tests. The report distinguishes remaining verification limits from reproduced failures. No further bug fixes or rule changes are authorized.
 
 ## What to read
 
-1. [MIGRATION_RULES.md](MIGRATION_RULES.md) contains four user briefs, latest first. Read all four and the repository [AGENTS.md](../AGENTS.md) before any work.
+1. [MIGRATION_RULES.md](MIGRATION_RULES.md) contains five user briefs, latest first. Read all five and the repository [AGENTS.md](../AGENTS.md) before any work.
 2. [MIGRATION_STATUS.md](MIGRATION_STATUS.md) tracks all 112 frontend source files, proposed targets, preserved resources, fourteen functional groups, verification and remaining phases.
 3. [MIGRATION_PLAN.md](MIGRATION_PLAN.md) explains architecture, sequence, dependencies, risks and mitigations.
 4. [BASELINE_REPORT.md](BASELINE_REPORT.md) links role and route evidence, screenshots, observed failures and the VM adaptation plan. [FILES.txt](FILES.txt) inventories Phase 2 files.
 
 ## Project and authorization
 
-CampusOne, formerly PAMS, is Poornima's college ERP and LMS for Jaipur. The sole objective is to move the existing HTML, CSS and vanilla JS frontend in place to stable compatible React, strict TypeScript and Vite while preserving the original experience, logic, validation, URLs, permissions, storage, backend and Firestore. The target stack is explicitly requested, overriding the old vanilla-only default once implementation is authorized. The approved work through Phase 2.6 is complete. The proposed architecture is documented for review. Exact package releases and implementation details have not been approved or installed.
+CampusOne, formerly PAMS, is Poornima's college ERP and LMS for Jaipur. The sole objective is to move the existing HTML, CSS and vanilla JS frontend in place to stable compatible React, strict TypeScript and Vite while preserving the original experience, logic, validation, URLs, permissions, storage, backend and Firestore. The target stack is explicitly requested, overriding the old vanilla-only default once implementation is authorized. The root npm toolchain is installed. The application shell, authentication, services and views remain classic scripts. See the [Phase 3.1 report](PHASE_3_1_REPORT.md) for versions, constraints and repeatable verification.
 
 The project root is /home/sarthak0701/CampusOne. At Phase 2 start and handoff, main tracked origin/main at local HEAD cda9405eeda75a24e1e4dcf5145acecbc8574de3. Initial worktree clean. At the Phase 2 handoff only migration-docs/ and tests/migration/ were new and untracked, including test evidence. Phase 2.5 and 2.6 also modify tracked frontend files in place. Preserve the entire working tree including the untracked evidence. Ignored transient runtime files live under tests/migration/node_modules/.runtime/. Treat every existing change as protected. Recheck on resumption. Do not infer that untracked files are safe to discard.
 
@@ -35,9 +41,9 @@ Read js/services/firebaseService.js, authService.js, authorizationService.js, cl
 
 Phase 2 captured 691 screenshots in 113 states. They are historical evidence in baseline/. Phase 2.5 captures all 85 role and route combinations, including all six previously unstable pairs. Phase 2.6 adds seven-size captures for the populated student quiz list, both leave balance states and persistent classes. See [BASELINE_REPORT.md](BASELINE_REPORT.md) for counts, limits, differences and per-role manifests. Browser coverage includes the existing Laboratory implementation and both CSV exports. Preserve the distinction between digital learning resources and the assessment route. Auth provisioning, Storage, push, Calendar, full Worker submissions, camera, live datasets and print fidelity still require independent verification.
 
-## Reproducing the corrected checks
+## Historical Phase 2.6 static-server checks
 
-Use the root directory. Node 22.22.1, Java 25, firebase-tools 15.28.1, cached Firestore emulator 1.22.0, Python 3, curl, Chrome and Playwright were available. No npm install was needed. tests/migration/run.sh defaults to the existing Playwright package in the user's cache under .cache/ms-playwright-go/1.57.0/package. PLAYWRIGHT_PATH may point at an equivalent installed package and CHROME_PATH at a compatible executable. FIREBASE_EMULATORS_PATH can point at an existing emulator cache. If dependencies are missing, isolate test-only dependencies in tests/migration/. Do not install frontend packages for baseline work.
+Use the root directory. Node 22.22.1, Java 25, firebase-tools 15.28.1, cached Firestore emulator 1.22.0, Python 3, curl, Chrome and Playwright were available. No npm install was needed for the historical checks. Use the Vite commands in the Phase 3.1 report for the active typed utilities. tests/migration/run.sh defaults to the existing Playwright package in the user's cache under .cache/ms-playwright-go/1.57.0/package. PLAYWRIGHT_PATH may point at an equivalent installed package and CHROME_PATH at a compatible executable. FIREBASE_EMULATORS_PATH can point at an existing emulator cache. If dependencies are missing, isolate test-only dependencies in tests/migration/. Do not install frontend packages for baseline work.
 
 Read-only validation of the delivered evidence
 
@@ -66,9 +72,8 @@ Each run uses fresh loopback Auth and Firestore emulators. The browser uses synt
 
 Reruns write to ignored tests/migration/node_modules/.runtime/results/ under post/, checks/, stabilize/ and suites.json. Collect into a fresh candidate path each time. The collector refuses to overwrite an existing directory. The comparison command node tests/migration/compare.cjs takes the candidate and previous reference directories and prints JSON. See the fix report for file mapping. Preserve all three delivered sets. Never replace evidence to make a comparison pass. Retain original VM assertions. Changes in time, data, animations and JPEG encoding need review.
 
-## Beginning Phase 3 only after approval
+## Resuming after Phase 3.1
 
-1. Confirm explicit approval in the new session, including which phases it covers. Until then stop. Read all linked migration documents and AGENTS.md. Verify Git state and evidence with the read-only commands above. Preserve user edits.
-2. Check stable dependency compatibility and use a root package manifest and lockfile with React, React DOM, strict TypeScript and Vite. Keep the existing tree and public URLs. Do not run a destructive scaffold. Establish dev, preview, typecheck and build commands. Keep backend manifests independent.
-3. Start with original asset and CSS ordering, configuration and typed utilities. Preserve the loopback bootstrap before Firebase initialization. Migrate incrementally following MIGRATION_PLAN.md, maintaining actual implementation and test mappings in MIGRATION_STATUS.md. Preserve the original until each replacement is verified.
-4. Run isolated tests, browser comparisons, request and listener counts, console and type checks per unit. Resolve migration-introduced regressions only. Separate blocked checks and existing defects. Follow the user's current authorization boundary before later phases. No Git state changes or deployment at any stage.
+Stop until the user explicitly authorizes Phase 3.2. Review Git status read-only and preserve local changes. Use the locked root packages, the [Phase 3.1 verification commands](PHASE_3_1_REPORT.md) and the existing Phase 2.6 baseline. Do not rely on a static HTTP server to exercise TypeScript.
+
+When authorized, begin with the service dependency graph, actual Firestore record variants and session types. Preserve the localhost bootstrap before Firebase, keep the Compat SDK and migrate service implementations incrementally with tests. Shell and view work belongs to 3.3. The temporary build bridge stays until the final classic callers are gone.

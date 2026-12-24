@@ -1,0 +1,746 @@
+{
+  "suites": [
+    [
+      "tests/phase_b_emulator_and_unit_tests.mjs",
+      19
+    ],
+    [
+      "tests/req5_quiz_emulator_and_unit_tests.mjs",
+      21
+    ],
+    [
+      "tests/faculty_leave_emulator_tests.mjs",
+      12
+    ]
+  ],
+  "checks": 35,
+  "stabilize": 14,
+  "foundation": [
+    "dev ADMIN",
+    "dev STUDENT",
+    "dev FACULTY",
+    "dev LAB_ASSISTANT",
+    "dev LIBRARIAN",
+    "preview ADMIN",
+    "preview STUDENT",
+    "preview FACULTY",
+    "preview LAB_ASSISTANT",
+    "preview LIBRARIAN"
+  ],
+  "images": [
+    {
+      "mode": "preview",
+      "file": "admin/reports-group-1440x900.jpg",
+      "sha256": "123e7febb1cd4097f69f2b4c7745e9145f548a4a6c8b35502a64d7378d5796ec",
+      "identical": false,
+      "percentOver16": 0.031
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-group-1920x1080.jpg",
+      "sha256": "7c62f0aa04a2fb9f911e6ddafb087e1824c14c635d916ed17cd3ee80254ea1fd",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-group-1366x768.jpg",
+      "sha256": "0335fb21ce592eb0d8707d7fd4f39e7d5dc15b06fb5c29d2625bdacb9e97ca83",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-group-1024x768.jpg",
+      "sha256": "f7acbdb719db6710491abd34a9983719b2382d365b9e701875c11ecc51ca0eb9",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-group-768x1024.jpg",
+      "sha256": "7fd696d6b3daf8b60ae6622cf5a1f7d8435ba0bf02b6d4577308a43aa5ec2583",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-group-390x844.jpg",
+      "sha256": "ae947cf484094da6857b05caea904dc01869346bc1ca4f5e944bd228058f04a4",
+      "identical": false,
+      "percentOver16": 0.4344
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-group-360x800.jpg",
+      "sha256": "b8c73371018bf64ce3c805d97b8fcaaa9514a8d4cda8faf7bef1bb4547003280",
+      "identical": false,
+      "percentOver16": 0.6125
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-low-1440x900.jpg",
+      "sha256": "17f6ead05640287e619790d1fbf5ccc5f2297cddbc2c070f1b0672158d8aa0bc",
+      "identical": false,
+      "percentOver16": 0.0016
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-low-1920x1080.jpg",
+      "sha256": "9fa6162cb50c0d6d76c744ea50c41b1dfe6a2619c665d0ec0e3fd4e78a524449",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-low-1366x768.jpg",
+      "sha256": "fe11bb6195503962a47ec063e7c42450874b102e667b68c5fb2c1d53db72bc09",
+      "identical": false,
+      "percentOver16": 0.0028
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-low-1024x768.jpg",
+      "sha256": "43352adf7f86bedf085896078f7a0c8aef829af99d55e6ed951b768d2fa7cd4e",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-low-768x1024.jpg",
+      "sha256": "f65b68456466b3fe3e7a4849aec482af26ea116bfa1f1dc1614e6a7e0f604cd9",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-low-390x844.jpg",
+      "sha256": "a64335e9fb777c957face123f4f8bf86bc833942de017fa87fdd5b604b25abd3",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-low-360x800.jpg",
+      "sha256": "a83e43d2cf8657c2369c7f5c74b29acee4155b376a336cac2264cc285fba0f0e",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-individual-1440x900.jpg",
+      "sha256": "57fff4e54c863916d5389d5b8ad28944a70bb7c049ffd7c37809b9ffd2261da8",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-individual-1920x1080.jpg",
+      "sha256": "572b0f9e88b44cd753f135bf19f4497490c35ec35c224f5c15d1f7116aedef60",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-individual-1366x768.jpg",
+      "sha256": "1c8f761d1d99db57cffaceff3beee77082c130985d78efeae801d6305aac444d",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-individual-1024x768.jpg",
+      "sha256": "227c8bd5af84d6ed592e4cc1d04d9590f5be5f9630ec99aec20a1af1f40bacb4",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-individual-768x1024.jpg",
+      "sha256": "d8f73ad41987f3275b1561995805528232524ac83c4fd114cc21d5b6fa316f9a",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-individual-390x844.jpg",
+      "sha256": "54dbc907943e36c5c913c7415d5f317b110bdb768b2266a64c704ae2bb5bd8d6",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/reports-individual-360x800.jpg",
+      "sha256": "de05cc3ceb0d252ee33d9134d4282bccc1868eb9d0b52b285bd61db0b2a1c3cd",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "student/attendance-own-1440x900.jpg",
+      "sha256": "8f7548b75011d592389b848ca6cebb9dc42d21d12cf49ffc8c42dffe92a6720b",
+      "identical": false,
+      "percentOver16": 0.6308
+    },
+    {
+      "mode": "preview",
+      "file": "student/attendance-own-1920x1080.jpg",
+      "sha256": "9a08711742e92aec9974b691d0f325e4182c7b846cf728521d933cebbc3a37db",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "student/attendance-own-1366x768.jpg",
+      "sha256": "bd9ee4cf512ff0f502ec5327400449252abe6037718fe028d915407e9540678e",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "student/attendance-own-1024x768.jpg",
+      "sha256": "3a193543d06b30a7dbddd1caf537004fca383eef593e990eff458b0ac4fd496d",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "student/attendance-own-768x1024.jpg",
+      "sha256": "5f837b48e1bd289a0d0af364a309fd203bdd79f1764c95c2fb2f039fe2dce710",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "student/attendance-own-390x844.jpg",
+      "sha256": "fbad6dfc505a1a5fc63aa8748e5b31b81f91f9e66e1b8719f6740b96754503e3",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "student/attendance-own-360x800.jpg",
+      "sha256": "c0505084bf6230026ff49bcf867d1af40ba7d12cd0bb8eac002034cd6b2ac737",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/leave-with-balance-1440x900.jpg",
+      "sha256": "fd21f0c0a2287d78223e49413e8af057f81407c02010c484f87006136104e1b6",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/leave-with-balance-1920x1080.jpg",
+      "sha256": "a0f361a6bfe1867ee4412c01e9baa51234f22a4b5c04c4dea377c8bb7efcc11f",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/leave-with-balance-1366x768.jpg",
+      "sha256": "c6b2c616130b201d5773190bbdcdf42ad06b227940775174dfb3ff544d032614",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/leave-with-balance-1024x768.jpg",
+      "sha256": "8254b29983f6839e2d43f1b274357e6aec4ba936382c50220fd33b25d6e4def5",
+      "identical": false,
+      "percentOver16": 0.0137
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/leave-with-balance-768x1024.jpg",
+      "sha256": "b138496fc4bd5db0fb08ca614f4b6a7ce8988151f14daf0afcad5a83f60831d5",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/leave-with-balance-390x844.jpg",
+      "sha256": "b8c78bd1368ee7b2ad8be77adbdede28bbc1d8d02f2158606fab44be89440cd7",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/leave-with-balance-360x800.jpg",
+      "sha256": "0ad55df295a914c5d3498f8bad0519452ab4860af9d1e3ea24b886484c04d51c",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "lab_assistant/laboratory-assigned-1440x900.jpg",
+      "sha256": "820f78f2e44c2a015238317cc7c3a03f493f2db0be0e6fe71b89afde95703b2b",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "lab_assistant/laboratory-assigned-1920x1080.jpg",
+      "sha256": "fa34ecfa8c125176f35e8a98d9077764646d25faf81e3a3ae8efac1e48131d65",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "lab_assistant/laboratory-assigned-1366x768.jpg",
+      "sha256": "ba8078a2c17394cec6e85ba888de63452dc6d239d1c984b2ca59fcf80b25262a",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "lab_assistant/laboratory-assigned-1024x768.jpg",
+      "sha256": "3db35068c5f430b75ae02baff5a49415518e6488a53e8cf71588d85c9216866d",
+      "identical": false,
+      "percentOver16": 0.1195
+    },
+    {
+      "mode": "preview",
+      "file": "lab_assistant/laboratory-assigned-768x1024.jpg",
+      "sha256": "7d378dd8347150290e3e00e071def9238f07d6a71363f07e0d65f699e06c480f",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "lab_assistant/laboratory-assigned-390x844.jpg",
+      "sha256": "488dcf6fee4e045bc27cdf26822f7842ae701c9a2602d147b1a064a5a71ac2ad",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "lab_assistant/laboratory-assigned-360x800.jpg",
+      "sha256": "882b7b984b596e05f536d9c04efc8839eea868489e51c040b8d44a600d9e315b",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/classes-persistent-1440x900.jpg",
+      "sha256": "175fd561f4a20c535d56f7c9066e239d5bfacfc71c73ee0c514c66a016f3bdb6",
+      "identical": false,
+      "percentOver16": 0.7578
+    },
+    {
+      "mode": "preview",
+      "file": "admin/classes-persistent-1920x1080.jpg",
+      "sha256": "d9ca3106637141933254dfa48a9d85e46af28b77db32373a1297570df39c4525",
+      "identical": false,
+      "percentOver16": 0.4795
+    },
+    {
+      "mode": "preview",
+      "file": "admin/classes-persistent-1366x768.jpg",
+      "sha256": "75f7ce9cfc8aaa41ea3a8a3da2ebc151cbabbf75f314c83359cd5148467e16d5",
+      "identical": false,
+      "percentOver16": 0.9129
+    },
+    {
+      "mode": "preview",
+      "file": "admin/classes-persistent-1024x768.jpg",
+      "sha256": "5bcb4707e3b6a958d05374a1de4290c424c779ddae7700a6798f59f3d2a8139c",
+      "identical": false,
+      "percentOver16": 1.236
+    },
+    {
+      "mode": "preview",
+      "file": "admin/classes-persistent-768x1024.jpg",
+      "sha256": "39ea5da29161fa07feda295392077116ec232c49e88b98dd7242eb1528766b58",
+      "identical": false,
+      "percentOver16": 1.385
+    },
+    {
+      "mode": "preview",
+      "file": "admin/classes-persistent-390x844.jpg",
+      "sha256": "c64c57d0fcd479d653c9332ee4f3a056561e4fbb77747914d368aff6fff007d5",
+      "identical": false,
+      "percentOver16": 1.6679
+    },
+    {
+      "mode": "preview",
+      "file": "admin/classes-persistent-360x800.jpg",
+      "sha256": "a6367b844b75991c64c279eb5be49647f51d53babf9cac74cedcd031de7af0ec",
+      "identical": false,
+      "percentOver16": 1.9063
+    },
+    {
+      "mode": "preview",
+      "file": "student/quizzes-cohort-1440x900.jpg",
+      "sha256": "05cd11e397ea595bb827e8764109865b5a027a7da9668e8e1b5838e16ee52d76",
+      "identical": false,
+      "percentOver16": 0.0169
+    },
+    {
+      "mode": "preview",
+      "file": "student/quizzes-cohort-1920x1080.jpg",
+      "sha256": "af0b743b148102c9865a07dd58088b20554e1b8fe4a86a58e605f63740ae9094",
+      "identical": false,
+      "percentOver16": 0.0263
+    },
+    {
+      "mode": "preview",
+      "file": "student/quizzes-cohort-1366x768.jpg",
+      "sha256": "dff552d4863694928785e27c4db3cb6250a9e945db8a88b6da5d64d205a5e181",
+      "identical": false,
+      "percentOver16": 0.0489
+    },
+    {
+      "mode": "preview",
+      "file": "student/quizzes-cohort-1024x768.jpg",
+      "sha256": "29703aabe465eed86833e14d531404e24e1aba65885faee3db2803ea844059ab",
+      "identical": false,
+      "percentOver16": 0.0679
+    },
+    {
+      "mode": "preview",
+      "file": "student/quizzes-cohort-768x1024.jpg",
+      "sha256": "27e0171fcb50472b9702829b2a484c50dcf0de74b90d82a0c0bc14bb5fabe50d",
+      "identical": false,
+      "percentOver16": 0.0662
+    },
+    {
+      "mode": "preview",
+      "file": "student/quizzes-cohort-390x844.jpg",
+      "sha256": "1f6a9ad502549d6268a9c0fc4fecab14ec18fecc567956067c4e5d98c5b31b71",
+      "identical": false,
+      "percentOver16": 0.1549
+    },
+    {
+      "mode": "preview",
+      "file": "student/quizzes-cohort-360x800.jpg",
+      "sha256": "bb740932d3324c920976d6e86ebe097ab217c8b12b17e45c20fec9831ec3b7d3",
+      "identical": false,
+      "percentOver16": 0.1792
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/balance-missing-1440x900.jpg",
+      "sha256": "2140e30818378e7518938d23f985bbec49a46aa53c177027be660ccaee2a8492",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/balance-missing-1920x1080.jpg",
+      "sha256": "9475608bfd30bee178f74a9ac48ef2a2fea6572b20d9af9cc8fc5e4a0a32f39c",
+      "identical": false,
+      "percentOver16": 0.002
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/balance-missing-1366x768.jpg",
+      "sha256": "63af10160559f41df3217a6fd8a979a42500e293fc0418e85c8de791deaad7f0",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/balance-missing-1024x768.jpg",
+      "sha256": "ee48179204a00c30d222377b9182609c8eae0e4763ed75682797f4d8be999266",
+      "identical": false,
+      "percentOver16": 0.0201
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/balance-missing-768x1024.jpg",
+      "sha256": "37b82cf4afd37787af354e8f626333465bfeff49b8d5dd87b9930752a23feaf1",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/balance-missing-390x844.jpg",
+      "sha256": "f4b36ff696742cfe67c5969b306ea5cd8af6747f5aa458ed63075ca1228528d6",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/balance-missing-360x800.jpg",
+      "sha256": "87503ce7f299f23beb4c5000fbe9a42cd325ab606395c36a39d90ca43e0d4d3e",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/balance-current-1440x900.jpg",
+      "sha256": "5b657df038cf6e85e6f550e823a6c581fad3caba2cda3818200f4ca2b1d0dced",
+      "identical": false,
+      "percentOver16": 6.6432
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/balance-current-1920x1080.jpg",
+      "sha256": "af1b76e68f88affee5688deac1b8fa636df3bf25d52f299fc0a30c5d6e61cc94",
+      "identical": false,
+      "percentOver16": 0.024
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/balance-current-1366x768.jpg",
+      "sha256": "7c8e70af283edfdbd2602d37a3c87cb3ef4cf31f56598c3ba80e5445d357020d",
+      "identical": false,
+      "percentOver16": 0.0336
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/balance-current-1024x768.jpg",
+      "sha256": "3e315c20f316127795b7fa245c582a92b14f85c850187f0812421421a36b581d",
+      "identical": false,
+      "percentOver16": 0.0086
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/balance-current-768x1024.jpg",
+      "sha256": "0fadf73f0c3a8926b362df8aa369eadb08d35cf6c58eafadce7c40ae80f53a54",
+      "identical": false,
+      "percentOver16": 0.0818
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/balance-current-390x844.jpg",
+      "sha256": "ec20c907a02c77ca10c563397a61f0c0e220c2cca333ce1e057f131e811805c6",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/balance-current-360x800.jpg",
+      "sha256": "79b55944f21263a4b50cc2f356878a50caea5d4cec9b4d3180373400d6af192a",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "dev",
+      "file": "admin/dashboard-1440x900.jpg",
+      "sha256": "3302506e0a40e6251d2a31f42348afdedea5e1a77a7f781e7a7c016c47b865f8",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "dev",
+      "file": "admin/dashboard-390x844.jpg",
+      "sha256": "2a6708dc4ff660dfeb7f595d8eb7adc56feb931eb388340719d6fb61462c85c6",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "dev",
+      "file": "student/dashboard-1440x900.jpg",
+      "sha256": "9f72db747dcd6142522087d29f431f26913d53ce04bc8cdfce04152d50fb2144",
+      "identical": false,
+      "percentOver16": 0
+    },
+    {
+      "mode": "dev",
+      "file": "student/dashboard-390x844.jpg",
+      "sha256": "2c35ef624ff6be6e205c4850e5e2c027ff09be71db5c0488ba230ef0ba3c9b9c",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "dev",
+      "file": "student/dashboard-lms-1440x900.jpg",
+      "sha256": "2780d8eae827732162d8f6a272b0c3a4148c3a2a7deea5adc0fa97ed95792dd1",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "dev",
+      "file": "student/dashboard-lms-390x844.jpg",
+      "sha256": "23c5004c0201460ce95a68b3a9cec526ff7a9eaad400dfcf93f96ef4d1e25a61",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "dev",
+      "file": "student/digital-id-1440x900.jpg",
+      "sha256": "67b018ee0035349a24e5d8fbc3589c453f527ef6e2c0f9b37dfdc1284b2d980b",
+      "identical": false,
+      "percentOver16": 0
+    },
+    {
+      "mode": "dev",
+      "file": "student/digital-id-390x844.jpg",
+      "sha256": "4cbfaf2344a866440995c2297b6feeeb1c2af39abb1a1004394bf78e0769b897",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "dev",
+      "file": "faculty/dashboard-1440x900.jpg",
+      "sha256": "bf5d4f7152f5160fae54cb98618100f52a2bb48419f77ca9d4aa3726db721034",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "dev",
+      "file": "faculty/dashboard-390x844.jpg",
+      "sha256": "ac02cdcc58071bcea30231ad7fb45f3afb9117b8785674885fc5efe9f7c9e0c0",
+      "identical": false,
+      "percentOver16": 0.1486
+    },
+    {
+      "mode": "dev",
+      "file": "lab_assistant/dashboard-1440x900.jpg",
+      "sha256": "1a56900fa75951832c8ce001a1782d6f8a77a2168ecf558b70da102a9f54e7ea",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "dev",
+      "file": "lab_assistant/dashboard-390x844.jpg",
+      "sha256": "1b94a3ca3f7edea53e6a5863a6ea20568d608fbf5958f2f40b61f3a6620e362a",
+      "identical": false,
+      "percentOver16": 0.1039
+    },
+    {
+      "mode": "dev",
+      "file": "librarian/library-dashboard-1440x900.jpg",
+      "sha256": "2cfc74b56b36d447f988d88df31baa8bb21210b9f8f54db0782fdf01a7cc35c0",
+      "identical": true,
+      "percentOver16": 0
+    },
+    {
+      "mode": "dev",
+      "file": "librarian/library-dashboard-390x844.jpg",
+      "sha256": "bf6b54afa5e676a319de758a6e2dc85b479fd543427d7bd90a1e072023cf8905",
+      "identical": false,
+      "percentOver16": 0.1546
+    },
+    {
+      "mode": "preview",
+      "file": "admin/dashboard-1440x900.jpg",
+      "sha256": "3302506e0a40e6251d2a31f42348afdedea5e1a77a7f781e7a7c016c47b865f8",
+      "identical": true,
+      "percentOver16": 0,
+      "devIdentical": true,
+      "devPercentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "admin/dashboard-390x844.jpg",
+      "sha256": "2a6708dc4ff660dfeb7f595d8eb7adc56feb931eb388340719d6fb61462c85c6",
+      "identical": true,
+      "percentOver16": 0,
+      "devIdentical": true,
+      "devPercentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "student/dashboard-1440x900.jpg",
+      "sha256": "f2a99356ab02492d8ad957138df004c9ffb4d46b09550862a25c456cbd9bb763",
+      "identical": true,
+      "percentOver16": 0,
+      "devIdentical": false,
+      "devPercentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "student/dashboard-390x844.jpg",
+      "sha256": "2c35ef624ff6be6e205c4850e5e2c027ff09be71db5c0488ba230ef0ba3c9b9c",
+      "identical": true,
+      "percentOver16": 0,
+      "devIdentical": true,
+      "devPercentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "student/dashboard-lms-1440x900.jpg",
+      "sha256": "2780d8eae827732162d8f6a272b0c3a4148c3a2a7deea5adc0fa97ed95792dd1",
+      "identical": true,
+      "percentOver16": 0,
+      "devIdentical": true,
+      "devPercentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "student/dashboard-lms-390x844.jpg",
+      "sha256": "23c5004c0201460ce95a68b3a9cec526ff7a9eaad400dfcf93f96ef4d1e25a61",
+      "identical": true,
+      "percentOver16": 0,
+      "devIdentical": true,
+      "devPercentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "student/digital-id-1440x900.jpg",
+      "sha256": "67b018ee0035349a24e5d8fbc3589c453f527ef6e2c0f9b37dfdc1284b2d980b",
+      "identical": false,
+      "percentOver16": 0,
+      "devIdentical": true,
+      "devPercentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "student/digital-id-390x844.jpg",
+      "sha256": "4cbfaf2344a866440995c2297b6feeeb1c2af39abb1a1004394bf78e0769b897",
+      "identical": true,
+      "percentOver16": 0,
+      "devIdentical": true,
+      "devPercentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/dashboard-1440x900.jpg",
+      "sha256": "bf5d4f7152f5160fae54cb98618100f52a2bb48419f77ca9d4aa3726db721034",
+      "identical": true,
+      "percentOver16": 0,
+      "devIdentical": true,
+      "devPercentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "faculty/dashboard-390x844.jpg",
+      "sha256": "ac02cdcc58071bcea30231ad7fb45f3afb9117b8785674885fc5efe9f7c9e0c0",
+      "identical": false,
+      "percentOver16": 0.1486,
+      "devIdentical": true,
+      "devPercentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "lab_assistant/dashboard-1440x900.jpg",
+      "sha256": "1a56900fa75951832c8ce001a1782d6f8a77a2168ecf558b70da102a9f54e7ea",
+      "identical": true,
+      "percentOver16": 0,
+      "devIdentical": true,
+      "devPercentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "lab_assistant/dashboard-390x844.jpg",
+      "sha256": "1b94a3ca3f7edea53e6a5863a6ea20568d608fbf5958f2f40b61f3a6620e362a",
+      "identical": false,
+      "percentOver16": 0.1039,
+      "devIdentical": true,
+      "devPercentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "librarian/library-dashboard-1440x900.jpg",
+      "sha256": "2cfc74b56b36d447f988d88df31baa8bb21210b9f8f54db0782fdf01a7cc35c0",
+      "identical": true,
+      "percentOver16": 0,
+      "devIdentical": true,
+      "devPercentOver16": 0
+    },
+    {
+      "mode": "preview",
+      "file": "librarian/library-dashboard-390x844.jpg",
+      "sha256": "bf6b54afa5e676a319de758a6e2dc85b479fd543427d7bd90a1e072023cf8905",
+      "identical": false,
+      "percentOver16": 0.1546,
+      "devIdentical": true,
+      "devPercentOver16": 0
+    }
+  ]
+}

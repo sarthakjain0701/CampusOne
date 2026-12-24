@@ -2,7 +2,13 @@
 
 [Plan](MIGRATION_PLAN.md) · [Binding instructions](MIGRATION_RULES.md) · [Baseline evidence](BASELINE_REPORT.md) · [Session handoff](SESSION_HANDOFF.md)
 
-**Phase 2.6 completed. Waiting for explicit Phase 3 approval.** Work on main is explicitly authorized. No separate branch is required. Use the corrected working tree over cda9405 and [Phase 2.6 evidence](baseline-post-stabilization/) for all future comparisons. The earlier [baseline](baseline/) remains historical. Read [stabilization report](STABILIZATION_REPORT.md) first. Overall frontend migration is **NOT MIGRATED**. Zero of 112 application frontend sources converted. Zero of 14 functional groups migrated. The reference HTML, environment example, assets and supporting repos remain separate.
+## Phase 3.1 checkpoint
+
+Started on clean main at `616513939d30fb69d555e48124323ad05162b2a8`. Preserve all prior fixes and [the stabilized reference](baseline-post-stabilization/). Only Phase 3.1 is approved. No Git mutations, public tunnel, backend work, deployment or Phase 3.2.
+
+**Phase 3.1 complete. Stop pending explicit Phase 3.2 approval.** Read the [report and test commands](PHASE_3_1_REPORT.md) and [verification data](PHASE_3_1_VERIFICATION.json). All 101 existing regressions, 178 differential cases, strict type checking, build and both five-role runs passed.
+
+Three of 112 frontend sources are migrated and verified. All three standalone utilities run through the Vite bridge. The static fallback and 109 other sources remain. Zero of 14 functional groups have been fully converted. The legacy shell owns the page. Installed React and React DOM 19.3.1, Vite 8.4.6 and TypeScript 7.1.2. Preserve the root npm files, strict configs, src tree, test harness updates and working changes. Do not start service conversion yet.
 
 ## Progress
 
@@ -10,7 +16,10 @@
 - [x] Phase 2 tracked source and route inventories, test isolation, original automated suites, browser captures, baseline exceptions and handoff.
 - [x] Phase 2.5 student attendance scoping, quiz and leave rendering, academic table reloads, reports, Laboratory dispatch and responsive layout.
 - [x] Phase 2.6 student quiz reads, missing faculty balances and persistent academic management.
-- [ ] Phase 3 after explicit user approval only. Install frontend toolchain, implement incrementally and verify each conversion.
+- [x] Phase 3.1 project foundation and three standalone utility implementations.
+- [ ] Phase 3.2 business services, Firebase and authentication after approval.
+- [ ] Phase 3.3 shell, routing, components, dashboards and views after approval.
+- [ ] Phase 3.4 remaining integrations, compatibility removal and audit after approval.
 - [ ] Phase 4 cross-module, browser, emulator, typecheck, build, preview and visual comparison.
 - [ ] Phase 5 audit, verified cleanup and final 25-item delivery. No Git mutations, tunnel, database migration or deployment.
 
@@ -35,7 +44,7 @@ Use MIGRATED AND VERIFIED, MIGRATED BUT UNVERIFIED, PARTIALLY MIGRATED, NOT MIGR
 
 ## Source checklist and proposed destinations
 
-The targets are planned paths. No target files exist yet. The same-path entries require compatibility verification. Split a file further only where the existing implementation requires it.
+Checked utilities run through Vite and retain their original JavaScript files for historical comparisons. Other targets are proposed paths. The same-path entries require compatibility verification. Split a file further only where the existing implementation requires it.
 
 ### Entry, configuration, shared helpers and dataset
 
@@ -47,9 +56,9 @@ The targets are planned paths. No target files exist yet. The same-path entries 
 - [ ] `js/config/roleConfig.js` → `src/config/roleConfig.ts`
 - [ ] `js/config.js` → `src/config/config.ts`
 - [ ] `js/mock/mockData.js` → `src/mock/mockData.ts`
-- [ ] `js/utils/attendanceCalculator.js` → `src/utils/attendanceCalculator.ts`
-- [ ] `js/utils/qrGenerator.js` → `src/utils/qrGenerator.ts`
-- [ ] `js/utils/validation.js` → `src/utils/validation.ts`
+- [x] `js/utils/attendanceCalculator.js` → `src/utils/attendanceCalculator.ts`
+- [x] `js/utils/qrGenerator.js` → `src/utils/qrGenerator.ts`
+- [x] `js/utils/validation.js` → `src/utils/validation.ts`
 
 ### All 44 services
 
@@ -182,4 +191,4 @@ Keep the original five tests/*.mjs scripts. Adapt the VM input loader only when 
 - Deprecated attendance assignments, library placeholders, generic search and disconnected implementations remain outside this work.
 - Secondary Auth, Storage, remote Worker submissions, push, Calendar, live deadlines and data-dependent states remain outside the full browser baseline.
 - Baseline uses synthetic data. Mobile screenshots are resized Chromium viewports. Full manual testing, ngrok and deployment belong to the user.
-- No migrated visual comparisons, typecheck, production build or preview have been run. Next action is to wait for approval, then follow SESSION_HANDOFF.md.
+- See the [foundation verification](PHASE_3_1_REPORT.md). Stop until Phase 3.2 approval, then follow SESSION_HANDOFF.md.

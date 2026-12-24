@@ -14,3 +14,7 @@ firestore-debug.log*
 
 # Phase B Local Checkpoints
 backups/
+
+# Vite frontend output
+/dist/
+/tests/migration/.tmp/

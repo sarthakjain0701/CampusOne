@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
+import { build } from 'vite'
+import react from '@vitejs/plugin-react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+// The application has no React-owned surface yet. Verify real TSX compilation
+// with the plugin and React rendering separately, without touching #app.
+const entry = process.cwd() + '/src/campusone-jsx-check.tsx'
+const result = await build({
+  configFile: false, publicDir: false, logLevel: 'silent',
+  plugins: [react(), {
+    name: 'jsx-check',
+    resolveId(id) { if (id === entry) return id },
+    load(id) { if (id === entry) return 'const value: string = "ok"; export default <span>{value}</span>' },
+  }],
+  define: { 'process.env.NODE_ENV': '"production"' },
+  build: { write: false, lib: { entry, formats: ['es'] } },
+})
+const code = (Array.isArray(result) ? result[0] : result).output[0].code
+const element = (await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'))).default
+assert.equal(renderToStaticMarkup(element), '<span>ok</span>')
+
+const original = readFileSync('index.html','utf8')
+const actual = readFileSync('dist/index.html','utf8')
+const block = original.match(/<script src="js\/utils\/validation.js"><\/script>\s*<script src="js\/utils\/attendanceCalculator.js"><\/script>\s*<script src="js\/utils\/qrGenerator.js"><\/script>/)[0]
+assert.equal(actual, original.replace(block,'<script src="js/utils/campusone.js"></script>'))
+const paths = new Set(['firebase-messaging-sw.js','CampusOne_Mobile_UI_reference.html',
+  ...readdirSync('assets',{recursive:true,withFileTypes:true})
+    .filter(d=>d.isFile()).map(d=>d.parentPath+'/'+d.name)])
+for (const [,file] of original.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)) {
+  if(!file.startsWith('js/utils/')) paths.add(file)
+}
+assert.equal(paths.size,116)
+for(const file of paths) assert.deepEqual(readFileSync('dist/'+file),readFileSync(file),file)
+const emitted = readdirSync('dist',{recursive:true,withFileTypes:true}).filter(d=>d.isFile())
+  .map(d=>(d.parentPath+'/'+d.name).slice('dist/'.length))
+assert.deepEqual(emitted.sort(),[...paths,'index.html','js/utils/campusone.js'].sort())
+console.log('React TSX render passed. Verified all',emitted.length,'frontend outputs and the exact HTML substitution.')

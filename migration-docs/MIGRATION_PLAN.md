@@ -4,13 +4,13 @@
 
 ## Corrected reference after Phase 2.6
 
-Stay on main, explicitly authorized without a new branch. Phase 3 awaits explicit approval. No conversion has started. Compare each future unit against [Phase 2.6 evidence](baseline-post-stabilization/) and the current vanilla sources, using [stabilization report](STABILIZATION_REPORT.md) for differences and exceptions. Keep Phase 2 and 2.5 evidence for investigation only.
+Stay on main, explicitly authorized without a new branch. Only Phase 3.1 is authorized. The [foundation report](PHASE_3_1_REPORT.md) covers the initial conversion. Phase 3.2 requires fresh approval. Compare each future unit against [Phase 2.6 evidence](baseline-post-stabilization/) and the current vanilla sources, using [stabilization report](STABILIZATION_REPORT.md) for differences and exceptions. Keep Phase 2 and 2.5 evidence for investigation only.
 
 In particular, verify student-only attendance across email and UID records, one load per visit for quiz, leave and academic controllers, refresh and subscription cleanup, resolved report data and both CSV downloads, assigned laboratory navigation, reachable dialogs and local table scrolling. Recheck all six formerly unstable route pairs. Preserve scoped quiz queries and immutable submissions, the uninitialized balance state, persistent academic records and linked-record checks. Include the new emulator cases in later verification.
 
 ## Scope and architecture over cda9405
 
-CampusOne is Poornima's role-based education ERP and LMS. The goal is an in-place frontend stack conversion with unchanged behavior, pixels, URLs, Firebase data and backend protocols. The latest approval ends after Phase 2.6 stabilization. Everything below the inventory is a proposal for use after approval.
+CampusOne is Poornima's role-based education ERP and LMS. The goal is an in-place frontend stack conversion with unchanged behavior, pixels, URLs, Firebase data and backend protocols. The latest approval ends with the Phase 3.1 foundation. The implementation order below is subject to the four boundaries in the latest brief.
 
 The repository has a single operational HTML entry document. The standalone mobile UI reference is a second, independent document. Preserve its direct URL and embedded artwork. The live shell uses 105 ordered local classic scripts from 106 JS files under js/, plus 11 remote scripts. There are 44 service files, 52 view files including eight librarian variants, three utilities, two components, three configuration files, one existing mock dataset and one application controller. Counting the entry, four CSS files and messaging worker gives 112 frontend files, including dormant sources. Keep the old backup tree outside the conversion.
 
@@ -26,7 +26,7 @@ Proposed layout, building on the existing project root
 
 ```
 index.html                    original document and module entry
-package.json, package-lock.json, tsconfig.json, vite.config.ts
+package.json, package-lock.json, tsconfig.json, vite.config.mts
 src/main.tsx, src/App.tsx
 src/config/, src/types/, src/utils/, src/services/, src/mock/
 src/routing/{routes,navigation,routeGuards}.ts
@@ -38,11 +38,20 @@ tests/                        original suites and isolated regression tooling
 migration-docs/               persistent records
 ```
 
-Use matched stable react and react-dom releases, compatible @types/react, @types/react-dom, TypeScript, Vite, @vitejs/plugin-react and Node declarations as required. Select and lock compatible versions when installation is authorized. Validate against local Node 22.22.1. No frontend manifest currently exists. Provide npm install, npm run dev, build, preview and typecheck. Keep test dependencies isolated. No extra router, UI toolkit, state library or backend service is needed at present.
+Use matched stable react and react-dom releases, compatible @types/react, @types/react-dom, TypeScript, Vite, @vitejs/plugin-react and Node declarations as required. Phase 3.1 locks the verified versions in the root npm manifest and lockfile for Node 22.22.1. Provide npm install, npm run dev, build, preview and typecheck. Keep test dependencies isolated. No extra router, UI toolkit, state library or backend service is needed at present.
 
 Retain Firebase 10.8.1 Compat App, Auth, Firestore, Storage, Functions and Messaging scripts. Retain Inter, Lucide, Chart.js, SheetJS 0.18.5, html2pdf.js 0.10.1 and docx 8.2.3, including integrity metadata. Preserve styles.css → erp-overrides.css → admin-portal.css → student-portal.css and all eight assets. Keep the reference document and public service worker reachable in production output. Avoid publishing unrelated project files. No Hosting block exists in firebase.json. Report any required hosting changes for manual decision.
 
-## Implementation order after approval
+## Phase 3 boundaries
+
+- **3.1 only** covers toolchain, shared types, standalone utilities and transitional compatibility. The legacy shell retains DOM ownership. The three typed utilities run in dev and preview.
+- **3.2 requires approval** for business services, Firebase, authentication, sessions and data access. Confirm record variants before extending the narrow shared types.
+- **3.3 requires approval** for the React shell, navigation, shared components, dashboards and views. Transfer DOM ownership once.
+- **3.4 requires approval** for remaining integrations, legacy conversion, removal of the compatibility layer and completeness audit.
+
+## Original implementation sequence
+
+The sequence below groups work by feature. Split each group along the phase boundaries above. The original dataset and services remain untouched in 3.1.
 
 1. Configure strict frontend toolchain and original public paths. Verify unchanged shell assets and a clean build.
 2. Convert shared types, configurations, validation, attendance calculator, QR helpers, existing dataset and DataStore. Preserve synchronous and async API differences.

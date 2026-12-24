@@ -423,7 +423,7 @@ await runScenario('10. Attendance shortage threshold (< 75% triggers once; 75% e
       })
     }
   };
-  load('js/utils/attendanceCalculator.js');
+  load(process.env.CAMPUS_VITE ? 'dist/js/utils/campusone.js' : 'js/utils/attendanceCalculator.js');
   load('js/services/notificationService.js');
   load('js/services/attendanceService.js');
 

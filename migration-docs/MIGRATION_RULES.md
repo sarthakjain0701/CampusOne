@@ -1,6 +1,689 @@
 # CampusOne migration rules
 
-**Phase 2.6 is the stop point.** The user authorized three frontend fixes on main. Preserve all three evidence sets and the current working tree. No conversion, further phases, Git mutations, backend changes or deployment are authorized. See the [stabilization report](STABILIZATION_REPORT.md) and [Phase 2.6 evidence](baseline-post-stabilization/).
+## Phase 3.1 authorization
+
+Only the following scope is active. Older stopping points are historical.
+
+```text
+# CAMPUSONE — PHASE 3.1
+# PROJECT FOUNDATION AND INITIAL TECHNOLOGY MIGRATION
+
+You are continuing an existing ERP + LMS application
+migration project called CampusOne.
+
+Phase 1, Phase 2, Phase 2.5 and Phase 2.6 have
+already been completed.
+
+PHASE 3.1 IS EXPLICITLY APPROVED.
+
+Begin actual technology migration within the existing
+project directory.
+
+==================================================
+1. RESTORE PROJECT CONTEXT
+==================================================
+
+Read the following documentation:
+
+- migration-docs/SESSION_HANDOFF.md
+- migration-docs/MIGRATION_RULES.md
+- migration-docs/MIGRATION_PLAN.md
+- migration-docs/MIGRATION_STATUS.md
+- migration-docs/BASELINE_REPORT.md
+- migration-docs/BUG_FIX_REPORT.md
+- migration-docs/STABILIZATION_REPORT.md
+- migration-docs/FILES.txt
+
+Understand all previous technical decisions,
+preservation requirements and migration restrictions.
+
+The authoritative migration reference is:
+
+migration-docs/baseline-post-stabilization/
+
+The original application has already undergone
+functional stabilization.
+
+Preserve every previously implemented bug fix.
+
+Do not repeat the entire architectural analysis.
+Inspect relevant implementation files as necessary.
+
+==================================================
+2. CURRENT PROJECT BASELINE
+==================================================
+
+The existing application contains approximately:
+
+- 44,476 active frontend source lines before stabilization
+- 106 JavaScript source files
+- 44 business services
+- 52 view controllers
+- 5 portal roles
+- Firebase 10.8.1 Compat
+- Custom hash-based routing
+- Existing custom CSS
+- Firebase and Cloudflare Worker integrations
+
+Latest verified baseline:
+
+- 101/101 regression checks passed
+- 85/85 role-route combinations covered
+- 893 baseline screenshots
+- 7 viewport sizes
+
+Treat these as historical baseline results.
+Verify current results independently where applicable.
+
+==================================================
+3. COMPLETE MIGRATION ROADMAP
+==================================================
+
+Phase 3 is divided into four approved work boundaries:
+
+PHASE 3.1 — Current task
+- React project foundation
+- TypeScript configuration
+- Vite configuration
+- Dependency management
+- Shared types and interfaces
+- Utility migration
+- Temporary compatibility infrastructure
+- Initial build and regression verification
+
+PHASE 3.2 — Future task
+- Business services migration
+- Firebase integration migration
+- Authentication and session management
+- Database interaction services
+
+PHASE 3.3 — Future task
+- Application shell
+- Routing
+- Shared UI components
+- Role-specific dashboards
+- All view controllers and modules
+
+PHASE 3.4 — Future task
+- Remaining third-party integrations
+- Remaining legacy implementation migration
+- Temporary compatibility removal
+- Migration completeness audit
+
+ONLY PHASE 3.1 IS AUTHORIZED AT THIS TIME.
+
+Do not begin Phase 3.2 without explicit approval.
+
+==================================================
+4. ABSOLUTE PROJECT RESTRICTIONS
+==================================================
+
+Perform an in-place migration.
+
+I am intentionally working on the existing main branch.
+
+- Do not create another Git branch.
+- Do not switch branches.
+- Do not create a duplicate project.
+- Do not create a separate migrated application.
+- Do not commit or push.
+- Do not stage files.
+- Do not execute destructive Git commands.
+- Do not deploy anything.
+- Do not start public tunnels.
+- Preserve all existing user changes.
+- Preserve existing backups.
+- Preserve all baseline evidence.
+- Preserve migration documentation.
+- Do not modify unrelated files.
+
+Read-only Git inspection is permitted.
+
+Check Git status, current branch and current commit
+before beginning implementation.
+
+Record the starting commit in migration documentation.
+
+==================================================
+5. FUNCTIONAL AND VISUAL PRESERVATION
+==================================================
+
+This is exclusively a technology migration.
+
+DO NOT:
+
+- Redesign any interface.
+- Change existing layouts.
+- Change colours or typography.
+- Modify existing responsive behaviour.
+- Replace existing CSS.
+- Introduce Tailwind CSS.
+- Introduce a new UI framework.
+- Add new application features.
+- Remove existing features.
+- Modify business logic.
+- Modify calculations or validations.
+- Modify existing workflows.
+- Change existing routes.
+- Change existing permissions.
+- Change authentication behaviour.
+- Change user-facing text.
+- Fix unrelated bugs.
+- Perform unrelated optimization.
+- Modify existing database structures.
+- Modify backend implementations.
+
+Preserve all previously stabilized functionality.
+
+The existing application must remain usable throughout
+this incremental migration.
+
+==================================================
+6. STAGE A — REACT AND VITE FOUNDATION
+==================================================
+
+Set up React, TypeScript and Vite within the existing
+project root.
+
+Inspect the current Node.js and npm environment.
+
+Select stable, mutually compatible dependency versions.
+
+Required dependencies where applicable:
+
+- react
+- react-dom
+- typescript
+- vite
+- @vitejs/plugin-react
+- @types/react
+- @types/react-dom
+
+Avoid unnecessary dependencies.
+
+Use npm and generate an appropriate package-lock.json.
+
+Do not use scaffolding commands that overwrite existing
+project files or generate unwanted demo applications.
+
+Do not introduce default React or Vite branding,
+example pages, logos, counters or sample components.
+
+Configure the following commands:
+
+- npm install
+- npm run dev
+- npm run build
+- npm run preview
+- npm run typecheck
+
+Use port 5173 for local development where available.
+
+Preserve the existing HTML entry point and application
+startup behaviour wherever technically possible.
+
+Ensure the existing application can run through Vite
+during the incremental migration.
+
+==================================================
+7. STAGE B — TYPESCRIPT CONFIGURATION
+==================================================
+
+Configure TypeScript with strict type checking for all
+newly migrated TypeScript and TSX implementations.
+
+Configure appropriate:
+
+- tsconfig.json
+- Application TypeScript configuration
+- Vite configuration
+- DOM and browser types
+- React JSX support
+- Module resolution
+- Vite environment declarations
+
+Ensure gradual coexistence with existing JavaScript.
+
+Do not require the entire legacy JavaScript codebase
+to pass strict TypeScript checks during Phase 3.1.
+
+Do not weaken strict checking for migrated files.
+
+Avoid:
+
+- Widespread any types
+- @ts-ignore
+- @ts-nocheck
+- Unnecessary type assertions
+- Fake declarations hiding implementation errors
+- Disabling compiler checks to obtain passing builds
+
+Use accurate interfaces and unknown types where
+appropriate.
+
+==================================================
+8. STAGE C — PROJECT STRUCTURE
+==================================================
+
+Establish an appropriate modern source structure.
+
+Suggested structure:
+
+src/
+  app/
+  components/
+  config/
+  hooks/
+  services/
+  types/
+  utils/
+  views/
+  integrations/
+  compatibility/
+
+Adapt this structure to the approved migration plan
+and actual application dependencies.
+
+Do not create unnecessary empty files, placeholder
+implementations or artificial abstractions.
+
+Keep existing source files available during migration.
+
+Do not reorganize unrelated repository directories.
+
+Do not modify:
+
+- Backend directories
+- Cloudflare Worker implementation
+- Firebase security rules
+- Firebase indexes
+- Firebase project configuration
+- Existing backup directories
+- Existing production credentials
+
+==================================================
+9. STAGE D — SHARED TYPES AND INTERFACES
+==================================================
+
+Inspect existing application data structures and
+introduce accurate reusable TypeScript types.
+
+Prioritize types required by Phase 3.1 utilities and
+the upcoming service migration.
+
+Where supported by existing implementations, define
+types for relevant entities such as:
+
+- Users
+- Roles
+- Students
+- Faculty
+- Departments
+- Classes
+- Subjects
+- Courses
+- Attendance
+- Examinations
+- Assignments
+- Quizzes
+- Leave applications
+- Notifications
+- Academic records
+
+Only include entities and fields supported by actual
+source code and documented requirements.
+
+Do not invent database fields.
+
+Do not change existing database schemas.
+
+Preserve existing:
+
+- Field names
+- Optional fields
+- Null handling
+- Document identifiers
+- Firestore timestamps
+- Date formats
+- Existing data representations
+
+Do not perform a speculative redesign of the data model.
+
+Defer types requiring extensive business service
+analysis to Phase 3.2.
+
+==================================================
+10. STAGE E — UTILITY MIGRATION
+==================================================
+
+Identify all existing shared utility implementations.
+
+Migrate appropriate standalone utility functions
+from JavaScript to TypeScript.
+
+For every migrated utility:
+
+1. Inspect the complete original implementation.
+2. Identify all existing callers.
+3. Understand input and output behaviour.
+4. Preserve existing function signatures.
+5. Preserve edge cases.
+6. Preserve calculation precision.
+7. Preserve date and timezone behaviour.
+8. Preserve formatting and validation behaviour.
+9. Implement accurate TypeScript types.
+10. Verify equivalent behaviour through tests.
+
+Use actual TypeScript implementations.
+
+Do not simply rename files from .js to .ts.
+
+Do not rewrite or simplify algorithms unnecessarily.
+
+Maintain compatibility with existing JavaScript
+callers during incremental migration.
+
+Ensure the migrated implementation is actually used
+before marking a utility as migrated.
+
+Do not migrate business services, authentication
+services or view controllers during this stage.
+
+==================================================
+11. STAGE F — TEMPORARY COMPATIBILITY
+==================================================
+
+The existing application relies on:
+
+- Global window objects
+- Script loading order
+- Inline event handlers
+- Existing DOM manipulation
+- Global services
+- Legacy view controllers
+- Firebase Compat SDK
+- Custom hash routing
+
+Introduce the minimum compatibility infrastructure
+required to support incremental migration.
+
+Preserve existing:
+
+- Global function availability
+- Script execution order
+- Dependency initialization
+- DOM readiness behaviour
+- Authentication startup
+- Existing application entry point
+
+Avoid duplicate script execution and initialization.
+
+Avoid rendering legacy and React application roots
+over the same DOM elements.
+
+Use React only for explicitly owned elements during
+this transitional phase.
+
+Do not replace or rewrite the existing application
+shell during Phase 3.1.
+
+Do not claim that legacy views are migrated merely
+because React has been initialized.
+
+Document every temporary compatibility mechanism
+and its planned removal phase.
+
+==================================================
+12. FIREBASE AND BACKEND PROTECTION
+==================================================
+
+Preserve the existing Firebase 10.8.1 Compat SDK.
+
+Do not convert Firebase APIs to the modular SDK.
+
+Do not upgrade Firebase unnecessarily.
+
+Do not change:
+
+- Firebase project configuration
+- Firestore collections
+- Firestore queries
+- Firestore security rules
+- Firestore indexes
+- Authentication providers
+- Storage configuration
+- Messaging behaviour
+- Backend APIs
+- Cloud Functions
+- Cloudflare Worker implementation
+- Environment variable values
+- Existing authorization logic
+
+Ensure Firebase is not initialized multiple times
+as a result of the new development environment.
+
+Preserve the Firebase messaging service worker URL.
+
+Do not introduce PostgreSQL, Supabase or Prisma.
+
+==================================================
+13. ASSETS AND BUILD COMPATIBILITY
+==================================================
+
+Preserve existing:
+
+- CSS files
+- CSS loading order
+- Images and icons
+- Fonts
+- Static assets
+- CDN dependencies
+- Existing integrity attributes
+- JavaScript dependencies
+- Relative asset paths
+- Service worker registration paths
+
+Ensure all required legacy scripts and assets remain
+available in both development and production builds.
+
+Do not copy the entire repository into the public
+directory or production build.
+
+Do not expose:
+
+- .env files
+- Credentials
+- Backend source files
+- Migration documentation
+- Test artifacts
+- Emulator data
+- Backup directories
+- Private configuration files
+
+Verify the generated production build contains only
+the resources required to run the frontend.
+
+Ensure development and production build behaviour
+remain equivalent.
+
+==================================================
+14. NGROK AND DEVELOPMENT SERVER
+==================================================
+
+Maintain compatibility with manual ngrok testing.
+
+- Do not hardcode temporary ngrok URLs.
+- Do not disable host validation globally.
+- Do not disable CORS protections.
+- Do not change existing Firebase domain settings.
+- Do not expose private project directories.
+- Do not start an ngrok tunnel.
+
+I will handle manual ngrok testing separately.
+
+Preserve existing localhost and UAT emulator behaviour.
+
+==================================================
+15. TESTING AND VERIFICATION
+==================================================
+
+Use the existing testing infrastructure in:
+
+tests/migration/
+
+Use the latest stabilized reference in:
+
+migration-docs/baseline-post-stabilization/
+
+After implementation:
+
+1. Verify npm installation.
+2. Run TypeScript checks.
+3. Run the production build.
+4. Verify Vite development server startup.
+5. Verify the production preview.
+6. Verify original application initialization.
+7. Verify login and session restoration.
+8. Verify custom hash routing.
+9. Verify all five role dashboards.
+10. Verify student ERP/LMS switching.
+11. Verify migrated utility behaviour.
+12. Check browser console errors.
+13. Check missing assets and network failures.
+14. Check duplicate initialization.
+15. Run all 101 existing regression checks where
+    safely executable.
+
+Perform targeted visual comparisons across affected
+pages and representative viewport sizes.
+
+Do not unnecessarily regenerate all 893 screenshots
+during every implementation batch.
+
+Preserve existing test assertions.
+
+Ensure tests for migrated utilities exercise the new
+TypeScript implementations, not only legacy code.
+
+Use isolated local Firebase emulators for automated
+testing.
+
+Never perform automated production database writes,
+account creation, live notifications or external
+Worker submissions.
+
+If testing cannot be safely isolated, mark the
+affected tests as unverified.
+
+Fix regressions introduced by Phase 3.1.
+
+Do not fix unrelated pre-existing issues.
+
+==================================================
+16. USAGE AND CONTEXT MANAGEMENT
+==================================================
+
+Work efficiently in manageable implementation batches.
+
+Avoid:
+
+- Excessive terminal output
+- Repeated repository analysis
+- Reading unrelated source files
+- Printing entire source files unnecessarily
+- Repeated explanations
+- Unnecessary dependency installations
+- Unnecessary screenshot generation
+
+After every completed stage or substantial batch,
+update:
+
+- migration-docs/MIGRATION_STATUS.md
+- migration-docs/SESSION_HANDOFF.md
+
+Maintain records of:
+
+- Completed implementation
+- Modified files
+- Newly created files
+- Migrated utilities
+- Remaining utilities
+- Dependencies introduced
+- Temporary compatibility mechanisms
+- Verification results
+- Known issues
+- Current implementation state
+- Exact next steps
+
+Keep checkpoints sufficiently frequent so that
+unexpected usage exhaustion does not cause loss of
+migration progress.
+
+Do not depend on receiving advance warning before
+the usage limit is reached.
+
+If interrupted, a fresh Codex session must be able
+to inspect the working tree and resume safely.
+
+==================================================
+17. COMPLETION REPORT
+==================================================
+
+Create:
+
+migration-docs/PHASE_3_1_REPORT.md
+
+Include:
+
+- React version
+- TypeScript version
+- Vite version
+- Dependencies added
+- Project structure established
+- Files created
+- Files modified
+- Utilities migrated
+- Types introduced
+- Compatibility mechanisms introduced
+- Development server status
+- Production build status
+- TypeScript checking results
+- Regression testing results
+- Visual comparison results
+- Remaining limitations
+- Readiness for Phase 3.2
+
+Review Git diff and untracked files.
+
+Confirm whether any protected or unrelated files
+were modified.
+
+Provide a concise completion summary.
+
+==================================================
+18. EXECUTION AUTHORITY
+==================================================
+
+Phase 3.1 is fully authorized.
+
+Begin implementation immediately after restoring
+the required project context.
+
+Do not ask for approval after every stage.
+
+Continue autonomously until Phase 3.1 is complete
+or a genuine blocker prevents further progress.
+
+Do not expand the scope.
+
+Do not begin Phase 3.2.
+
+Do not commit.
+Do not push.
+Do not deploy.
+
+STOP AFTER PHASE 3.1.
+```
 
 ## Phase 2.6 authorization
 
