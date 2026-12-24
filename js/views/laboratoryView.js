@@ -8,39 +8,39 @@ const LaboratoryView = {
 
   async afterRender() {
     this.loading = true;
-    App.renderCurrentView();
+    if (App.currentView === 'laboratory') App.renderCurrentView();
 
     try {
       const user = authService.getCurrentUser();
       // A. My Laboratories
-      this.myLabs = await LaboratoryService.getMyLaboratories(user.uid || user.id);
+      this.myLabs = await window.LaboratoryService.getMyLaboratories(user.uid || user.id);
       
       if (this.myLabs.length > 0) {
         await this.selectLab(this.myLabs[0].id);
       } else {
         this.loading = false;
-        App.renderCurrentView();
+        if (App.currentView === 'laboratory') App.renderCurrentView();
       }
     } catch (err) {
       console.error("Failed to load laboratories:", err);
       this.loading = false;
       UIService.showToast("Failed to load laboratory data", "error");
-      App.renderCurrentView();
+      if (App.currentView === 'laboratory') App.renderCurrentView();
     }
   },
 
   async selectLab(labId) {
     this.loading = true;
-    App.renderCurrentView();
+    if (App.currentView === 'laboratory') App.renderCurrentView();
 
     try {
       this.selectedLab = this.myLabs.find(l => l.id === labId);
       
       // Load details concurrently
       const [equip, inst, maint] = await Promise.all([
-        LaboratoryService.getLabEquipment(labId),
-        LaboratoryService.getLabInstructions(labId),
-        LaboratoryService.getMaintenanceReports(this.selectedLab.name || this.selectedLab.roomNumber)
+        window.LaboratoryService.getLabEquipment(labId),
+        window.LaboratoryService.getLabInstructions(labId),
+        window.LaboratoryService.getMaintenanceReports(this.selectedLab.name || this.selectedLab.roomNumber)
       ]);
 
       this.equipment = equip;
@@ -52,7 +52,7 @@ const LaboratoryView = {
       UIService.showToast("Failed to load lab details", "error");
     } finally {
       this.loading = false;
-      App.renderCurrentView();
+      if (App.currentView === 'laboratory') App.renderCurrentView();
     }
   },
 
@@ -90,7 +90,7 @@ const LaboratoryView = {
         <p class="text-muted">Manage equipment, maintenance, and instructions</p>
       </div>
 
-      <div style="display: grid; grid-template-columns: 280px 1fr; gap: 1.5rem;">
+      <div class="lab-grid" style="display: grid; grid-template-columns: 280px 1fr; gap: 1.5rem;">
         
         <!-- Sidebar / Lab List -->
         <div>
@@ -124,7 +124,7 @@ const LaboratoryView = {
         <div>
           ${this.renderLabDetails()}
           
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1.5rem;">
+          <div class="lab-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1.5rem;">
             <!-- Equipment -->
             <div class="glass-panel" style="padding: 1.5rem;">
               <h3 style="margin-bottom: 1rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.5rem;">
@@ -151,7 +151,7 @@ const LaboratoryView = {
             <!-- Maintenance Reports -->
             <div class="glass-panel" style="padding: 1.5rem;">
               <h3 style="margin-bottom: 1rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.5rem;">
-                <i data-lucide="tool" style="width: 18px; height: 18px; color: var(--role-primary);"></i>
+                <i data-lucide="wrench" style="width: 18px; height: 18px; color: var(--role-primary);"></i>
                 Recent Maintenance
               </h3>
               ${this.maintenance.length === 0 ? `

@@ -1,0 +1,103 @@
+{
+  "role": "STUDENT",
+  "visits": [
+    {
+      "name": "attendance-own",
+      "route": "#/mark-attendance",
+      "workspace": "erp",
+      "textLength": 462,
+      "tables": 1,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "attendance-own-1440x900.jpg",
+          "sha256": "016ef38076f892d62d1ec88da524afb822376ff72b234b309908d228c6092943"
+        },
+        {
+          "file": "attendance-own-1920x1080.jpg",
+          "sha256": "9a08711742e92aec9974b691d0f325e4182c7b846cf728521d933cebbc3a37db"
+        },
+        {
+          "file": "attendance-own-1366x768.jpg",
+          "sha256": "bd9ee4cf512ff0f502ec5327400449252abe6037718fe028d915407e9540678e"
+        },
+        {
+          "file": "attendance-own-1024x768.jpg",
+          "sha256": "3a193543d06b30a7dbddd1caf537004fca383eef593e990eff458b0ac4fd496d"
+        },
+        {
+          "file": "attendance-own-768x1024.jpg",
+          "sha256": "5f837b48e1bd289a0d0af364a309fd203bdd79f1764c95c2fb2f039fe2dce710"
+        },
+        {
+          "file": "attendance-own-390x844.jpg",
+          "sha256": "fbad6dfc505a1a5fc63aa8748e5b31b81f91f9e66e1b8719f6740b96754503e3"
+        },
+        {
+          "file": "attendance-own-360x800.jpg",
+          "sha256": "c0505084bf6230026ff49bcf867d1af40ba7d12cd0bb8eac002034cd6b2ac737"
+        }
+      ]
+    }
+  ],
+  "events": {
+    "login | requestfailed | /assets/logo/CampusOne_Emblem.png net::ERR_ABORTED": 1,
+    "login | requestfailed | local:8080 net::ERR_ABORTED": 1
+  },
+  "checks": {
+    "uat": true,
+    "signedIn": "STUDENT"
+  },
+  "probes": {},
+  "unavailable": [],
+  "routes": [
+    "dashboard",
+    "attendance-history",
+    "digital-learning",
+    "quizzes",
+    "timetable",
+    "exam-results",
+    "mid-term-marks",
+    "hall-ticket",
+    "holiday-calendar",
+    "library",
+    "exam-form",
+    "digital-id",
+    "notifications",
+    "profile",
+    "change-password",
+    "mark-attendance"
+  ],
+  "regressions": {
+    "quizzes direct hash": {
+      "passed": true,
+      "details": {
+        "replacements": 0
+      }
+    },
+    "quizzes lifecycle": {
+      "passed": true,
+      "details": {
+        "replacements": 0,
+        "entryCalls": 1,
+        "refreshCalls": 1,
+        "returnCalls": 1,
+        "active": 4,
+        "detached": true,
+        "dataError": true
+      }
+    },
+    "quizzes data access": {
+      "passed": false,
+      "reason": "evaluation error at L899"
+    },
+    "own attendance, peer exclusion and read only": {
+      "passed": true
+    },
+    "laboratory denied": {
+      "passed": true
+    }
+  }
+}

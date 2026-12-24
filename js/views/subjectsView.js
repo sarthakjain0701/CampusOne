@@ -70,7 +70,7 @@ const SubjectsView = {
       UIService.showToast("Failed to load subjects.", "danger");
     } finally {
       this._isLoading = false;
-      App.renderCurrentView();
+      if (App.currentView === 'subjects') App.renderCurrentView();
     }
     if (window.lucide) window.lucide.createIcons();
   },
@@ -142,7 +142,8 @@ const SubjectsView = {
       name: document.getElementById('m-sub-name').value,
       department: document.getElementById('m-sub-dept').value,
       semester: document.getElementById('m-sub-sem').value,
-      credits: document.getElementById('m-sub-credits').value
+      credits: document.getElementById('m-sub-credits').value,
+      status: document.getElementById('m-sub-status').value
     };
 
     try {
@@ -150,8 +151,7 @@ const SubjectsView = {
       UIService.closeModal();
       UIService.showToast("Subject added successfully.", "success");
       
-      this._isLoading = true;
-      App.renderCurrentView();
+      await this.afterRender();
     } catch (err) {
       UIService.showToast(err.message, "danger");
     }
@@ -162,8 +162,7 @@ const SubjectsView = {
       try {
         await subjectService.deleteSubject(id);
         UIService.showToast("Subject deleted.", "success");
-        this._isLoading = true;
-        App.renderCurrentView();
+        await this.afterRender();
       } catch (err) {
         UIService.showToast(err.message, "danger");
       }

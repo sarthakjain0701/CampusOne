@@ -752,46 +752,73 @@ const QuizService = {
     if (!this.db || !user) return [];
 
     const email = this._getEmail(user);
-    let profile = user;
-    if (!user.department || !user.semester) {
-      const stuDoc = await this.db.collection('authorizedUsers').doc(email).get().catch(() => null);
-      if (stuDoc && stuDoc.exists) profile = { ...user, ...stuDoc.data() };
-    }
-
+    if (user.role !== 'STUDENT' || !email) throw new Error('Invalid student session.');
+    // Use the same authoritative roster as the read rule, including enrollment.
+    const roster = await this.db.collection('authorizedUsers').doc(email).get();
+    if (!roster.exists) throw new Error('Student profile not found.');
+    const profile = roster.data();
     if (!profile.department || !profile.semester) return [];
 
-    const snap = await this.db.collection('quizzes')
+    const targets = value => [...new Set(['ALL', '', ...(value ? [value] : [])])];
+    const cohort = this.db.collection('quizzes')
       .where('status', '==', 'PUBLISHED')
       .where('department', '==', profile.department)
       .where('semester', '==', Number(profile.semester))
-      .limit(100)
-      .get();
-
-    return snap.docs
-      .map(d => this.sanitizeQuizForStudent({ id: d.id, ...d.data() }))
+      .where('programme', 'in', targets(profile.programme))
+      .where('section', 'in', targets(profile.section));
+    const subjects = Array.isArray(profile.enrolledSubjects) ? [...new Set(profile.enrolledSubjects)] : [];
+    const queries = [];
+    // Nine programme/section combinations expand to 54 filters per subject.
+    // Combining two subjects would exceed Firestore's 100-filter limit.
+    for (const subject of subjects) {
+      queries.push(cohort.where('subjectId', '==', subject));
+    }
+    if (!subjects.length) queries.push(cohort.where('allowCohortFallback', '==', true));
+    const snapshots = await Promise.all(queries.map(query => query.limit(100).get()));
+    return snapshots.flatMap(snapshot => snapshot.docs)
+      .map(doc => this.sanitizeQuizForStudent({ ...doc.data(), id: doc.id, quizId: doc.id }))
       .filter(q => this.isStudentEligible(profile, q))
-      .toSorted((a, b) => Number(a.deadlineEpochMs || 0) - Number(b.deadlineEpochMs || 0));
+      .toSorted((a, b) => Number(a.deadlineEpochMs || 0) - Number(b.deadlineEpochMs || 0))
+      .slice(0, 100);
   },
 
   async getMySubmission(quizId, actorUser = null) {
     const user = this._getActor(actorUser);
-    if (!this.db || !user || !quizId) return null;
-    const uid = this._getUid(user);
-    const doc = await this.db.collection('quizSubmissions').doc(this.getSubmissionId(quizId, uid)).get();
-    return doc.exists ? { id: doc.id, ...doc.data() } : null;
-  },
-
-  async getMySubmissions(actorUser = null) {
-    const user = this._getActor(actorUser);
-    if (!this.db || !user) return [];
     const uid = this._getUid(user);
     const email = this._getEmail(user);
-    const snap = await this.db.collection('quizSubmissions')
-      .where('studentUid', '==', uid)
-      .where('studentEmail', '==', email)
-      .limit(200)
-      .get();
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (!this.db || !uid || !email || user.role !== 'STUDENT' || !quizId) throw new Error('Invalid student session.');
+    const ref = this.db.collection('quizSubmissions').doc(this.getSubmissionId(quizId, uid));
+    const doc = await ref.get();
+    if (!doc.exists) return null;
+    const data = doc.data();
+    if (data.studentUid !== uid || data.studentEmail !== email || data.quizId !== quizId) {
+      throw new Error('Submission ownership mismatch.');
+    }
+    return { ...data, id: doc.id };
+  },
+
+  async getMySubmissions(actorUser = null, quizzes = null) {
+    const user = this._getActor(actorUser);
+    const eligible = quizzes || await this.getQuizzesForStudent(user);
+    const submissions = [];
+    // A list cannot establish the document ID invariant. Read only this user's
+    // deterministic IDs, bounding concurrency for a full cohort.
+    for (let i = 0; i < eligible.length; i += 10) {
+      const results = await Promise.allSettled(eligible.slice(i, i + 10)
+        .map(quiz => this.getMySubmission(quiz.quizId, user)));
+      for (const result of results) {
+        if (result.status === 'fulfilled') {
+          if (result.value) submissions.push(result.value);
+        } else if (result.reason.code === 'permission-denied') {
+          // Missing documents also fail the ownership rule. Never infer write
+          // permission or discard the remaining readable history on this result.
+          console.warn('Quiz submission unavailable for this student.', result.reason);
+        } else {
+          throw result.reason;
+        }
+      }
+    }
+    return submissions;
   },
 
   async submitQuizAttempt(quizId, answersMap = {}, actorUser = null) {
@@ -859,10 +886,8 @@ const QuizService = {
 
     const subId = this.getSubmissionId(quizId, uid);
     const subRef = this.db.collection('quizSubmissions').doc(subId);
-    const existing = await subRef.get();
-    if (existing.exists) {
-      throw new Error('You have already submitted this quiz.');
-    }
+    // Missing documents are unreadable. The immutable create rule checks
+    // nonexistence atomically and forbids student updates to a submitted ID.
 
     const serverTimestamp = (window.firebase && firebase.firestore && firebase.firestore.FieldValue)
       ? firebase.firestore.FieldValue.serverTimestamp()
@@ -888,7 +913,15 @@ const QuizService = {
       submittedAt: serverTimestamp
     };
 
-    await subRef.set(payload);
+    try {
+      await subRef.set(payload);
+    } catch (error) {
+      if (error.code === 'permission-denied') {
+        const prior = await this.getMySubmission(quizId, user).catch(() => null);
+        if (prior) throw new Error('You have already submitted this quiz.', { cause: error });
+      }
+      throw error;
+    }
     return {
       submissionId: subId,
       status: 'SUBMITTED_PENDING_GRADE',

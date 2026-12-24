@@ -1,0 +1,69 @@
+{
+  "role": "LAB_ASSISTANT",
+  "visits": [
+    {
+      "name": "laboratory-assigned",
+      "route": "#/laboratory",
+      "textLength": 305,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "laboratory-assigned-1440x900.jpg",
+          "sha256": "820f78f2e44c2a015238317cc7c3a03f493f2db0be0e6fe71b89afde95703b2b"
+        },
+        {
+          "file": "laboratory-assigned-1920x1080.jpg",
+          "sha256": "fa34ecfa8c125176f35e8a98d9077764646d25faf81e3a3ae8efac1e48131d65"
+        },
+        {
+          "file": "laboratory-assigned-1366x768.jpg",
+          "sha256": "ba8078a2c17394cec6e85ba888de63452dc6d239d1c984b2ca59fcf80b25262a"
+        },
+        {
+          "file": "laboratory-assigned-1024x768.jpg",
+          "sha256": "373c23c648bdd06bff6a8521cf1d3d8d2796863659a08eb5e4f98147b3de718b"
+        },
+        {
+          "file": "laboratory-assigned-768x1024.jpg",
+          "sha256": "7d378dd8347150290e3e00e071def9238f07d6a71363f07e0d65f699e06c480f"
+        },
+        {
+          "file": "laboratory-assigned-390x844.jpg",
+          "sha256": "488dcf6fee4e045bc27cdf26822f7842ae701c9a2602d147b1a064a5a71ac2ad"
+        },
+        {
+          "file": "laboratory-assigned-360x800.jpg",
+          "sha256": "882b7b984b596e05f536d9c04efc8839eea868489e51c040b8d44a600d9e315b"
+        }
+      ]
+    }
+  ],
+  "events": {},
+  "checks": {
+    "uat": true,
+    "signedIn": "LAB_ASSISTANT"
+  },
+  "probes": {},
+  "unavailable": [],
+  "routes": [
+    "dashboard",
+    "laboratory",
+    "digital-learning",
+    "lab-problem-report",
+    "my-lab-reports",
+    "notifications",
+    "profile",
+    "change-password"
+  ],
+  "regressions": {
+    "laboratory assignment, detail and selection": {
+      "passed": true
+    },
+    "mobile navigation": {
+      "passed": true
+    }
+  }
+}

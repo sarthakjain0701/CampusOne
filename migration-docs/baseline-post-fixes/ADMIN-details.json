@@ -1,0 +1,92 @@
+{
+  "role": "ADMIN",
+  "visits": [
+    {
+      "name": "students-loading",
+      "route": "#/students",
+      "textLength": 392,
+      "tables": 1,
+      "forms": 0,
+      "charts": 0,
+      "flags": [
+        "Loading"
+      ],
+      "images": [
+        {
+          "file": "students-loading-1440x900.jpg",
+          "sha256": "e411fa9dc0646fdd72b05c41d5cb6a938baf90446cb60e707f83fa4fe37ae43a"
+        },
+        {
+          "file": "students-loading-1920x1080.jpg",
+          "sha256": "9b434b2eec59ae7a65ee50a8e660b267a8310eee906df57d0b2e28383460ebb5"
+        },
+        {
+          "file": "students-loading-1366x768.jpg",
+          "sha256": "842bca192ddfceea7859570fdc1d87d3f22a7c1741b1296c22686ce664550644"
+        },
+        {
+          "file": "students-loading-1024x768.jpg",
+          "sha256": "5499e5dc5dcc3cd0a0c0252b1a6fffa3874459c32a4b65c704ac524a42d0b422"
+        },
+        {
+          "file": "students-loading-768x1024.jpg",
+          "sha256": "89f98f6b50b88738881a931041edee6eeec448933b20f4472be0e2e5dfbb2156"
+        },
+        {
+          "file": "students-loading-390x844.jpg",
+          "sha256": "55e4e7ff08ac2dc73868b230a85b37e70f2d05b6fe9e743127a39ba684cd9ca0"
+        },
+        {
+          "file": "students-loading-360x800.jpg",
+          "sha256": "b266e0fc44d769381379f1d6db5f268fdfa4ccd7eaf2b23793ebe304f11e26ec"
+        }
+      ]
+    }
+  ],
+  "events": {},
+  "checks": {
+    "uat": true,
+    "signedIn": "ADMIN",
+    "departmentsReplacementsIn750ms": 0,
+    "classesReplacementsIn750ms": 0,
+    "subjectsReplacementsIn750ms": 0
+  },
+  "probes": {},
+  "unavailable": [],
+  "routes": [
+    "dashboard",
+    "mark-attendance",
+    "attendance-history",
+    "admin-lab-reports",
+    "digital-learning",
+    "quizzes",
+    "admin-leave-management",
+    "timetable",
+    "exam-results",
+    "mid-term-marks",
+    "holiday-calendar",
+    "digital-id",
+    "exam-form-management",
+    "students",
+    "faculty",
+    "admin-management",
+    "departments",
+    "subjects",
+    "classes",
+    "assignments",
+    "reports",
+    "notifications",
+    "profile",
+    "settings",
+    "change-password",
+    "admin-category/student-management",
+    "admin-category/faculty-management",
+    "admin-category/academic-management",
+    "admin-category/attendance",
+    "admin-category/examination",
+    "admin-category/digital-learning",
+    "admin-category/reports-analytics",
+    "admin-category/campus-operations",
+    "admin-category/system-administration"
+  ]
+}

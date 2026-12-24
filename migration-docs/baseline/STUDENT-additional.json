@@ -1,0 +1,297 @@
+{
+  "role": "STUDENT",
+  "visits": [
+    {
+      "name": "section-courses",
+      "route": "#/digital-learning",
+      "workspace": "lms",
+      "textLength": 359,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "section-courses-1440x900.jpg",
+          "sha256": "c8f840ab7465ae8e64a2fa92507c3271b009fbba3536a9ee22fc7d052ea83b3f"
+        },
+        {
+          "file": "section-courses-1920x1080.jpg",
+          "sha256": "c346606c688fdbb1bb8a3d8122be120dfb5e3924046d6bbf35be9ff293fa371c"
+        },
+        {
+          "file": "section-courses-1366x768.jpg",
+          "sha256": "6aa679f567d30c124471c89ad861c5094287e2b39ccd26b793e4992dd71e6d1b"
+        },
+        {
+          "file": "section-courses-1024x768.jpg",
+          "sha256": "d7d7d71f620c26c8201f5cceafc545237986ae05fa70b2feb9b350d8a2109c7b"
+        },
+        {
+          "file": "section-courses-768x1024.jpg",
+          "sha256": "71f04467d17d3524d14f672262e99c561eeef1c629ca5e5be876905b8b705139"
+        },
+        {
+          "file": "section-courses-390x844.jpg",
+          "sha256": "a0b0c5c71ff95396ec186a994c1db009262c35177f262ef0b6fb5b4cb0a940d4"
+        },
+        {
+          "file": "section-courses-360x800.jpg",
+          "sha256": "7a7e03a6387d8a0f38e3b429f79bfaf7a4fa3943fff02c97fa2ca14f7840510f"
+        }
+      ]
+    },
+    {
+      "name": "section-materials",
+      "route": "#/digital-learning",
+      "workspace": "lms",
+      "textLength": 550,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "section-materials-1440x900.jpg",
+          "sha256": "ebbfd7cb18b25e1ee19d77967077d2067eaecb7716b0a1bc449f97ff82b42e9a"
+        },
+        {
+          "file": "section-materials-1920x1080.jpg",
+          "sha256": "f59e87115a33640264167ac6a9827082b0cb105c4f47e615992dd3c5d6196287"
+        },
+        {
+          "file": "section-materials-1366x768.jpg",
+          "sha256": "e5773696dc6795a8ab92b4e5b643503f384644759f24aad2f2f128e9749c6da5"
+        },
+        {
+          "file": "section-materials-1024x768.jpg",
+          "sha256": "2b235fa6a545cec5d5278d002c2980f3e11129d6f64563c8fbc10590a6de5427"
+        },
+        {
+          "file": "section-materials-768x1024.jpg",
+          "sha256": "977fdfb4b54510ba8c384c9b84eb092ae938e6cd6cb224d46a98fc2dd900a2bd"
+        },
+        {
+          "file": "section-materials-390x844.jpg",
+          "sha256": "002292549a516adae115fb9efb150fce74d30775b7f04d61d85b748fa9ca9535"
+        },
+        {
+          "file": "section-materials-360x800.jpg",
+          "sha256": "d0fbf4aa2e206165929e9871dc240cfef91c3165757ac5ea195a3bd0570898b5"
+        }
+      ]
+    },
+    {
+      "name": "section-assignments",
+      "route": "#/digital-learning",
+      "workspace": "lms",
+      "textLength": 506,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "section-assignments-1440x900.jpg",
+          "sha256": "e937129cc7c030e66185d8b45ad14e211c87da02afd8b4062b87824a8d65dc0e"
+        },
+        {
+          "file": "section-assignments-1920x1080.jpg",
+          "sha256": "a1dcb906577bc4eff2000a843ab4cb1e1959a293fb985526e37c432385e14329"
+        },
+        {
+          "file": "section-assignments-1366x768.jpg",
+          "sha256": "f56bc8ce72068cc12a4fa821fb17c1d16607c6dfe0c892bb00dfb7dbccf082b7"
+        },
+        {
+          "file": "section-assignments-1024x768.jpg",
+          "sha256": "9b0bc50ddd93a02b89b4c20c50df2f4addddaa985e6f548bdcb303da1e4ae3a1"
+        },
+        {
+          "file": "section-assignments-768x1024.jpg",
+          "sha256": "90b3dfd0f84b51357b4ef719cfed3065c05123d122e3f2683afce13fc62eb106"
+        },
+        {
+          "file": "section-assignments-390x844.jpg",
+          "sha256": "677c33b1c24cacc7ebb5f82cb03e9bbed9e0bdfeb265cfca868cb70da2ba9cb3"
+        },
+        {
+          "file": "section-assignments-360x800.jpg",
+          "sha256": "486bcd6960d016d930fcb26a2d998be6d094cc34f358a55a2296e4a0064de9d6"
+        }
+      ]
+    },
+    {
+      "name": "section-videos",
+      "route": "#/digital-learning",
+      "workspace": "lms",
+      "textLength": 508,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "section-videos-1440x900.jpg",
+          "sha256": "7d5b3cb45c70400ea5337784aa3b8360c9bfbd7edd09a8d9590234b5230139da"
+        },
+        {
+          "file": "section-videos-1920x1080.jpg",
+          "sha256": "e288d694c9a027da86b3ab719132febd01a2a4c1f65dbc6ba47d15647023844b"
+        },
+        {
+          "file": "section-videos-1366x768.jpg",
+          "sha256": "10c023e6c75ec69aff718ae725704d1fe727412eaa96500a9900e175a281910d"
+        },
+        {
+          "file": "section-videos-1024x768.jpg",
+          "sha256": "3a41b4b7ae9172cebc3f641ef2a5904d364b9cd0ca47c87ff81cff0f68ed4477"
+        },
+        {
+          "file": "section-videos-768x1024.jpg",
+          "sha256": "e6d1a51b161ff8125af33f1d37be302f7b379215258e07ab639d48074da96077"
+        },
+        {
+          "file": "section-videos-390x844.jpg",
+          "sha256": "f9787cc318f6008dd00f83ab8ac61cfdd709a80225167431d1e7271b0f19671c"
+        },
+        {
+          "file": "section-videos-360x800.jpg",
+          "sha256": "d039231bce5fccd2711f28aa687793df717df1c14f2f4c02dea6feba9f60bc5f"
+        }
+      ]
+    },
+    {
+      "name": "section-lab",
+      "route": "#/digital-learning",
+      "workspace": "lms",
+      "textLength": 522,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "section-lab-1440x900.jpg",
+          "sha256": "7344ca01d0e1c39d1bb254935b97639b18ab5ce7f959ea2a26644b2e1171d5a2"
+        },
+        {
+          "file": "section-lab-1920x1080.jpg",
+          "sha256": "76b4a3f8ec2768faaa6a5bf3e4e0e36aa7639bc309cd72852937f79b5b449c29"
+        },
+        {
+          "file": "section-lab-1366x768.jpg",
+          "sha256": "f96b7e8b18a3ac92fd5d024c6f21af767dfd1e3cd9db9cd58deead65e9bc0c63"
+        },
+        {
+          "file": "section-lab-1024x768.jpg",
+          "sha256": "fd31b7d8cc583da9914d37071d676b7b883db622736253a3f47a90e6918a964f"
+        },
+        {
+          "file": "section-lab-768x1024.jpg",
+          "sha256": "35209de03460c1a76a36d8c086b00d7aaeb470cdbf7ee824db2bcfbc01a8ca7d"
+        },
+        {
+          "file": "section-lab-390x844.jpg",
+          "sha256": "7fdf01a743ffe631efb71d30a6ad58c2fd751c76ebbc5e339edc311f2449f9fc"
+        },
+        {
+          "file": "section-lab-360x800.jpg",
+          "sha256": "488483b16f3a41091c17c1cca0d9a987fc1f07c4ae1bfac793b09e9a8222227e"
+        }
+      ]
+    },
+    {
+      "name": "section-quizzes",
+      "route": "#/digital-learning",
+      "workspace": "lms",
+      "textLength": 502,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "section-quizzes-1440x900.jpg",
+          "sha256": "2fb5ad1b8446843309f2975c33dac41203d1cf010118608135e820c270cd52e0"
+        },
+        {
+          "file": "section-quizzes-1920x1080.jpg",
+          "sha256": "2287d4b1cdd236bd346c3bf519b6544ee05505f08896e29260c1b61438c2f44e"
+        },
+        {
+          "file": "section-quizzes-1366x768.jpg",
+          "sha256": "a8174e1cb0f2118d945f8b774234bf94f1288e05323d14f08c2e35caaf8965a3"
+        },
+        {
+          "file": "section-quizzes-1024x768.jpg",
+          "sha256": "d881d8d6c3e68115fab1e16e3f6f94619422d8f6d3a96168bcef52ca7b932b60"
+        },
+        {
+          "file": "section-quizzes-768x1024.jpg",
+          "sha256": "64bb3e5c6ecfc1ad5d930d79c2a4ed008a9c8ce71573c62724ff5ac015bde16e"
+        },
+        {
+          "file": "section-quizzes-390x844.jpg",
+          "sha256": "6576d56a9ca802aed27e131ed679ebefb0bb303196020b32f93801e9ddf841b6"
+        },
+        {
+          "file": "section-quizzes-360x800.jpg",
+          "sha256": "9c4f0ed2e40e3009fb52d49f4da4678703965ed7ac858af8e9b4c929d81af01f"
+        }
+      ]
+    },
+    {
+      "name": "settings-denied",
+      "route": "#/__access_denied_settings__",
+      "workspace": "lms",
+      "textLength": 138,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [
+        "Access Denied"
+      ],
+      "images": [
+        {
+          "file": "settings-denied-1440x900.jpg",
+          "sha256": "ef1b98b3d82d2f7e34a31ba217f42a7b8ef537510de67a2cc56ae819930668c0"
+        },
+        {
+          "file": "settings-denied-390x844.jpg",
+          "sha256": "9c4e6bde71f81d3a7e6feee0e5de077910469fd361693be715cd791d511c27c8"
+        }
+      ]
+    }
+  ],
+  "events": {},
+  "checks": {
+    "uat": true,
+    "signedIn": "STUDENT"
+  },
+  "probes": {
+    "quizzes": {
+      "replacements": 20,
+      "stop": "render limit"
+    }
+  },
+  "unavailable": [],
+  "routes": [
+    "dashboard",
+    "attendance-history",
+    "digital-learning",
+    "quizzes",
+    "timetable",
+    "exam-results",
+    "mid-term-marks",
+    "hall-ticket",
+    "holiday-calendar",
+    "library",
+    "exam-form",
+    "digital-id",
+    "notifications",
+    "profile",
+    "change-password",
+    "mark-attendance"
+  ]
+}

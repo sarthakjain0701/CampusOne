@@ -1,0 +1,81 @@
+{
+  "role": "STUDENT",
+  "visits": [
+    {
+      "name": "quizzes-cohort",
+      "route": "#/quizzes",
+      "workspace": "lms",
+      "textLength": 448,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "quizzes-cohort-1440x900.jpg",
+          "sha256": "6b8b551ff15dc8ba1ceba58c3c6f4f6a7e9219771ed5ec05283c0c662e0730f2"
+        },
+        {
+          "file": "quizzes-cohort-1920x1080.jpg",
+          "sha256": "6de210bbf0397a6b9f9967d50bc2c573f00ac7a5560555a4cf40fcc4487cd75c"
+        },
+        {
+          "file": "quizzes-cohort-1366x768.jpg",
+          "sha256": "e2a1fe571402eb5a8afa2d6b2b1d9a5600004ab6f00f98d84efdc414bff849f8"
+        },
+        {
+          "file": "quizzes-cohort-1024x768.jpg",
+          "sha256": "b85c761475ac8928d47f56e3a24a97506193992725d37bead845a7fa01201a12"
+        },
+        {
+          "file": "quizzes-cohort-768x1024.jpg",
+          "sha256": "c17075dd2fa891f30b812fa116d92d9d24e2ce6113b7ea83d1425cf49be12e89"
+        },
+        {
+          "file": "quizzes-cohort-390x844.jpg",
+          "sha256": "d08ed90dd9ff8a0ca38f7db188fadb7179b356626088cb44fdb791e1514e1277"
+        },
+        {
+          "file": "quizzes-cohort-360x800.jpg",
+          "sha256": "d6d3312df7a94ad27b1b8a8a194256c0864a5ae9e66d90f808756f109c835dc0"
+        }
+      ]
+    }
+  ],
+  "events": {
+    "stabilization | warning | Quiz submission unavailable for this student. FirebaseError: evaluation error at L899:22 for 'get' @ L899, false for 'get' @ L1130, Null value error. for 'get' @ L899, false f": 2,
+    "stabilization | requestfailed | local:8080 net::ERR_ABORTED": 5
+  },
+  "checks": {
+    "uat": true,
+    "signedIn": "STUDENT"
+  },
+  "probes": {},
+  "unavailable": [],
+  "routes": [
+    "dashboard",
+    "attendance-history",
+    "digital-learning",
+    "quizzes",
+    "timetable",
+    "exam-results",
+    "mid-term-marks",
+    "hall-ticket",
+    "holiday-calendar",
+    "library",
+    "exam-form",
+    "digital-id",
+    "notifications",
+    "profile",
+    "change-password",
+    "mark-attendance"
+  ],
+  "stabilization": {
+    "eligible list, history and deadlines": true,
+    "Firestore submission is immutable": true,
+    "peer, answer key and ineligible reads denied": true,
+    "explicit enrollment across subject batches": true,
+    "student academic writes fail without mock changes": true,
+    "logout clears private quiz state": true
+  }
+}

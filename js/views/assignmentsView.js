@@ -9,8 +9,8 @@ const AssignmentsView = {
   classes: [],
   loading: true,
 
-  afterRender() {
-    if (this.loading) {
+  afterRender(entering) {
+    if (entering || this.loading) {
       this.fetchData();
     }
   },
@@ -18,9 +18,11 @@ const AssignmentsView = {
   async fetchData() {
     try {
       this.faculty = typeof facultyService !== 'undefined' ? (facultyService.getFaculty ? facultyService.getFaculty() : []) : [];
-      this.subjects = typeof subjectService !== 'undefined' ? (subjectService.getSubjects ? subjectService.getSubjects() : []) : [];
-      this.classes = typeof classService !== 'undefined' ? (classService.getClasses ? classService.getClasses() : []) : [];
-      this.assignments = await assignmentService.getAssignments();
+      [this.subjects, this.classes, this.assignments] = await Promise.all([
+        subjectService.getSubjectsFromFirestore(),
+        classService.getClassesFromFirestore(),
+        assignmentService.getAssignments()
+      ]);
       this.loading = false;
       App.renderCurrentView();
     } catch (err) {

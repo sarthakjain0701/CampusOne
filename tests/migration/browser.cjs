@@ -1,0 +1,381 @@
+// Phase 2. In-memory browser contexts only. No saved cookies, traces or response bodies.
+const {spawn} = require('node:child_process');
+const {createHash,randomBytes} = require('node:crypto');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const {chromium} = require(process.env.PLAYWRIGHT_PATH);
+const emulator = global.fetch;
+require('./guard.cjs');
+const phase25=process.env.PHASE25;
+const regression=require('./phase25.cjs');
+assert.ok(!phase25 || ['before','measure','checks','post','stabilize'].includes(phase25));
+const post=phase25==='post';
+const out = process.env.TEST_RESULTS+(phase25?'/'+phase25:'');
+fs.mkdirSync(out,{recursive:true});
+assert.equal(process.env.TEST_RESULTS, __dirname+'/node_modules/.runtime/results');
+const origin = 'http://127.0.0.1:52749';
+const base = origin+'/?uat=1';
+const password = randomBytes(18).toString('hex');
+const roles = ['ADMIN','FACULTY','STUDENT','LAB_ASSISTANT','LIBRARIAN'];
+const screens = [[1440,900],[1920,1080],[1366,768],[1024,768],[768,1024],[390,844],[360,800]];
+const loopRisks = ['quizzes','leave-management','leave-approvals','admin-leave-management'];
+const digest = data => createHash('sha256').update(data).digest('hex');
+const delay = ms => new Promise(resolve => setTimeout(resolve,ms));
+const account = role => 'baseline.'+role.toLowerCase()+'@poornima.org';
+const safety = {project:'demo-campusone',worker:'loopback',serviceWorkers:'blocked',assets:{}};
+const supplement=process.env.BASELINE_EXTRA==='1';
+const detail=process.env.BASELINE_EXTRA==='2';
+const publicFiles = new Set(['index.html','js/config.js',...fs.readFileSync('index.html','utf8').matchAll(/(?:src|href)="((?:css|js|assets)\/[^"]+)"/g)].map(v=>typeof v==='string'?v:v[1]));
+for (const dir of ['images','logo']) for(const file of fs.readdirSync('assets/'+dir)) publicFiles.add('assets/'+dir+'/'+file);
+async function seed(path,data) {
+  function field(v){
+    if(Array.isArray(v))return {arrayValue:{values:v.map(field)}};
+    if(typeof v==='object')return {mapValue:{fields:Object.fromEntries(Object.entries(v).map(([key,val])=>[key,field(val)]))}};
+    return typeof v==='number'?{integerValue:String(v)}:typeof v==='boolean'?{booleanValue:v}:{stringValue:v};
+  }
+  const fields=field(data).mapValue.fields;
+  const r = await fetch('http://127.0.0.1:8080/v1/projects/demo-campusone/databases/(default)/documents/'+path,{
+    method:'PATCH', headers:{authorization:'Bearer owner','content-type':'application/json'},body:JSON.stringify({fields})});
+  assert.ok(r.ok,'Local Firestore seed HTTP '+r.status);
+}
+async function fixtures(){
+  for(const role of roles) {
+    const email=account(role);
+    const r=await emulator('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-local-uat-api-key',{
+      method:'POST',redirect:'error',headers:{'content-type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});
+    assert.ok(r.ok,'Local Auth signup HTTP '+r.status);
+    const uid=(await r.json()).localId;
+    const profile={uid,email,name:'Demo '+role.replace('_',' '),role,status:'ACTIVE',mustChangePassword:false};
+    await seed('users/'+uid,{...profile,role:role.toLowerCase(),status:'active'});
+    const col=role==='ADMIN'?'admins':role==='STUDENT'?'authorizedUsers':'faculties';
+    await seed(col+'/'+email,{...profile,semester:2,section:'A',department:'CSE',classId:'CLS001',programme:'B.Tech',
+      ...(role==='STUDENT'?{registrationNumber:'DEMO001',registrationNo:'DEMO001'}:{employeeId:'TEST-'+role})});
+  }
+  await seed('departments/CSE',{name:'Computer Science',code:'CSE',status:'ACTIVE'});
+  await seed('classes/CLS001',{name:'Demo Section A',department:'CSE',semester:2,section:'A',status:'ACTIVE'});
+  await seed('subjects/SUB001',{name:'Demo Subject',code:'DEMO101',department:'CSE',semester:2,status:'ACTIVE'});
+}
+function safe(message) {
+  return String(message).replace(/https?:\/\/[^\s"']+/g,'[url]').replace(/[\w.+-]+@[\w.-]+/g,'[email]')
+    .replace(/(?:Bearer\s+)?[\w.-]{25,}/g,'[id]').replace(/\s+/g,' ').slice(0,175);
+}
+async function exercise(browser,role) {
+  const extras=supplement && role!=='LIBRARIAN';
+  const log={role,visits:[],events:{},checks:{},probes:{},unavailable:[]};
+  let step='login';
+  function event(kind,msg) {
+    const key=step+' | '+kind+' | '+safe(msg);
+    log.events[key]=(log.events[key]||0)+1;
+  }
+  const context=await browser.newContext({viewport:{width:1440,height:900},timezoneId:'Asia/Kolkata',locale:'en-US',serviceWorkers:'block'});
+  const page=await context.newPage();
+  page.setDefaultTimeout(3500);
+  const flush=()=>fs.writeFileSync(out+'/'+role+(detail?'-details':extras?'-additional':'')+'.json',JSON.stringify(log,null,2)+'\n');
+  const label=url=>url.origin===origin?url.pathname:url.hostname==='127.0.0.1'?'local:'+url.port:url.hostname+url.pathname.slice(0,70);
+  await context.route('**/*',async route=>{
+    const req=route.request(),url=new URL(req.url());
+    try{
+      const path=url.pathname.slice(1)||'index.html';
+      if(url.origin===origin && req.method()==='GET' && publicFiles.has(path)){
+        return await route.continue();
+      }
+      if(url.protocol==='https:' && req.method()==='GET'){
+        const local=__dirname+'/node_modules/.runtime/assets/'+digest(req.url());
+        if(fs.existsSync(local)){
+          const bytes=fs.readFileSync(local);
+          safety.assets[digest(req.url())]=digest(bytes);
+          const contentType=url.hostname==='fonts.gstatic.com'?'font/woff2':url.hostname==='fonts.googleapis.com'?'text/css':url.hostname==='encrypted-tbn0.gstatic.com'?'image/jpeg':'application/javascript';
+          return await route.fulfill({body:bytes,contentType,headers:{'access-control-allow-origin':'*'}});
+        }
+      }
+      if(url.origin==='http://127.0.0.1:9099' && url.pathname.startsWith('/identitytoolkit.googleapis.com/') ||
+         url.origin==='http://127.0.0.1:8080' && decodeURIComponent(req.url()).includes('projects/demo-campusone/databases/(default)') ||
+         url.origin==='http://127.0.0.1:8787' && url.pathname==='/api/time' && req.method()==='GET') return await route.continue();
+      event('blocked',label(url)); await route.abort('blockedbyclient');
+    } catch { if(!page.isClosed()) event('interception',label(url)); }
+  });
+  await context.routeWebSocket('**/*',socket=>socket.close());
+  page.on('console',m=>{if(['warning','error'].includes(m.type()))event(m.type(),m.text())});
+  page.on('pageerror',e=>event('uncaught',e.message));
+  page.on('requestfailed',r=>event('requestfailed',label(new URL(r.url()))+' '+r.failure()?.errorText));
+  page.on('response',r=>{if(r.status()>=400)event('http',label(new URL(r.url()))+' '+r.status())});
+  page.on('dialog',async d=>{event('dialog',d.type());await d.dismiss()});
+  const dir=out+'/'+role.toLowerCase();
+  fs.mkdirSync(dir,{recursive:true});
+  async function capture(name, matrix=screens){
+    const row=await page.evaluate(()=> {
+      const el=document.querySelector('#view-container')||document.querySelector('#app');
+      const text=el.innerText;
+      return {route:location.hash,workspace:document.querySelector('#app').dataset.workspace,
+        textLength:text.length, tables:el.querySelectorAll('table').length,forms:document.querySelectorAll('form').length,
+        charts:el.querySelectorAll('canvas').length,
+        flags:['Page Not Found','Access Denied','Loading','No data','Failed','Coming Soon','No records','No results','Error','No active'].filter(s=>text.toLowerCase().includes(s.toLowerCase()))};
+    });
+    assert.ok(row.textLength>0,'Empty screen');
+    const item={name,...row,images:[]};
+    log.visits.push(item);
+    for(const [width,height] of matrix){
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>document.fonts.ready.then(()=>true));
+      if(phase25==='checks' && name.startsWith('reports-')){
+        await page.locator('#rpt-results-area table').evaluate(table=>table.scrollIntoView({block:'center',behavior:'instant'}));
+        await delay(200);
+      }
+      if(phase25){
+        if(width===1024 || width===390)await delay(260);
+        const issues=await page.evaluate(regression.inspectWidth);
+        if(issues.length)((log.widths??={})[name]??={})[width]=issues;
+      }
+      const file=name+'-'+width+'x'+height+'.jpg';
+      const bytes=await page.screenshot({type:'jpeg',quality:87,path:dir+'/'+file,timeout:6000});
+      item.images.push({file,sha256:digest(bytes)});
+    }
+    await page.setViewportSize({width:1440,height:900});
+    flush();
+  }
+  const extra=[screens[0],screens[5]];
+  async function click(selector,name,condition) {
+    try {
+      if(extras) await page.locator(selector).first().press('Enter');
+      else await page.locator(selector).first().click({timeout:2400});
+      await page.waitForTimeout(370);
+      if(condition) await page.locator(condition).first().waitFor({state:'visible',timeout:800});
+      await capture(name,post || extras || role==='LIBRARIAN' && name.includes('Modal')?screens:extra);
+    } catch(e) {log.unavailable.push(name+' '+safe(e.message.split('\n')[0]));}
+    if(await page.locator('#pams-add-book-modal').count()) await page.locator('#pams-add-book-modal button').first().click();
+    if(await page.locator('#global-modal-backdrop.active').count()) await page.locator('.btn-close-modal').first().click({timeout:1000});
+    await page.keyboard.press('Escape');
+  }
+  try{
+    await page.goto(base,{waitUntil:'domcontentloaded'});
+    await page.waitForSelector('#login-email');
+    log.checks.uat=await page.evaluate(()=>window.PAMS_CONFIG.LOCAL_UAT_MODE && firebase.app().options.projectId==='demo-campusone' && firebase.apps.length===1 && !PAMS_CONFIG.FCM_VAPID_PUBLIC_KEY && !FirebaseService.storage);
+    assert.equal(log.checks.uat,true);
+    if((!phase25 || post) && role==='ADMIN' && !extras && !detail) await capture('login');
+    await page.fill('#login-email',account(role));
+    await page.fill('#login-password',password);
+    await page.click('#btn-login-submit');
+    await page.waitForSelector('#view-container',{timeout:10000});
+    await page.waitForTimeout(3500);
+    log.checks.signedIn=await page.evaluate(()=>authService.getCurrentRole());
+    assert.equal(log.checks.signedIn,role);
+    const routes=await page.evaluate(role=>[
+      ...App.getNavigationForRole(role).map(x=>x.id),'change-password',
+      ...(role==='STUDENT'?['mark-attendance']:[]),
+      ...(role==='ADMIN'?DashboardAdmin.getAuthorizedCategories().map(c=>'admin-category/'+c.id):[])
+    ],role);
+    log.routes=routes;
+    console.log(role,'login OK, routes',routes.length);
+    if(phase25==='before' || phase25==='measure'){
+      await regression.measure({page,role,routes:routes.filter(id=>!id.startsWith('admin-category/') && (phase25==='measure' || !loopRisks.includes(id))),log,flush});
+      return;
+    }
+    if(phase25==='stabilize'){
+      step='stabilization';
+      await require('./phase26.cjs')({page,role,seed,log,capture,account,password,flush});
+      return;
+    }
+    if(phase25==='checks'){
+      await regression.targeted({page,role,routes,log,seed,capture,flush});
+      return;
+    }
+    if(detail) {
+      for(const route of ['departments','classes','subjects']){
+        step=route;
+        await page.evaluate(id=>App.navigateTo(id),route);
+        await page.waitForTimeout(300);
+        log.checks[route+'ReplacementsIn750ms']=await page.evaluate(()=>new Promise(resolve=>{
+          let count=0;
+          const observer=new MutationObserver(()=>count++);
+          observer.observe(document.querySelector('#view-container'),{childList:true});
+          setTimeout(()=>{observer.disconnect();resolve(count)},750);
+        }));
+        if(route==='departments' && !post){
+          await page.evaluate(()=>document.querySelector('[onclick*="DepartmentsView.openAddModal"]').click());
+          await page.locator('#add-dept-form').waitFor({state:'visible'});
+          await capture('departments-openAddModal');
+          await page.locator('.btn-close-modal').click();
+        }
+      }
+      step='loading';
+      await page.route('http://127.0.0.1:8080/**',async route=>{
+        await delay(4500);
+        if(!page.isClosed()) await route.fallback();
+      });
+      await page.goto(base+'#/students',{waitUntil:'domcontentloaded'});
+      await page.getByText('Loading Students...', {exact:true}).first().waitFor();
+      await capture('students-loading');
+      return;
+    }
+    if(extras) {
+      if(role==='ADMIN'){
+        for(const [route,action] of [['departments','DepartmentsView.openAddModal'],['classes','ClassesView.openAddModal'],['timetable','TimetableView.openAddMasterModal']]){
+          step=route;
+          await page.evaluate(id=>App.navigateTo(id),route);
+          await page.waitForTimeout(650);
+          if(route==='timetable'){
+            await page.locator('#tab-btn-weekly').press('Enter');
+            await page.waitForTimeout(800);
+            await capture('timetable-weekly');
+          }
+          await click('[onclick*="'+action+'"]',route+'-'+action.split('.')[1],'#global-modal-backdrop.active');
+        }
+        step='loading';
+        const cdp=await context.newCDPSession(page);
+        await cdp.send('Network.enable');
+        await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:2000,downloadThroughput:-1,uploadThroughput:-1});
+        await page.evaluate(()=>App.navigateTo('students'));
+        await page.waitForTimeout(70);
+        if(await page.getByText('Loading Students...', {exact:true}).count()) await capture('students-loading',extra);
+        else log.unavailable.push('Student loading indicator expired before capture');
+        await cdp.detach();
+      }
+      if(role==='STUDENT'){
+        for(const section of ['courses','materials','assignments','videos','lab','quizzes']){
+          step='section-'+section;
+          await page.evaluate(id=>App.openStudentLmsSection(id),section);
+          await page.waitForTimeout(550);
+          await capture(step);
+        }
+        step='denied';
+        await page.evaluate(()=>App.navigateTo('settings'));
+        await page.waitForTimeout(400);
+        await capture('settings-denied',extra);
+      }
+      for(const route of routes.filter(r=>loopRisks.includes(r))){
+        step=route;
+        const probe=log.probes[route]={replacements:0,stop:'timeout'};
+        const tab=await context.newPage();
+        let done;
+        const stopped=new Promise(resolve=>{done=resolve});
+        tab.on('console',m=>{
+          if(m.text()==='baseline-render-limit'){probe.replacements=20;probe.stop='render limit';done();}
+          else if(m.type()==='error')event('error',m.text());
+        });
+        tab.on('pageerror',e=>event('uncaught',e.message));
+        tab.on('requestfailed',r=>event('requestfailed',label(new URL(r.url()))+' '+r.failure()?.errorText));
+        tab.on('response',r=>{if(r.status()>=400)event('http',label(new URL(r.url()))+' '+r.status())});
+        await tab.addInitScript(()=>{
+          let changes=0;
+          const observer=new MutationObserver(records=>{
+            if(records.some(entry=>entry.target.id==='view-container' && entry.type==='childList') && ++changes===20){
+              observer.disconnect();
+              console.debug('baseline-render-limit');
+            }
+          });
+          observer.observe(document,{childList:true,subtree:true});
+        });
+        await tab.goto(base+'#/'+route,{waitUntil:'commit'});
+        await Promise.race([stopped,delay(3500)]);
+        await tab.close();
+        flush();
+      }
+      return;
+    }
+    for(const route of routes.filter(r=>post || !loopRisks.includes(r))){
+      step=route;
+      const name=route.replace('/','-');
+      try{
+        if(route!==routes[0]) {
+          await page.evaluate(id=>App.navigateTo(id),route);
+          await page.waitForTimeout(750);
+        }
+        assert.equal(await page.evaluate(()=>location.hash),'#/'+route);
+        await capture(name);
+        if(route===routes[0]){
+          await click('[onclick*="toggleNotificationDropdown"]','notifications-menu','#pams-notif-dropdown');
+          if(['ADMIN','STUDENT'].includes(role)){
+            const prefix=role==='ADMIN'?'admin':'stu';
+            await click('#'+prefix+'-profile-btn','profile-menu','#'+prefix+'-profile-dropdown');
+          }
+          if(role==='STUDENT'){
+            await page.setViewportSize({width:390,height:844});
+            await page.locator('button[onclick*="toggleSidebar"]').first().click();
+            await capture('mobile-sidebar',[[390,844],[360,800]]);
+            // capture() resets desktop width. Close the drawer at its mobile breakpoint.
+            if(post)await page.setViewportSize({width:390,height:844});
+            await page.evaluate(()=>{if(App.mobileSidebarOpen)App.toggleSidebar();App.switchStudentWorkspace('lms')});
+            if(post){
+              await page.setViewportSize({width:1440,height:900});
+              assert.ok(await page.evaluate(()=>!document.body.classList.contains('sidebar-collapsed')));
+            }
+            await page.waitForTimeout(850);
+            await capture('dashboard-lms');
+            await page.evaluate(()=>App.openAttendanceFromLms());
+            await page.waitForTimeout(500);
+            await page.goBack({timeout:2500});
+            await page.waitForTimeout(500);
+            log.checks.lmsBack=await page.evaluate(()=>[App.currentView,App.getStudentWorkspace()]);
+            await page.evaluate(()=>App.switchStudentWorkspace('erp'));
+            await page.waitForTimeout(350);
+          }
+        }
+        if(post && role==='STUDENT' && route==='digital-learning'){
+          for(const section of ['courses','materials','assignments','videos','lab','quizzes']){
+            await page.evaluate(id=>App.openStudentLmsSection(id),section);
+            await delay(550);
+            await capture('section-'+section);
+          }
+          await page.evaluate(()=>App.navigateTo('settings'));
+          await delay(400);
+          await capture('settings-denied',extra);
+        }
+        if(role==='ADMIN' || role==='LIBRARIAN'){
+          const modals={students:['StudentsView.openAddModal','BulkImportModal.open','StudentsView.openPromotionModal'],
+            faculty:['FacultyView.openAddModal','BulkImportModal.open'],'admin-management':['AdminManagementView.openAddModal'],
+            departments:['DepartmentsView.openAddModal'],subjects:['SubjectsView.openAddModal'],classes:['ClassesView.openAddModal'],
+            'library-books':['LibraryBooksView.openAddBookModal'],'exam-form-management':['ExamFormManagementView.openCreatePeriodModal'],
+            timetable:['TimetableView.openAddExceptionModal'],'digital-learning':['DigitalLearningView.openUploadModal']};
+          for(const action of modals[route]||[]) await click('[onclick*="'+action+'"]',name+'-'+action.split('.')[1],route==='library-books'?'#pams-add-book-modal':'#global-modal-backdrop.active');
+          if(post && role==='ADMIN' && route==='timetable'){
+            await page.locator('#tab-btn-weekly').press('Enter');
+            await delay(800);
+            await capture('timetable-weekly');
+            await click('[onclick*="TimetableView.openAddMasterModal"]','timetable-openAddMasterModal','#global-modal-backdrop.active');
+          }
+          if(route==='reports') await click('[onclick*="generateReport"]','reports-generated');
+        }
+      } catch(e) {log.unavailable.push(name+' '+safe(e.message.split('\n')[0]));}
+      flush();
+    }
+    step='refresh';
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForTimeout(1100);
+    log.checks.refresh=await page.evaluate(()=>[authService.getCurrentRole(),location.hash,!!firebase.auth().currentUser]);
+    step='logout';
+    await page.evaluate(()=>App.logout());
+    await page.locator('#modal-footer button').last().click();
+    await page.waitForTimeout(650);
+    log.checks.logout=await page.evaluate(()=>[!!document.querySelector('#login-email'),!localStorage.getItem('pas_session_user'),!firebase.auth().currentUser]);
+    console.log(role,log.visits.length,'states',log.unavailable.length,'misses');
+  } catch(e) {
+    event('harness',e.message.split('\n')[0]); console.log(role,'failed',Object.keys(log.events).slice(-4));process.exitCode=1;
+  } finally {flush();await context.close();}
+}
+async function run(){
+  const http=spawn('python3',['-B','-m','http.server','52749','--bind','127.0.0.1'],{stdio:'ignore'});
+  const worker=spawn(process.execPath,['--require','./tests/migration/guard.cjs','tests/uat_local_worker.mjs'],{stdio:'ignore',env:{...process.env,UAT_WORKER_PORT:'8787'}});
+  let browser;
+  try {
+    await fixtures();
+    const health=await emulator('http://127.0.0.1:8787/health',{redirect:'error'});
+    assert.equal((await health.json()).projectId,'demo-campusone');
+    browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,
+      args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']});
+    safety.browser=browser.version();
+    const queue=phase25==='stabilize'?['STUDENT','FACULTY','ADMIN']:detail?['ADMIN']:roles.filter(r=>!supplement || r!=='LAB_ASSISTANT');
+    if(post && process.env.CAPTURE_ROLE){
+      assert.ok(queue.includes(process.env.CAPTURE_ROLE));
+      queue.splice(0,queue.length,process.env.CAPTURE_ROLE);
+    }
+    // Stabilization cases change roster and academic fixtures between roles.
+    const workers=phase25==='stabilize'?[1]:post?[1,2,3]:[1,2];
+    await Promise.all(workers.map(async()=>{while(queue.length && (!process.exitCode || ["checks","stabilize"].includes(phase25)))await exercise(browser,queue.shift())}));
+    if(post && process.env.CAPTURE_ROLE){
+      const all=JSON.parse(fs.readFileSync(out+'/browser.json','utf8'));
+      assert.deepEqual({...safety,assets:{...all.assets,...safety.assets}},all);
+    }
+    else fs.writeFileSync(out+(detail?'/browser-details.json':supplement?'/browser-additional.json':'/browser.json'),JSON.stringify(safety,null,2)+'\n');
+  } finally {http.kill(); worker.kill(); await browser?.close();}
+}
+run().catch(e=>{console.error(safe(e.message));process.exitCode=1});

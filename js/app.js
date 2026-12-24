@@ -189,6 +189,7 @@ const App = {
   },
 
   renderLogin() {
+    this._renderedView = null;
     document.title = 'Sign In | CampusOne — Poornima Group of College';
     const appEl = document.getElementById('app');
     appEl.removeAttribute('data-role');
@@ -314,6 +315,7 @@ const App = {
           <!-- NAVBAR -->
           <header class="navbar">
             <div class="navbar-left">
+              <button class="nav-icon-btn staff-menu" aria-label="Toggle navigation" onclick="App.toggleSidebar()"><i data-lucide="menu"></i></button>
               <div class="page-title">${this.getPageTitle()}</div>
             </div>
 
@@ -618,6 +620,7 @@ const App = {
       'attendance-history': window.AttendanceHistoryView,
       'attendance-assignments': window.AttendanceAssignmentsView,
       'digital-learning': (user && user.role === 'LAB_ASSISTANT') ? window.DigitalLearningLabAssistantView : window.DigitalLearningView,
+      'laboratory': window.LaboratoryView,
       'quizzes': window.QuizView,
       'leave-management': window.FacultyLeaveView,
       'leave-approvals': window.LeaveApprovalView,
@@ -700,6 +703,15 @@ const App = {
       window.ExamFormView._clearExpiryTimer();
     }
 
+    // These controllers redraw while loading and on completion. Run their
+    // data hooks once per visit, after the usual listener cleanup above.
+    const entering = this._renderedView !== this.currentView;
+    this._renderedView = this.currentView;
+    if (!entering && [
+      'quizzes', 'leave-management', 'leave-approvals', 'admin-leave-management',
+      'departments', 'classes', 'subjects', 'laboratory'
+    ].includes(this.currentView)) return;
+
     const user = authService.getCurrentUser();
     if (this.currentView === 'dashboard') {
       if (user && user.role === 'ADMIN') {
@@ -749,7 +761,7 @@ const App = {
     } else if (this.currentView === 'timetable' && window.TimetableView && window.TimetableView.afterRender) {
       window.TimetableView.afterRender();
     } else if (this.currentView === 'assignments' && window.AssignmentsView && window.AssignmentsView.afterRender) {
-      window.AssignmentsView.afterRender();
+      window.AssignmentsView.afterRender(entering);
     } else if (this.currentView === 'departments' && window.DepartmentsView && window.DepartmentsView.afterRender) {
       window.DepartmentsView.afterRender();
     } else if (this.currentView === 'subjects' && window.SubjectsView && window.SubjectsView.afterRender) {
@@ -1146,7 +1158,8 @@ const App = {
     }
 
     if (!restored) {
-      if (window.DashboardStudent && window.DashboardStudent.resetSessionState) {
+      window.QuizView?.resetSessionState();
+    if (window.DashboardStudent && window.DashboardStudent.resetSessionState) {
         window.DashboardStudent.resetSessionState();
       }
       restored = {
@@ -1379,6 +1392,7 @@ const App = {
     this.studentWorkspaceState = null;
     this._attendancePushedFromLms = false;
     this.studentSubmenus = { attendance: false, examination: true, lmsResources: true };
+    window.QuizView?.resetSessionState();
     if (window.DashboardStudent && window.DashboardStudent.resetSessionState) {
       window.DashboardStudent.resetSessionState();
     }

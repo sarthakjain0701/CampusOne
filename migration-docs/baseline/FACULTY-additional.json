@@ -1,0 +1,40 @@
+{
+  "role": "FACULTY",
+  "visits": [],
+  "events": {},
+  "checks": {
+    "uat": true,
+    "signedIn": "FACULTY"
+  },
+  "probes": {
+    "quizzes": {
+      "replacements": 20,
+      "stop": "render limit"
+    },
+    "leave-management": {
+      "replacements": 20,
+      "stop": "render limit"
+    },
+    "leave-approvals": {
+      "replacements": 20,
+      "stop": "render limit"
+    }
+  },
+  "unavailable": [],
+  "routes": [
+    "dashboard",
+    "mark-attendance",
+    "attendance-history",
+    "digital-learning",
+    "quizzes",
+    "leave-management",
+    "leave-approvals",
+    "timetable",
+    "mid-term-marks",
+    "holiday-calendar",
+    "digital-id",
+    "notifications",
+    "profile",
+    "change-password"
+  ]
+}

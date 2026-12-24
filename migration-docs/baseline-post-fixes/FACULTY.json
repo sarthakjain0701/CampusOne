@@ -1,0 +1,632 @@
+{
+  "role": "FACULTY",
+  "visits": [
+    {
+      "name": "dashboard",
+      "route": "#/dashboard",
+      "textLength": 398,
+      "tables": 0,
+      "forms": 0,
+      "charts": 1,
+      "flags": [],
+      "images": [
+        {
+          "file": "dashboard-1440x900.jpg",
+          "sha256": "bf5d4f7152f5160fae54cb98618100f52a2bb48419f77ca9d4aa3726db721034"
+        },
+        {
+          "file": "dashboard-1920x1080.jpg",
+          "sha256": "20af2107bde4db07b832efb8cc9262e5c9bfc8824a32f32cd4cb35425528f3cf"
+        },
+        {
+          "file": "dashboard-1366x768.jpg",
+          "sha256": "c3606b2d740d568296d058929ef74c0e6a96c529725031214dfceb7b6c206c93"
+        },
+        {
+          "file": "dashboard-1024x768.jpg",
+          "sha256": "d3a7545ba9505a98ba9cc2314ba77107d4ab943e3f049a902efbbac9c8482f19"
+        },
+        {
+          "file": "dashboard-768x1024.jpg",
+          "sha256": "1a63904ae47ac89b49a3a365bf56fd0b93e987d76c1c0839d25bd480a76ffed5"
+        },
+        {
+          "file": "dashboard-390x844.jpg",
+          "sha256": "ff772cad78979344572ec201de5056dfe30ce398957390e59a2417dd4a0638e9"
+        },
+        {
+          "file": "dashboard-360x800.jpg",
+          "sha256": "b6c4c0a5af1ebe131f7e3dcce152a9ff1aecb948a3d7f0dee16418dc00fe3429"
+        }
+      ]
+    },
+    {
+      "name": "notifications-menu",
+      "route": "#/dashboard",
+      "textLength": 398,
+      "tables": 0,
+      "forms": 0,
+      "charts": 1,
+      "flags": [],
+      "images": [
+        {
+          "file": "notifications-menu-1440x900.jpg",
+          "sha256": "07255b7f7adc5b7a0083fcc19825dd8c50eeed461696afd11837c6eb26ea0921"
+        },
+        {
+          "file": "notifications-menu-1920x1080.jpg",
+          "sha256": "e44eab9132d56726795a93fb486b000185fd896f5c32aaf1ae38d9242c8716a5"
+        },
+        {
+          "file": "notifications-menu-1366x768.jpg",
+          "sha256": "0e2c264a58ddd03046ce179a9dd8e263a9534e83d3b36911eb3db288213a1b8e"
+        },
+        {
+          "file": "notifications-menu-1024x768.jpg",
+          "sha256": "ae2b47202aaf7cb5c7a7d0e1c625475310f1fe4e05ac485186afb9a0a339aeb3"
+        },
+        {
+          "file": "notifications-menu-768x1024.jpg",
+          "sha256": "a33b3882f6e712d5db12762793ca513fe96dee3bb48711e34dcf36f5fbe8200c"
+        },
+        {
+          "file": "notifications-menu-390x844.jpg",
+          "sha256": "fd830f5800d34901761d8ed70e7b999d39e8c8251d8fb51a8a3412f4a8650fad"
+        },
+        {
+          "file": "notifications-menu-360x800.jpg",
+          "sha256": "abe9a9f5ce40f358f1a2916ad2033c326203a00067439a93def380bf65933b7f"
+        }
+      ]
+    },
+    {
+      "name": "mark-attendance",
+      "route": "#/mark-attendance",
+      "textLength": 107,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [
+        "Access Denied"
+      ],
+      "images": [
+        {
+          "file": "mark-attendance-1440x900.jpg",
+          "sha256": "40083e050281f052a314014d2adb966e9b42286752f412bd7246ef01822d2466"
+        },
+        {
+          "file": "mark-attendance-1920x1080.jpg",
+          "sha256": "3245a9f59d620f11da1c76713a593231c73d97bae6522900de0ba47b50d74400"
+        },
+        {
+          "file": "mark-attendance-1366x768.jpg",
+          "sha256": "9630827824cf996ab6b7ba27a43e2c9ffc9a6ba02c1cdf84c60f6934740dc30b"
+        },
+        {
+          "file": "mark-attendance-1024x768.jpg",
+          "sha256": "a3a69cfebf09cea19a7caf2fe0f787246e105c7bdd15a59a4682eddb84efbfb3"
+        },
+        {
+          "file": "mark-attendance-768x1024.jpg",
+          "sha256": "fb53ca06cc4079a857428da1340287a262e08e3a89b930533bb9fe8564454926"
+        },
+        {
+          "file": "mark-attendance-390x844.jpg",
+          "sha256": "24c58c113ea6511850f2471905bfbd03ba6a81751845f7870cd5650b65eee377"
+        },
+        {
+          "file": "mark-attendance-360x800.jpg",
+          "sha256": "db4bedea57baa2bcaa0fb4eefff2738d6b356797b758e47d26ce3bf7cb8bbb80"
+        }
+      ]
+    },
+    {
+      "name": "attendance-history",
+      "route": "#/attendance-history",
+      "textLength": 325,
+      "tables": 1,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "attendance-history-1440x900.jpg",
+          "sha256": "4e5cd049b13bd83c5bd6b35933bdf03e89376f034882d091b85f69526e49f2ee"
+        },
+        {
+          "file": "attendance-history-1920x1080.jpg",
+          "sha256": "01b27ab5bb2376618802c0f3d967578104a9b31564854e62d1d262754750d3de"
+        },
+        {
+          "file": "attendance-history-1366x768.jpg",
+          "sha256": "f122e28d28669eccf2941b27538de309613002d1584c1d3190092e38447ddd1a"
+        },
+        {
+          "file": "attendance-history-1024x768.jpg",
+          "sha256": "064cc061590a77f05320f8326110c63e40b083fc78bf5d490312af1976ad26ac"
+        },
+        {
+          "file": "attendance-history-768x1024.jpg",
+          "sha256": "b2d169f2a9c093987a24a8b3ef6cb8e7e2247e0e23f54616fbf63b3842cc6aec"
+        },
+        {
+          "file": "attendance-history-390x844.jpg",
+          "sha256": "b70de12856fdbdbba2984aa06a82a71009d56b33f45113da223947d080a818d9"
+        },
+        {
+          "file": "attendance-history-360x800.jpg",
+          "sha256": "7cd0fa84e1716e72b96b92c757451c3a82ec7e006c4673e6357d5ac644190ba9"
+        }
+      ]
+    },
+    {
+      "name": "digital-learning",
+      "route": "#/digital-learning",
+      "textLength": 267,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "digital-learning-1440x900.jpg",
+          "sha256": "bc2b82a9675ebd0507636577a953e0225e3b97b390f93177bb31fc73b8982476"
+        },
+        {
+          "file": "digital-learning-1920x1080.jpg",
+          "sha256": "4356f60b4f0353bbb152d3d265938e997c5f64b99e83b728d868959bec39656c"
+        },
+        {
+          "file": "digital-learning-1366x768.jpg",
+          "sha256": "53b2cee73f0256caed4f55d6dbd9f7f7dc4eebac52e4457b9fec835848b541bd"
+        },
+        {
+          "file": "digital-learning-1024x768.jpg",
+          "sha256": "d9b4469867840e33c35029eb67517073e8f2fbe322516e6b0448b829e4e5a9f6"
+        },
+        {
+          "file": "digital-learning-768x1024.jpg",
+          "sha256": "28c246bd3bc04e24c7130945d431a7c2b0b6e428b8cf4a27a420be4da972d634"
+        },
+        {
+          "file": "digital-learning-390x844.jpg",
+          "sha256": "dfa6adbb4b9ea413fb8ec03caea20fe24489b91ecf9e31598674401cd65b686a"
+        },
+        {
+          "file": "digital-learning-360x800.jpg",
+          "sha256": "bd922db86dbb3cf6c6c810fdde0e0c5cd0e4cc7dd978f0d03d2f728f80201048"
+        }
+      ]
+    },
+    {
+      "name": "quizzes",
+      "route": "#/quizzes",
+      "textLength": 310,
+      "tables": 1,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "quizzes-1440x900.jpg",
+          "sha256": "c5f326b0df3ebae8ed37d49767025c7e35d2b26a58e14db70c5e5116b8e6d17b"
+        },
+        {
+          "file": "quizzes-1920x1080.jpg",
+          "sha256": "175fe5491d3f887eda7c0d0949d0bd52ce0c822c11f9de7b764d7ecfc6d6cf61"
+        },
+        {
+          "file": "quizzes-1366x768.jpg",
+          "sha256": "6d9c6d5ce11eb12b305f50f49f9c4225df49d14ce15f01de13f1a741c1a5139a"
+        },
+        {
+          "file": "quizzes-1024x768.jpg",
+          "sha256": "8fda1d17434b8299131c33e6bdd9b51c4c5b66f63ac0368030546c799ac3ef0a"
+        },
+        {
+          "file": "quizzes-768x1024.jpg",
+          "sha256": "528d72a6490ab6440d2b3e32a51a591bbea69b22ba07d3e4d917c758a848a5ac"
+        },
+        {
+          "file": "quizzes-390x844.jpg",
+          "sha256": "d47d8eaaa6e4de8c1ee4dd6ee86a7d79d34af542c19555e88a75253745eb0aa1"
+        },
+        {
+          "file": "quizzes-360x800.jpg",
+          "sha256": "0e5d200eac49c6adef5a95f8ef8f2db8f276982d01939640a23e828ea50edefa"
+        }
+      ]
+    },
+    {
+      "name": "leave-management",
+      "route": "#/leave-management",
+      "textLength": 919,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [
+        "Error"
+      ],
+      "images": [
+        {
+          "file": "leave-management-1440x900.jpg",
+          "sha256": "dca63874efa933dc73c5c02137f503fa4cda83804623eb026cf3d68c410821ff"
+        },
+        {
+          "file": "leave-management-1920x1080.jpg",
+          "sha256": "8e1ec6e7a17a27f2efc83aa2921d7d5287a51004f38497037f8aaaaf06c54ab4"
+        },
+        {
+          "file": "leave-management-1366x768.jpg",
+          "sha256": "5fbd7138bddb7b5aa54776dd2dbe0754c1a9994469ea3c2c8dd97fdcc41005e0"
+        },
+        {
+          "file": "leave-management-1024x768.jpg",
+          "sha256": "a9963652a817e89ed8a720cbe17b1d61f111dca9be1d5f52d3229c7bf1276d02"
+        },
+        {
+          "file": "leave-management-768x1024.jpg",
+          "sha256": "2d940dfdfd1e017c1d9c04b5d7c4e06dffe266dc8b2d90928ce62e8ade32c19a"
+        },
+        {
+          "file": "leave-management-390x844.jpg",
+          "sha256": "d607048c1db2437406cb46a87fabe223411a7da166df38c2253437e724728377"
+        },
+        {
+          "file": "leave-management-360x800.jpg",
+          "sha256": "86280f4f44ec8f294d49687634bf2ddc98e442e419db775b5e8effbe1b6756c5"
+        }
+      ]
+    },
+    {
+      "name": "leave-approvals",
+      "route": "#/leave-approvals",
+      "textLength": 135,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [
+        "No active"
+      ],
+      "images": [
+        {
+          "file": "leave-approvals-1440x900.jpg",
+          "sha256": "43c2877d6be326f66a2b1b621f4f7806c23311d885604e5e7723c9063af06c4c"
+        },
+        {
+          "file": "leave-approvals-1920x1080.jpg",
+          "sha256": "77640b4e1284647ed0d9a56b4f20710be8f833cb8d82ca11bd7ea9d8ad727b8c"
+        },
+        {
+          "file": "leave-approvals-1366x768.jpg",
+          "sha256": "0d5b963eb2cbda0d672a5816237621962b66c33d55ee1e2b1e30c28ee938c304"
+        },
+        {
+          "file": "leave-approvals-1024x768.jpg",
+          "sha256": "6649540f1bbc8833b0632cf6f704dd58e15821996f1bdc14e0217a18bde6ff48"
+        },
+        {
+          "file": "leave-approvals-768x1024.jpg",
+          "sha256": "19617c0081127217c46bda7d588cebbbcf3f7a80a90871e1531c41ac95cc188e"
+        },
+        {
+          "file": "leave-approvals-390x844.jpg",
+          "sha256": "776a8f1f15ce262ff5d2a3579f082ca8d996d8700c34e6398e51e5b5c4d276b1"
+        },
+        {
+          "file": "leave-approvals-360x800.jpg",
+          "sha256": "1477621b1752e99712bf2bf4a0c3a189c4447a794e5ce3c37ce28770212b0a79"
+        }
+      ]
+    },
+    {
+      "name": "timetable",
+      "route": "#/timetable",
+      "textLength": 278,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "timetable-1440x900.jpg",
+          "sha256": "ffac51adb2676c5b36ec087cb372434f837b254221999b17a6dca46b11993ef7"
+        },
+        {
+          "file": "timetable-1920x1080.jpg",
+          "sha256": "401e52d4d28ce01e0cba4d6dd3126d169fed084116a1480d9f0cca8193f192ca"
+        },
+        {
+          "file": "timetable-1366x768.jpg",
+          "sha256": "55af67eb63386c84524e3e9ce89f15844e3e409ee8575d23ad1a3ee72a6f29f0"
+        },
+        {
+          "file": "timetable-1024x768.jpg",
+          "sha256": "1d0f63dc36cafe1c562afaef36e2e1fe0686f3db036acc4ed0f8fcc2a96b6411"
+        },
+        {
+          "file": "timetable-768x1024.jpg",
+          "sha256": "7fd6c88c6bcc9f23805858449fa6fdc1d260d177a9ec85307b9cfacceb4b6ab2"
+        },
+        {
+          "file": "timetable-390x844.jpg",
+          "sha256": "350504138a30133c1f594166b0a5464453ed7e084fdd681b55403da7770f0bc8"
+        },
+        {
+          "file": "timetable-360x800.jpg",
+          "sha256": "119eeacb15b2ba3837655370cf9b5504bc13131ab94ffdd86567dd21bba2514e"
+        }
+      ]
+    },
+    {
+      "name": "mid-term-marks",
+      "route": "#/mid-term-marks",
+      "textLength": 790,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "mid-term-marks-1440x900.jpg",
+          "sha256": "66769bcecfedad2e013c8a0b90d4f9d74bf02eb74426b085b6ff41036435a788"
+        },
+        {
+          "file": "mid-term-marks-1920x1080.jpg",
+          "sha256": "a6d497f7317bb5f9a29b9ecb25b6a8dd83200d8b185dd547b9730e48143d0b40"
+        },
+        {
+          "file": "mid-term-marks-1366x768.jpg",
+          "sha256": "53427d9b4fd3fc52a8e546dc89e39b6e0b1a3a25803d815a750c9690e7a7ae0c"
+        },
+        {
+          "file": "mid-term-marks-1024x768.jpg",
+          "sha256": "c4e6aff42e80071a794a6f01646a96316ddf3ee866497a454f5011aeb1ca5841"
+        },
+        {
+          "file": "mid-term-marks-768x1024.jpg",
+          "sha256": "98ccf21f54b4621302364512c29a3f7426d85fd282b12d7a7a2157c273356d35"
+        },
+        {
+          "file": "mid-term-marks-390x844.jpg",
+          "sha256": "c7bfeee39c2c4b45d76d6706cd32a07bccaf9d0a8d00d93f3ecd2af6b1b2a337"
+        },
+        {
+          "file": "mid-term-marks-360x800.jpg",
+          "sha256": "935a48e9335bf1b16f8c63d93e10f3d65d4735deddd8034e4d06fae77defc40f"
+        }
+      ]
+    },
+    {
+      "name": "holiday-calendar",
+      "route": "#/holiday-calendar",
+      "textLength": 538,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "holiday-calendar-1440x900.jpg",
+          "sha256": "0d21740a1a0310020b82cb5ea2486acdcd9e17482dc1e8370cff3c27920607bc"
+        },
+        {
+          "file": "holiday-calendar-1920x1080.jpg",
+          "sha256": "97db551b46d92d34cdbfa0b0c4e2c8ef4151bc2276200dd87936ec65b5b2e39d"
+        },
+        {
+          "file": "holiday-calendar-1366x768.jpg",
+          "sha256": "661641f2ae7c051ebe88e7673407f93d4d60cb7dd6407bee3fd25141fbd51c4d"
+        },
+        {
+          "file": "holiday-calendar-1024x768.jpg",
+          "sha256": "71fee9d9f9cb48bbe6e7ac9c323016d1c002809f602ebfe08d1d5667da55ea10"
+        },
+        {
+          "file": "holiday-calendar-768x1024.jpg",
+          "sha256": "5532f9e4bd6c2bd05aae5490d2e8f8f818f85bef478fd8f092e1c24bec496ec5"
+        },
+        {
+          "file": "holiday-calendar-390x844.jpg",
+          "sha256": "969d87da03dcf7f2e012df22bd6fdcec96b9c01200d64379db565c79d0cb983e"
+        },
+        {
+          "file": "holiday-calendar-360x800.jpg",
+          "sha256": "6abf90e23f98d2df421933f65300d5dde5b70fe4b924557af2c07c4b5ee6dcc8"
+        }
+      ]
+    },
+    {
+      "name": "digital-id",
+      "route": "#/digital-id",
+      "textLength": 442,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "digital-id-1440x900.jpg",
+          "sha256": "38a216d39d2ec9f781b79e3b08c2ba42d0a87d2e30682401d3d83af142401d3c"
+        },
+        {
+          "file": "digital-id-1920x1080.jpg",
+          "sha256": "b358c53fe63b0be192f6c51ded7e638f5de20dcabad146679e1e7ab1cfbdbe41"
+        },
+        {
+          "file": "digital-id-1366x768.jpg",
+          "sha256": "ce27d33c6c6a45a7821219323af563756d70bd7b28e99983235e1de1861585be"
+        },
+        {
+          "file": "digital-id-1024x768.jpg",
+          "sha256": "ff7d25df5bf557a5a6fa350a878c6cea58e9cbfae9bf7595c8199f2226e983f0"
+        },
+        {
+          "file": "digital-id-768x1024.jpg",
+          "sha256": "d0fba89ff36916a3cf8261f12c1d16685580bb3a8ecdcee21cec82764c625d6d"
+        },
+        {
+          "file": "digital-id-390x844.jpg",
+          "sha256": "cc7c994e6eff579e755f0668d4efd4ddff7acdbcf9a19ac38171cba09ce7c6cc"
+        },
+        {
+          "file": "digital-id-360x800.jpg",
+          "sha256": "5277f6f01bab97d21eedd20d09a33cd7fceb17035e981df35474510eb7d5b0c1"
+        }
+      ]
+    },
+    {
+      "name": "notifications",
+      "route": "#/notifications",
+      "textLength": 433,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "notifications-1440x900.jpg",
+          "sha256": "f3f532a68a1737a5cea2ec84359de2c39de6f7f194bca4e6de8a4a168d75a213"
+        },
+        {
+          "file": "notifications-1920x1080.jpg",
+          "sha256": "797882008893ccaf4da82bc93788f4d60e04aecc95bbd317ab737f3c260dd034"
+        },
+        {
+          "file": "notifications-1366x768.jpg",
+          "sha256": "4f9d2fb53095be9232b60222df9a0d532ee9321f7d5cfcf84b2c3530afad4d65"
+        },
+        {
+          "file": "notifications-1024x768.jpg",
+          "sha256": "c78efef8a1be5c715f7e871383363d37140fb227688dc9d385a38be7a7b9bccd"
+        },
+        {
+          "file": "notifications-768x1024.jpg",
+          "sha256": "8c85bef40207398f8542b027d598e0af1cf35e91128df78c6dc02ea82164ca1d"
+        },
+        {
+          "file": "notifications-390x844.jpg",
+          "sha256": "033c680b671c6c377b83b9d97f253ceea38cb673beff8cedb06b487dcece77fa"
+        },
+        {
+          "file": "notifications-360x800.jpg",
+          "sha256": "40863d465fab1e381c86e1edf9b3678bbf553c9603d1c9bdf53202be97848b41"
+        }
+      ]
+    },
+    {
+      "name": "profile",
+      "route": "#/profile",
+      "textLength": 352,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "profile-1440x900.jpg",
+          "sha256": "adaac35fd3c8e29333d26fb0d493043e8340a76c88e3a2e16181e956c34a7c1d"
+        },
+        {
+          "file": "profile-1920x1080.jpg",
+          "sha256": "57af671ff5810cbf4fa0264caefd7292b83fe1a5ec03c205bd00b73272879f17"
+        },
+        {
+          "file": "profile-1366x768.jpg",
+          "sha256": "5894b822918d1a93f51efca39582bcfcd549c131cdaecaab5b75d5a62f94630a"
+        },
+        {
+          "file": "profile-1024x768.jpg",
+          "sha256": "496e5ff978de2eb2f18a80e39f35e0bf4af19f6edad4b0f13fc7075e67692d41"
+        },
+        {
+          "file": "profile-768x1024.jpg",
+          "sha256": "de284f8f9ad43eec70c419276755e70a739eee0b82476bc929fa6ab91dcd6a92"
+        },
+        {
+          "file": "profile-390x844.jpg",
+          "sha256": "269dbfc1521a1c2d17d9f393bf5e0540e992a6cf3d122265792838cb5fda2eec"
+        },
+        {
+          "file": "profile-360x800.jpg",
+          "sha256": "e85bc87c3dbd792eb10f3aa1508f05488b4d2b75bf5eea85bed063b6fa0bee1a"
+        }
+      ]
+    },
+    {
+      "name": "change-password",
+      "route": "#/change-password",
+      "textLength": 208,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "change-password-1440x900.jpg",
+          "sha256": "d1e650c5f2a46801f2d8c07c39cad505e484c2a1d616507c8d8118ab2bb4ac68"
+        },
+        {
+          "file": "change-password-1920x1080.jpg",
+          "sha256": "d3c4aa575676a395921afb8ef3916d5b0b750b9f3ecaa727e6253b1616d0b4dd"
+        },
+        {
+          "file": "change-password-1366x768.jpg",
+          "sha256": "6a389090a604db841da688146cadcfd67ba97b2ac3d63a10c561177a5ffdac69"
+        },
+        {
+          "file": "change-password-1024x768.jpg",
+          "sha256": "314b948b6bacdd60b0828d582e007f86bfa9779cd6ec496e011bc9126908d8a8"
+        },
+        {
+          "file": "change-password-768x1024.jpg",
+          "sha256": "e086a164656a25cf3df7d3d9728a33ab15bba25fc721383f120a299a9c7c6327"
+        },
+        {
+          "file": "change-password-390x844.jpg",
+          "sha256": "7a62ebba8a4096f1663d76fa8cffe43e34ea76e2c3531ffc513d6ab721940c33"
+        },
+        {
+          "file": "change-password-360x800.jpg",
+          "sha256": "3ed9576ac9251fef984d6e6b8ad1a35a3d94aaf6653614d6f22a9bb7e5d3e022"
+        }
+      ]
+    }
+  ],
+  "events": {
+    "refresh | requestfailed | local:8080 net::ERR_ABORTED": 1,
+    "logout | requestfailed | local:8080 net::ERR_ABORTED": 1
+  },
+  "checks": {
+    "uat": true,
+    "signedIn": "FACULTY",
+    "refresh": [
+      "FACULTY",
+      "#/change-password",
+      true
+    ],
+    "logout": [
+      true,
+      true,
+      true
+    ]
+  },
+  "probes": {},
+  "unavailable": [],
+  "routes": [
+    "dashboard",
+    "mark-attendance",
+    "attendance-history",
+    "digital-learning",
+    "quizzes",
+    "leave-management",
+    "leave-approvals",
+    "timetable",
+    "mid-term-marks",
+    "holiday-calendar",
+    "digital-id",
+    "notifications",
+    "profile",
+    "change-password"
+  ]
+}

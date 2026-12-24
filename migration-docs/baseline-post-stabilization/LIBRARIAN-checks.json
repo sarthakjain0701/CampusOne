@@ -1,0 +1,34 @@
+{
+  "role": "LIBRARIAN",
+  "visits": [],
+  "events": {},
+  "checks": {
+    "uat": true,
+    "signedIn": "LIBRARIAN"
+  },
+  "probes": {},
+  "unavailable": [],
+  "routes": [
+    "library-dashboard",
+    "library-books",
+    "library-circulation",
+    "library-members",
+    "library-reservations",
+    "library-fines",
+    "library-reports",
+    "library-settings",
+    "notifications",
+    "profile",
+    "digital-id",
+    "holiday-calendar",
+    "change-password"
+  ],
+  "regressions": {
+    "laboratory denied": {
+      "passed": true
+    },
+    "mobile navigation": {
+      "passed": true
+    }
+  }
+}

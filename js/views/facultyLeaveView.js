@@ -46,6 +46,7 @@ const FacultyLeaveView = {
   async loadData() {
     const user = this._user();
     if (!user || !window.LeaveService) return;
+    if (this.state.loading) return;
     this.state.loading = true;
     this.state.error = null;
     this._rerender();
@@ -75,7 +76,7 @@ const FacultyLeaveView = {
   },
 
   _rerender() {
-    if (window.App && typeof window.App.renderCurrentView === 'function') {
+    if (window.App && window.App.currentView === 'leave-management' && typeof window.App.renderCurrentView === 'function') {
       window.App.renderCurrentView();
     }
   },

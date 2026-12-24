@@ -1,0 +1,177 @@
+{
+  "role": "ADMIN",
+  "visits": [
+    {
+      "name": "classes-openAddModal",
+      "route": "#/classes",
+      "textLength": 230,
+      "tables": 1,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "classes-openAddModal-1440x900.jpg",
+          "sha256": "7847d160e85781e61b26cce0123720a732ccd6d3dc48c24ab6dcdf16fa31c348"
+        },
+        {
+          "file": "classes-openAddModal-1920x1080.jpg",
+          "sha256": "4a9bc5558c1c93737245c1c4769dcbccd6240e3352d3d12a01b7dc54dc947fe0"
+        },
+        {
+          "file": "classes-openAddModal-1366x768.jpg",
+          "sha256": "a3522073b9fe7065d7ba2fc154d1ac7cccc9ecb7b70ad139f02290d8adc9c260"
+        },
+        {
+          "file": "classes-openAddModal-1024x768.jpg",
+          "sha256": "8cc6ed3ebc11d235cc46c419558d0757f472b50b18d3d01838bc7bb8dbae988e"
+        },
+        {
+          "file": "classes-openAddModal-768x1024.jpg",
+          "sha256": "7ef608658aadda58732cd2c3539cad75b0d290c59f5c4777d1ae99a95adeac1f"
+        },
+        {
+          "file": "classes-openAddModal-390x844.jpg",
+          "sha256": "1a921f9e3c0beb24acd9451f70188de2dd0c1e1bbb86f5c718c5339d61f8fa4f"
+        },
+        {
+          "file": "classes-openAddModal-360x800.jpg",
+          "sha256": "1770dd2e1b4bb3fd26dadb7bee798f621a49351e44cb14365710e553d323b0b1"
+        }
+      ]
+    },
+    {
+      "name": "timetable-weekly",
+      "route": "#/timetable",
+      "textLength": 298,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "timetable-weekly-1440x900.jpg",
+          "sha256": "a44d6ded537aaf3b0c3bf623a73c7f50a31e2171cda0bc0b15078bce518f72ed"
+        },
+        {
+          "file": "timetable-weekly-1920x1080.jpg",
+          "sha256": "103f0efa1f2f208a9d4b5887e354ff6b6953c6740af4705d3813961aaed3e0b8"
+        },
+        {
+          "file": "timetable-weekly-1366x768.jpg",
+          "sha256": "6d9ebef0f2d20798377462a6c7024e2b1ee75c11e3ceecdea65f7a6dd486356d"
+        },
+        {
+          "file": "timetable-weekly-1024x768.jpg",
+          "sha256": "6237d2babe145915367332bf5fb7444b9fb821cd149773e69ffc3ed281292437"
+        },
+        {
+          "file": "timetable-weekly-768x1024.jpg",
+          "sha256": "626637559094e4153ab07ef69624d7ef7a0e15c649535ad40b02206f013988c9"
+        },
+        {
+          "file": "timetable-weekly-390x844.jpg",
+          "sha256": "ca00fc659389ea7c7b63cba8cda0317db41589ae3dd5651321410c9a7af92a97"
+        },
+        {
+          "file": "timetable-weekly-360x800.jpg",
+          "sha256": "f8d942281ff6683fc6a7fafc6d36e7aa8e233e627e2729dad4c11d5742a0fab8"
+        }
+      ]
+    },
+    {
+      "name": "timetable-openAddMasterModal",
+      "route": "#/timetable",
+      "textLength": 298,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "timetable-openAddMasterModal-1440x900.jpg",
+          "sha256": "1592231315dab2363ba7759fb3cf24def4fcfe7bcc63c74d2e4e8efab88b7894"
+        },
+        {
+          "file": "timetable-openAddMasterModal-1920x1080.jpg",
+          "sha256": "a3d61c0966aff1abbcf26d7db25fb402b15ca0b83df1c6904207025ca7434880"
+        },
+        {
+          "file": "timetable-openAddMasterModal-1366x768.jpg",
+          "sha256": "aa88bf446ff8c62e8632dd11f296cc44fc8f13d68c872ab503968373aba156b9"
+        },
+        {
+          "file": "timetable-openAddMasterModal-1024x768.jpg",
+          "sha256": "eadd614b17e1ad8f968f80fb67789c49bac95a5d3f85ec45285f678baa6fceb3"
+        },
+        {
+          "file": "timetable-openAddMasterModal-768x1024.jpg",
+          "sha256": "57943f4e22da0ba55c88b8cbd2b1e87ac54b7d412e02104047d275386e74097d"
+        },
+        {
+          "file": "timetable-openAddMasterModal-390x844.jpg",
+          "sha256": "041dc04324afed94ee394acf76599e3b790677bbf1042eaa0c05be80506e83b0"
+        },
+        {
+          "file": "timetable-openAddMasterModal-360x800.jpg",
+          "sha256": "6b4dadb11e7cbfc554586e9dada1f35fb581cc18e758af7c68e0a0d3ca90d16f"
+        }
+      ]
+    }
+  ],
+  "events": {},
+  "checks": {
+    "uat": true,
+    "signedIn": "ADMIN"
+  },
+  "probes": {
+    "quizzes": {
+      "replacements": 20,
+      "stop": "render limit"
+    },
+    "admin-leave-management": {
+      "replacements": 20,
+      "stop": "render limit"
+    }
+  },
+  "unavailable": [
+    "departments-openAddModal locator.waitFor: Timeout 800ms exceeded.",
+    "Student loading indicator expired before capture"
+  ],
+  "routes": [
+    "dashboard",
+    "mark-attendance",
+    "attendance-history",
+    "admin-lab-reports",
+    "digital-learning",
+    "quizzes",
+    "admin-leave-management",
+    "timetable",
+    "exam-results",
+    "mid-term-marks",
+    "holiday-calendar",
+    "digital-id",
+    "exam-form-management",
+    "students",
+    "faculty",
+    "admin-management",
+    "departments",
+    "subjects",
+    "classes",
+    "assignments",
+    "reports",
+    "notifications",
+    "profile",
+    "settings",
+    "change-password",
+    "admin-category/student-management",
+    "admin-category/faculty-management",
+    "admin-category/academic-management",
+    "admin-category/attendance",
+    "admin-category/examination",
+    "admin-category/digital-learning",
+    "admin-category/reports-analytics",
+    "admin-category/campus-operations",
+    "admin-category/system-administration"
+  ]
+}

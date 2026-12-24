@@ -262,7 +262,7 @@ const LibrarySettingsView = {
 
       <!-- SETTINGS FORM & CARDS GRID -->
       <form id="library-settings-form" onsubmit="event.preventDefault(); LibrarySettingsView.saveSettings();">
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
 
           <!-- CARD 1: CIRCULATION RULES -->
           <div class="card" style="border-radius:16px; border:1px solid var(--color-border); box-shadow:0 4px 6px -1px rgba(0,0,0,0.05); padding:1.75rem; background:white; display:flex; flex-direction:column; justify-space-between;">

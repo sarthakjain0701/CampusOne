@@ -359,8 +359,11 @@ const LeaveService = {
   async getLeaveBalance(facultyUid, periodKey = null) {
     if (!this.db || !facultyUid) return null;
     const pk = periodKey || (window.PAMS_CONFIG && window.PAMS_CONFIG.ACADEMIC_YEAR) || '2026-27';
-    const doc = await this.db.collection('leaveBalances').doc(`${facultyUid}_${pk}`).get();
-    return doc.exists ? { id: doc.id, ...doc.data() } : null;
+    // The read rule checks resource.data.facultyUid, which a missing document lacks.
+    const snapshot = await this.db.collection('leaveBalances')
+      .where('facultyUid', '==', facultyUid).get();
+    const doc = snapshot.docs.find(item => item.id === `${facultyUid}_${pk}`);
+    return doc ? { ...doc.data(), id: doc.id } : null;
   },
 
   _workerUrl() {

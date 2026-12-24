@@ -1,0 +1,96 @@
+{
+  "role": "ADMIN",
+  "visits": [
+    {
+      "name": "classes-persistent",
+      "route": "#/classes",
+      "textLength": 297,
+      "tables": 1,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "classes-persistent-1440x900.jpg",
+          "sha256": "6e97d5d642d0aed98f0b810055d315c0a1948c0ab8255390fe358581aae3ce7d"
+        },
+        {
+          "file": "classes-persistent-1920x1080.jpg",
+          "sha256": "e115f30bddb8b84d0054f012a88b47784af3757375ec09761374b5b7c7b47986"
+        },
+        {
+          "file": "classes-persistent-1366x768.jpg",
+          "sha256": "c8fab38ec589f57df1ea91930572099d0db5d66e23af163c4a32cc36259c9f6d"
+        },
+        {
+          "file": "classes-persistent-1024x768.jpg",
+          "sha256": "683b1bb1d88037e94f34d5fa761f3bf71de1228028c5da8b97be098cb77dfdd3"
+        },
+        {
+          "file": "classes-persistent-768x1024.jpg",
+          "sha256": "c006e7d81e9ecb3c9dac4e389e9eaa709bbd2626a1f05f93283b954fd458d3f3"
+        },
+        {
+          "file": "classes-persistent-390x844.jpg",
+          "sha256": "20191679965c9e43d658894ed1759c2743d38555b0cf7658b40ea4e10a57603b"
+        },
+        {
+          "file": "classes-persistent-360x800.jpg",
+          "sha256": "5bafe89cef8d12d6186d229e4c1d49f4667eb6b1e524920fc7cd1ab4d4640425"
+        }
+      ]
+    }
+  ],
+  "events": {
+    "stabilization | requestfailed | local:8080 net::ERR_ABORTED": 5
+  },
+  "checks": {
+    "uat": true,
+    "signedIn": "ADMIN"
+  },
+  "probes": {},
+  "unavailable": [],
+  "routes": [
+    "dashboard",
+    "mark-attendance",
+    "attendance-history",
+    "admin-lab-reports",
+    "digital-learning",
+    "quizzes",
+    "admin-leave-management",
+    "timetable",
+    "exam-results",
+    "mid-term-marks",
+    "holiday-calendar",
+    "digital-id",
+    "exam-form-management",
+    "students",
+    "faculty",
+    "admin-management",
+    "departments",
+    "subjects",
+    "classes",
+    "assignments",
+    "reports",
+    "notifications",
+    "profile",
+    "settings",
+    "change-password",
+    "admin-category/student-management",
+    "admin-category/faculty-management",
+    "admin-category/academic-management",
+    "admin-category/attendance",
+    "admin-category/examination",
+    "admin-category/digital-learning",
+    "admin-category/reports-analytics",
+    "admin-category/campus-operations",
+    "admin-category/system-administration"
+  ],
+  "stabilization": {
+    "create department class and subject": true,
+    "update, logout and login persistence": true,
+    "assignment selectors use persisted IDs": true,
+    "preserve linked records": true,
+    "delete and reload": true
+  }
+}

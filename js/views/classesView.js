@@ -70,7 +70,7 @@ const ClassesView = {
       UIService.showToast("Failed to load classes.", "danger");
     } finally {
       this._isLoading = false;
-      App.renderCurrentView();
+      if (App.currentView === 'classes') App.renderCurrentView();
     }
     if (window.lucide) window.lucide.createIcons();
   },
@@ -141,8 +141,7 @@ const ClassesView = {
       UIService.closeModal();
       UIService.showToast("Class section added successfully.", "success");
       
-      this._isLoading = true;
-      App.renderCurrentView();
+      await this.afterRender();
     } catch (err) {
       UIService.showToast(err.message, "danger");
     }
@@ -153,8 +152,7 @@ const ClassesView = {
       try {
         await classService.deleteClass(id);
         UIService.showToast("Class deleted.", "success");
-        this._isLoading = true;
-        App.renderCurrentView();
+        await this.afterRender();
       } catch (err) {
         UIService.showToast(err.message, "danger");
       }

@@ -1,0 +1,3834 @@
+{
+  "paired": 865,
+  "byteIdentical": 696,
+  "added": [
+    "admin/classes-persistent-1024x768.jpg",
+    "admin/classes-persistent-1366x768.jpg",
+    "admin/classes-persistent-1440x900.jpg",
+    "admin/classes-persistent-1920x1080.jpg",
+    "admin/classes-persistent-360x800.jpg",
+    "admin/classes-persistent-390x844.jpg",
+    "admin/classes-persistent-768x1024.jpg",
+    "faculty/balance-current-1024x768.jpg",
+    "faculty/balance-current-1366x768.jpg",
+    "faculty/balance-current-1440x900.jpg",
+    "faculty/balance-current-1920x1080.jpg",
+    "faculty/balance-current-360x800.jpg",
+    "faculty/balance-current-390x844.jpg",
+    "faculty/balance-current-768x1024.jpg",
+    "faculty/balance-missing-1024x768.jpg",
+    "faculty/balance-missing-1366x768.jpg",
+    "faculty/balance-missing-1440x900.jpg",
+    "faculty/balance-missing-1920x1080.jpg",
+    "faculty/balance-missing-360x800.jpg",
+    "faculty/balance-missing-390x844.jpg",
+    "faculty/balance-missing-768x1024.jpg",
+    "student/quizzes-cohort-1024x768.jpg",
+    "student/quizzes-cohort-1366x768.jpg",
+    "student/quizzes-cohort-1440x900.jpg",
+    "student/quizzes-cohort-1920x1080.jpg",
+    "student/quizzes-cohort-360x800.jpg",
+    "student/quizzes-cohort-390x844.jpg",
+    "student/quizzes-cohort-768x1024.jpg"
+  ],
+  "rows": [
+    {
+      "file": "admin/admin-category-academic-management-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-academic-management-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-academic-management-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-academic-management-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-academic-management-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-academic-management-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-academic-management-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 9164,
+      "percent": 1.1653
+    },
+    {
+      "file": "admin/admin-category-attendance-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-attendance-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-attendance-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-attendance-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-attendance-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-attendance-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-attendance-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-campus-operations-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-campus-operations-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-campus-operations-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-campus-operations-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-campus-operations-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-campus-operations-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-campus-operations-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 5423,
+      "percent": 0.6896
+    },
+    {
+      "file": "admin/admin-category-digital-learning-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-digital-learning-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-digital-learning-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-digital-learning-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-digital-learning-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-digital-learning-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-digital-learning-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-examination-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-examination-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-examination-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-examination-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-examination-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-examination-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-examination-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 4422,
+      "percent": 0.5623
+    },
+    {
+      "file": "admin/admin-category-faculty-management-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-faculty-management-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-faculty-management-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-faculty-management-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-faculty-management-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-faculty-management-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-faculty-management-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-reports-analytics-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-reports-analytics-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-reports-analytics-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-reports-analytics-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-reports-analytics-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-reports-analytics-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-reports-analytics-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-student-management-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-student-management-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-student-management-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-student-management-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-student-management-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-student-management-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-student-management-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 4731,
+      "percent": 0.6016
+    },
+    {
+      "file": "admin/admin-category-system-administration-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-system-administration-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-system-administration-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-system-administration-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-system-administration-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-system-administration-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-category-system-administration-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-lab-reports-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-lab-reports-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 349,
+      "percent": 0.0333
+    },
+    {
+      "file": "admin/admin-lab-reports-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-lab-reports-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 812,
+      "percent": 0.0392
+    },
+    {
+      "file": "admin/admin-lab-reports-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-lab-reports-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-lab-reports-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-leave-management-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-leave-management-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-leave-management-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-leave-management-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-leave-management-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-leave-management-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-leave-management-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 158,
+      "percent": 0.0201
+    },
+    {
+      "file": "admin/admin-management-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-management-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-management-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-management-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-management-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-management-390x844.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "admin/admin-management-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 1656,
+      "percent": 0.2106
+    },
+    {
+      "file": "admin/admin-management-openAddModal-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-management-openAddModal-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-management-openAddModal-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-management-openAddModal-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-management-openAddModal-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-management-openAddModal-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/admin-management-openAddModal-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "admin/assignments-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 2565,
+      "percent": 0.3262
+    },
+    {
+      "file": "admin/assignments-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 2600,
+      "percent": 0.2478
+    },
+    {
+      "file": "admin/assignments-1440x900.jpg",
+      "identical": false,
+      "pixelsOver16": 2596,
+      "percent": 0.2003
+    },
+    {
+      "file": "admin/assignments-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 2573,
+      "percent": 0.1241
+    },
+    {
+      "file": "admin/assignments-360x800.jpg",
+      "identical": false,
+      "pixelsOver16": 2642,
+      "percent": 0.9174
+    },
+    {
+      "file": "admin/assignments-390x844.jpg",
+      "identical": false,
+      "pixelsOver16": 2642,
+      "percent": 0.8026
+    },
+    {
+      "file": "admin/assignments-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 2554,
+      "percent": 0.3248
+    },
+    {
+      "file": "admin/attendance-history-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/attendance-history-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 1031,
+      "percent": 0.0983
+    },
+    {
+      "file": "admin/attendance-history-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/attendance-history-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 812,
+      "percent": 0.0392
+    },
+    {
+      "file": "admin/attendance-history-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/attendance-history-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/attendance-history-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "admin/change-password-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/change-password-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/change-password-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/change-password-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/change-password-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/change-password-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/change-password-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/classes-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/classes-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/classes-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/classes-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/classes-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/classes-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/classes-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 57,
+      "percent": 0.0072
+    },
+    {
+      "file": "admin/classes-openAddModal-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/classes-openAddModal-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/classes-openAddModal-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/classes-openAddModal-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/classes-openAddModal-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/classes-openAddModal-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/classes-openAddModal-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/dashboard-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/dashboard-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 12639,
+      "percent": 1.2048
+    },
+    {
+      "file": "admin/dashboard-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/dashboard-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 18432,
+      "percent": 0.8889
+    },
+    {
+      "file": "admin/dashboard-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/dashboard-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/dashboard-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/departments-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/departments-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/departments-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/departments-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/departments-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/departments-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/departments-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 57,
+      "percent": 0.0072
+    },
+    {
+      "file": "admin/departments-openAddModal-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/departments-openAddModal-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/departments-openAddModal-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/departments-openAddModal-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/departments-openAddModal-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/departments-openAddModal-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/departments-openAddModal-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-id-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-id-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-id-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-id-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-id-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-id-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-id-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-learning-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-learning-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 758,
+      "percent": 0.0723
+    },
+    {
+      "file": "admin/digital-learning-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-learning-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 812,
+      "percent": 0.0392
+    },
+    {
+      "file": "admin/digital-learning-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-learning-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-learning-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-learning-openUploadModal-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-learning-openUploadModal-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-learning-openUploadModal-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-learning-openUploadModal-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-learning-openUploadModal-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-learning-openUploadModal-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/digital-learning-openUploadModal-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-form-management-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-form-management-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-form-management-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-form-management-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-form-management-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-form-management-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-form-management-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-form-management-openCreatePeriodModal-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-form-management-openCreatePeriodModal-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-form-management-openCreatePeriodModal-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-form-management-openCreatePeriodModal-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-form-management-openCreatePeriodModal-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-form-management-openCreatePeriodModal-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-form-management-openCreatePeriodModal-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-results-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-results-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-results-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-results-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-results-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-results-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/exam-results-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 225,
+      "percent": 0.0286
+    },
+    {
+      "file": "admin/faculty-open-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-open-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-open-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-open-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-open-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-open-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-open-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "admin/faculty-openAddModal-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-openAddModal-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-openAddModal-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-openAddModal-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-openAddModal-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-openAddModal-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/faculty-openAddModal-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "admin/holiday-calendar-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/holiday-calendar-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 1656,
+      "percent": 0.1579
+    },
+    {
+      "file": "admin/holiday-calendar-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/holiday-calendar-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/holiday-calendar-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/holiday-calendar-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/holiday-calendar-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/login-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/login-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/login-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/login-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/login-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/login-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/login-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/mark-attendance-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/mark-attendance-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 2393,
+      "percent": 0.2281
+    },
+    {
+      "file": "admin/mark-attendance-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/mark-attendance-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 812,
+      "percent": 0.0392
+    },
+    {
+      "file": "admin/mark-attendance-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/mark-attendance-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/mark-attendance-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/mid-term-marks-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/mid-term-marks-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/mid-term-marks-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/mid-term-marks-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/mid-term-marks-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/mid-term-marks-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/mid-term-marks-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/notifications-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/notifications-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 1415,
+      "percent": 0.1349
+    },
+    {
+      "file": "admin/notifications-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/notifications-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 1220,
+      "percent": 0.0588
+    },
+    {
+      "file": "admin/notifications-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/notifications-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/notifications-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/notifications-menu-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/notifications-menu-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 1,
+      "percent": 0.0001
+    },
+    {
+      "file": "admin/notifications-menu-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/notifications-menu-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/notifications-menu-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/notifications-menu-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/notifications-menu-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/profile-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/profile-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/profile-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/profile-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/profile-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/profile-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/profile-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/profile-menu-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/profile-menu-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 719,
+      "percent": 0.0685
+    },
+    {
+      "file": "admin/profile-menu-1440x900.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "admin/profile-menu-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 657,
+      "percent": 0.0317
+    },
+    {
+      "file": "admin/profile-menu-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/profile-menu-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/profile-menu-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/quizzes-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/quizzes-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/quizzes-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/quizzes-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/quizzes-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/quizzes-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/quizzes-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 158,
+      "percent": 0.0201
+    },
+    {
+      "file": "admin/reports-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-generated-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-generated-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 32082,
+      "percent": 3.0581
+    },
+    {
+      "file": "admin/reports-generated-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-generated-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 12386,
+      "percent": 0.5973
+    },
+    {
+      "file": "admin/reports-generated-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-generated-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-generated-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-group-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-group-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 563,
+      "percent": 0.0537
+    },
+    {
+      "file": "admin/reports-group-1440x900.jpg",
+      "identical": false,
+      "pixelsOver16": 402,
+      "percent": 0.031
+    },
+    {
+      "file": "admin/reports-group-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-group-360x800.jpg",
+      "identical": false,
+      "pixelsOver16": 1766,
+      "percent": 0.6132
+    },
+    {
+      "file": "admin/reports-group-390x844.jpg",
+      "identical": false,
+      "pixelsOver16": 1430,
+      "percent": 0.4344
+    },
+    {
+      "file": "admin/reports-group-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 8952,
+      "percent": 1.1383
+    },
+    {
+      "file": "admin/reports-individual-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-individual-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-individual-1440x900.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "admin/reports-individual-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-individual-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-individual-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-individual-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-low-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-low-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 6,
+      "percent": 0.0006
+    },
+    {
+      "file": "admin/reports-low-1440x900.jpg",
+      "identical": false,
+      "pixelsOver16": 21,
+      "percent": 0.0016
+    },
+    {
+      "file": "admin/reports-low-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 791,
+      "percent": 0.0381
+    },
+    {
+      "file": "admin/reports-low-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-low-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/reports-low-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/settings-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/settings-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/settings-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/settings-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/settings-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/settings-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/settings-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-loading-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-loading-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-loading-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-loading-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-loading-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-loading-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-loading-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-open-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-open-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-open-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-open-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-open-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-open-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-open-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-openAddModal-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-openAddModal-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-openAddModal-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-openAddModal-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-openAddModal-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-openAddModal-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-openAddModal-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "admin/students-openPromotionModal-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-openPromotionModal-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-openPromotionModal-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-openPromotionModal-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-openPromotionModal-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-openPromotionModal-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/students-openPromotionModal-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/subjects-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/subjects-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/subjects-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/subjects-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/subjects-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/subjects-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/subjects-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/subjects-openAddModal-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/subjects-openAddModal-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/subjects-openAddModal-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/subjects-openAddModal-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/subjects-openAddModal-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/subjects-openAddModal-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/subjects-openAddModal-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 91,
+      "percent": 0.0116
+    },
+    {
+      "file": "admin/timetable-openAddExceptionModal-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-openAddExceptionModal-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-openAddExceptionModal-1440x900.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "admin/timetable-openAddExceptionModal-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "admin/timetable-openAddExceptionModal-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-openAddExceptionModal-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-openAddExceptionModal-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-openAddMasterModal-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-openAddMasterModal-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-openAddMasterModal-1440x900.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "admin/timetable-openAddMasterModal-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-openAddMasterModal-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-openAddMasterModal-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-openAddMasterModal-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-weekly-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-weekly-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-weekly-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-weekly-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-weekly-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-weekly-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "admin/timetable-weekly-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 158,
+      "percent": 0.0201
+    },
+    {
+      "file": "faculty/attendance-history-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 703,
+      "percent": 0.0894
+    },
+    {
+      "file": "faculty/attendance-history-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 81,
+      "percent": 0.0077
+    },
+    {
+      "file": "faculty/attendance-history-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/attendance-history-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 87,
+      "percent": 0.0042
+    },
+    {
+      "file": "faculty/attendance-history-360x800.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/attendance-history-390x844.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/attendance-history-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/change-password-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 154,
+      "percent": 0.0196
+    },
+    {
+      "file": "faculty/change-password-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/change-password-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/change-password-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 77,
+      "percent": 0.0037
+    },
+    {
+      "file": "faculty/change-password-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/change-password-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/change-password-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/dashboard-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 1077,
+      "percent": 0.1369
+    },
+    {
+      "file": "faculty/dashboard-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/dashboard-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/dashboard-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/dashboard-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/dashboard-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/dashboard-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/digital-id-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/digital-id-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/digital-id-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/digital-id-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 107,
+      "percent": 0.0052
+    },
+    {
+      "file": "faculty/digital-id-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/digital-id-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/digital-id-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/digital-learning-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 241,
+      "percent": 0.0306
+    },
+    {
+      "file": "faculty/digital-learning-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 72,
+      "percent": 0.0069
+    },
+    {
+      "file": "faculty/digital-learning-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/digital-learning-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 4,
+      "percent": 0.0002
+    },
+    {
+      "file": "faculty/digital-learning-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/digital-learning-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/digital-learning-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/holiday-calendar-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/holiday-calendar-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/holiday-calendar-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/holiday-calendar-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/holiday-calendar-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/holiday-calendar-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/holiday-calendar-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/leave-approvals-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 1016,
+      "percent": 0.1292
+    },
+    {
+      "file": "faculty/leave-approvals-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 72,
+      "percent": 0.0069
+    },
+    {
+      "file": "faculty/leave-approvals-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/leave-approvals-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/leave-approvals-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/leave-approvals-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/leave-approvals-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/leave-management-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 88774,
+      "percent": 11.2882
+    },
+    {
+      "file": "faculty/leave-management-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 169561,
+      "percent": 16.1627
+    },
+    {
+      "file": "faculty/leave-management-1440x900.jpg",
+      "identical": false,
+      "pixelsOver16": 146596,
+      "percent": 11.3114
+    },
+    {
+      "file": "faculty/leave-management-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 169750,
+      "percent": 8.1862
+    },
+    {
+      "file": "faculty/leave-management-360x800.jpg",
+      "identical": false,
+      "pixelsOver16": 27986,
+      "percent": 9.7174
+    },
+    {
+      "file": "faculty/leave-management-390x844.jpg",
+      "identical": false,
+      "pixelsOver16": 32556,
+      "percent": 9.8906
+    },
+    {
+      "file": "faculty/leave-management-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 137084,
+      "percent": 17.4311
+    },
+    {
+      "file": "faculty/leave-with-balance-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 317,
+      "percent": 0.0403
+    },
+    {
+      "file": "faculty/leave-with-balance-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 996,
+      "percent": 0.0949
+    },
+    {
+      "file": "faculty/leave-with-balance-1440x900.jpg",
+      "identical": false,
+      "pixelsOver16": 31473,
+      "percent": 2.4285
+    },
+    {
+      "file": "faculty/leave-with-balance-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 16030,
+      "percent": 0.7731
+    },
+    {
+      "file": "faculty/leave-with-balance-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/leave-with-balance-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/leave-with-balance-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/mark-attendance-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/mark-attendance-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/mark-attendance-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/mark-attendance-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/mark-attendance-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/mark-attendance-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/mark-attendance-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/mid-term-marks-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 42,
+      "percent": 0.0053
+    },
+    {
+      "file": "faculty/mid-term-marks-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/mid-term-marks-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/mid-term-marks-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/mid-term-marks-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/mid-term-marks-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/mid-term-marks-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/notifications-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 345,
+      "percent": 0.0439
+    },
+    {
+      "file": "faculty/notifications-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/notifications-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/notifications-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/notifications-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/notifications-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/notifications-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/notifications-menu-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/notifications-menu-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/notifications-menu-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/notifications-menu-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/notifications-menu-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/notifications-menu-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/notifications-menu-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/profile-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/profile-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 78,
+      "percent": 0.0074
+    },
+    {
+      "file": "faculty/profile-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/profile-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/profile-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/profile-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/profile-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/quizzes-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 348,
+      "percent": 0.0443
+    },
+    {
+      "file": "faculty/quizzes-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/quizzes-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/quizzes-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/quizzes-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/quizzes-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/quizzes-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/timetable-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 1058,
+      "percent": 0.1345
+    },
+    {
+      "file": "faculty/timetable-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/timetable-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/timetable-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "faculty/timetable-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/timetable-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "faculty/timetable-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/change-password-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 154,
+      "percent": 0.0196
+    },
+    {
+      "file": "lab_assistant/change-password-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 73,
+      "percent": 0.007
+    },
+    {
+      "file": "lab_assistant/change-password-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/change-password-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 53,
+      "percent": 0.0026
+    },
+    {
+      "file": "lab_assistant/change-password-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/change-password-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/change-password-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/dashboard-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 1420,
+      "percent": 0.1806
+    },
+    {
+      "file": "lab_assistant/dashboard-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/dashboard-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/dashboard-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/dashboard-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/dashboard-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/dashboard-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/digital-learning-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 106,
+      "percent": 0.0135
+    },
+    {
+      "file": "lab_assistant/digital-learning-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/digital-learning-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/digital-learning-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "lab_assistant/digital-learning-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/digital-learning-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/digital-learning-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/lab-problem-report-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 314,
+      "percent": 0.0399
+    },
+    {
+      "file": "lab_assistant/lab-problem-report-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/lab-problem-report-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/lab-problem-report-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "lab_assistant/lab-problem-report-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/lab-problem-report-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/lab-problem-report-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/laboratory-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 558,
+      "percent": 0.071
+    },
+    {
+      "file": "lab_assistant/laboratory-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 78,
+      "percent": 0.0074
+    },
+    {
+      "file": "lab_assistant/laboratory-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/laboratory-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 13,
+      "percent": 0.0006
+    },
+    {
+      "file": "lab_assistant/laboratory-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/laboratory-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/laboratory-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/laboratory-assigned-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 940,
+      "percent": 0.1195
+    },
+    {
+      "file": "lab_assistant/laboratory-assigned-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/laboratory-assigned-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/laboratory-assigned-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/laboratory-assigned-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/laboratory-assigned-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/laboratory-assigned-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/my-lab-reports-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 378,
+      "percent": 0.0481
+    },
+    {
+      "file": "lab_assistant/my-lab-reports-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 81,
+      "percent": 0.0077
+    },
+    {
+      "file": "lab_assistant/my-lab-reports-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/my-lab-reports-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "lab_assistant/my-lab-reports-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/my-lab-reports-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/my-lab-reports-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/notifications-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 1320,
+      "percent": 0.1678
+    },
+    {
+      "file": "lab_assistant/notifications-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/notifications-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/notifications-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 3,
+      "percent": 0.0001
+    },
+    {
+      "file": "lab_assistant/notifications-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/notifications-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/notifications-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/notifications-menu-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 258,
+      "percent": 0.0328
+    },
+    {
+      "file": "lab_assistant/notifications-menu-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 72,
+      "percent": 0.0069
+    },
+    {
+      "file": "lab_assistant/notifications-menu-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/notifications-menu-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 4,
+      "percent": 0.0002
+    },
+    {
+      "file": "lab_assistant/notifications-menu-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/notifications-menu-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/notifications-menu-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/profile-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/profile-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/profile-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/profile-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "lab_assistant/profile-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/profile-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "lab_assistant/profile-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "librarian/change-password-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 83,
+      "percent": 0.0106
+    },
+    {
+      "file": "librarian/change-password-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/change-password-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/change-password-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/change-password-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/change-password-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/change-password-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/digital-id-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/digital-id-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/digital-id-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/digital-id-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/digital-id-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/digital-id-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/digital-id-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/holiday-calendar-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 1225,
+      "percent": 0.1558
+    },
+    {
+      "file": "librarian/holiday-calendar-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/holiday-calendar-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/holiday-calendar-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/holiday-calendar-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/holiday-calendar-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/holiday-calendar-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-books-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 1276,
+      "percent": 0.1623
+    },
+    {
+      "file": "librarian/library-books-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "librarian/library-books-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-books-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 104,
+      "percent": 0.005
+    },
+    {
+      "file": "librarian/library-books-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-books-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-books-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-books-openAddBookModal-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-books-openAddBookModal-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "librarian/library-books-openAddBookModal-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-books-openAddBookModal-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-books-openAddBookModal-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-books-openAddBookModal-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-books-openAddBookModal-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-circulation-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 109,
+      "percent": 0.0139
+    },
+    {
+      "file": "librarian/library-circulation-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-circulation-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-circulation-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-circulation-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-circulation-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-circulation-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-dashboard-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-dashboard-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-dashboard-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-dashboard-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-dashboard-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-dashboard-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-dashboard-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-fines-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "librarian/library-fines-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-fines-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-fines-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-fines-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-fines-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-fines-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-members-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 898,
+      "percent": 0.1142
+    },
+    {
+      "file": "librarian/library-members-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-members-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-members-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-members-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-members-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-members-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-reports-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 1106,
+      "percent": 0.1406
+    },
+    {
+      "file": "librarian/library-reports-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-reports-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-reports-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-reports-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-reports-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-reports-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-reservations-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 47,
+      "percent": 0.006
+    },
+    {
+      "file": "librarian/library-reservations-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-reservations-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-reservations-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-reservations-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-reservations-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-reservations-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "librarian/library-settings-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 57,
+      "percent": 0.0072
+    },
+    {
+      "file": "librarian/library-settings-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-settings-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-settings-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-settings-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-settings-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/library-settings-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/notifications-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "librarian/notifications-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 1132,
+      "percent": 0.1079
+    },
+    {
+      "file": "librarian/notifications-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/notifications-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 2922,
+      "percent": 0.1409
+    },
+    {
+      "file": "librarian/notifications-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/notifications-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/notifications-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/notifications-menu-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 28963,
+      "percent": 3.6828
+    },
+    {
+      "file": "librarian/notifications-menu-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 81,
+      "percent": 0.0077
+    },
+    {
+      "file": "librarian/notifications-menu-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/notifications-menu-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "librarian/notifications-menu-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/notifications-menu-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/notifications-menu-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/profile-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/profile-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/profile-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/profile-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/profile-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/profile-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "librarian/profile-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/attendance-history-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/attendance-history-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/attendance-history-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/attendance-history-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/attendance-history-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/attendance-history-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/attendance-history-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/attendance-own-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/attendance-own-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/attendance-own-1440x900.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "student/attendance-own-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/attendance-own-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/attendance-own-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/attendance-own-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/change-password-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/change-password-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/change-password-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/change-password-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/change-password-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/change-password-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/change-password-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/dashboard-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/dashboard-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 1904,
+      "percent": 0.1815
+    },
+    {
+      "file": "student/dashboard-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/dashboard-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 3527,
+      "percent": 0.1701
+    },
+    {
+      "file": "student/dashboard-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/dashboard-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/dashboard-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/dashboard-lms-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/dashboard-lms-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/dashboard-lms-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/dashboard-lms-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/dashboard-lms-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/dashboard-lms-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/dashboard-lms-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/digital-id-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/digital-id-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/digital-id-1440x900.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "student/digital-id-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/digital-id-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/digital-id-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/digital-id-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/digital-learning-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/digital-learning-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/digital-learning-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/digital-learning-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/digital-learning-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/digital-learning-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/digital-learning-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/exam-form-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/exam-form-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/exam-form-1440x900.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "student/exam-form-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/exam-form-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/exam-form-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/exam-form-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/exam-results-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/exam-results-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/exam-results-1440x900.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "student/exam-results-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/exam-results-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/exam-results-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/exam-results-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/hall-ticket-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/hall-ticket-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/hall-ticket-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/hall-ticket-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/hall-ticket-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/hall-ticket-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/hall-ticket-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/holiday-calendar-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/holiday-calendar-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/holiday-calendar-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/holiday-calendar-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/holiday-calendar-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/holiday-calendar-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/holiday-calendar-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/library-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/library-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/library-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/library-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/library-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/library-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/library-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/mark-attendance-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/mark-attendance-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/mark-attendance-1440x900.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "student/mark-attendance-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/mark-attendance-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/mark-attendance-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/mark-attendance-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/mid-term-marks-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/mid-term-marks-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/mid-term-marks-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/mid-term-marks-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/mid-term-marks-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/mid-term-marks-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/mid-term-marks-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/mobile-sidebar-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/mobile-sidebar-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/notifications-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/notifications-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/notifications-1440x900.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "student/notifications-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "student/notifications-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/notifications-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/notifications-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/notifications-menu-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/notifications-menu-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 682,
+      "percent": 0.065
+    },
+    {
+      "file": "student/notifications-menu-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/notifications-menu-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/notifications-menu-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/notifications-menu-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/notifications-menu-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/profile-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/profile-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/profile-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/profile-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/profile-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/profile-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/profile-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/profile-menu-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/profile-menu-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 1017,
+      "percent": 0.0969
+    },
+    {
+      "file": "student/profile-menu-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/profile-menu-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 686,
+      "percent": 0.0331
+    },
+    {
+      "file": "student/profile-menu-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/profile-menu-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/profile-menu-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/quizzes-1024x768.jpg",
+      "identical": false,
+      "pixelsOver16": 35475,
+      "percent": 4.5109
+    },
+    {
+      "file": "student/quizzes-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 38343,
+      "percent": 3.6549
+    },
+    {
+      "file": "student/quizzes-1440x900.jpg",
+      "identical": false,
+      "pixelsOver16": 37170,
+      "percent": 2.8681
+    },
+    {
+      "file": "student/quizzes-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 37838,
+      "percent": 1.8247
+    },
+    {
+      "file": "student/quizzes-360x800.jpg",
+      "identical": false,
+      "pixelsOver16": 38665,
+      "percent": 13.4253
+    },
+    {
+      "file": "student/quizzes-390x844.jpg",
+      "identical": false,
+      "pixelsOver16": 37237,
+      "percent": 11.3127
+    },
+    {
+      "file": "student/quizzes-768x1024.jpg",
+      "identical": false,
+      "pixelsOver16": 32861,
+      "percent": 4.1785
+    },
+    {
+      "file": "student/section-assignments-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-assignments-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-assignments-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-assignments-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-assignments-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-assignments-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-assignments-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-courses-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-courses-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-courses-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-courses-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-courses-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-courses-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-courses-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-lab-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-lab-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-lab-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-lab-1920x1080.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "student/section-lab-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-lab-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-lab-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-materials-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-materials-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-materials-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-materials-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-materials-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-materials-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-materials-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-quizzes-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-quizzes-1366x768.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "student/section-quizzes-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-quizzes-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-quizzes-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-quizzes-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-quizzes-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-videos-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-videos-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-videos-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-videos-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-videos-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-videos-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/section-videos-768x1024.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/settings-denied-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/settings-denied-390x844.jpg",
+      "identical": false,
+      "pixelsOver16": 0,
+      "percent": 0
+    },
+    {
+      "file": "student/timetable-1024x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/timetable-1366x768.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/timetable-1440x900.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/timetable-1920x1080.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/timetable-360x800.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/timetable-390x844.jpg",
+      "identical": true
+    },
+    {
+      "file": "student/timetable-768x1024.jpg",
+      "identical": true
+    }
+  ]
+}

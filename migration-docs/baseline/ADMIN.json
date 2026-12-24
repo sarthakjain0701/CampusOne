@@ -1,0 +1,1600 @@
+{
+  "role": "ADMIN",
+  "visits": [
+    {
+      "name": "login",
+      "route": "",
+      "textLength": 484,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "login-1440x900.jpg",
+          "sha256": "4fd004266ee7c0ddfb96fce3daa5ed679b8f04788898b83207f5801d6397f2a3"
+        },
+        {
+          "file": "login-1920x1080.jpg",
+          "sha256": "d771afd3be009d37ad46b8b75584d974a6bd876e813f1d7ad9d8f8b2c06cd6e3"
+        },
+        {
+          "file": "login-1366x768.jpg",
+          "sha256": "c4a7010d1e16d1061677fe9348ef4fec8b4774818d7afcc02abbb7293ddd0cfb"
+        },
+        {
+          "file": "login-1024x768.jpg",
+          "sha256": "11330e78c612a37326f22fd33272e8b22570194aacba38496e04ff6f0044ffa5"
+        },
+        {
+          "file": "login-768x1024.jpg",
+          "sha256": "517138616edebe0eaa139ebc6f1fd98a0198c1dc2b0276d4fb631f39a9907b01"
+        },
+        {
+          "file": "login-390x844.jpg",
+          "sha256": "100c995e0881a5c66cafe8c73187737c412dbefdc4f9696af9edfe270c261023"
+        },
+        {
+          "file": "login-360x800.jpg",
+          "sha256": "a1a73e8febfd37bcbd47860cc5fa60ef8e9e639270b183a2416c4327f6d5cd69"
+        }
+      ]
+    },
+    {
+      "name": "dashboard",
+      "route": "#/dashboard",
+      "textLength": 1619,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "dashboard-1440x900.jpg",
+          "sha256": "3302506e0a40e6251d2a31f42348afdedea5e1a77a7f781e7a7c016c47b865f8"
+        },
+        {
+          "file": "dashboard-1920x1080.jpg",
+          "sha256": "2cec3eb21f72f7149b85933d5ca43e0b5abf2520660501802b465c28ace22929"
+        },
+        {
+          "file": "dashboard-1366x768.jpg",
+          "sha256": "aa7c744d5fcc3360b857011a8161fe0a8d4ae45bf23d057c7eb906cfba9057a6"
+        },
+        {
+          "file": "dashboard-1024x768.jpg",
+          "sha256": "0bbd4c2296e02a17d1a5bcdc78a10cea5d10f1459b66b78d6585ff134787a30a"
+        },
+        {
+          "file": "dashboard-768x1024.jpg",
+          "sha256": "bbef7d7b09c7850b501bef98e455813f9143fb0df52c50cf74b417237e266f42"
+        },
+        {
+          "file": "dashboard-390x844.jpg",
+          "sha256": "2a6708dc4ff660dfeb7f595d8eb7adc56feb931eb388340719d6fb61462c85c6"
+        },
+        {
+          "file": "dashboard-360x800.jpg",
+          "sha256": "2df85145d2887cab2904e10c425536f9415c8935239e471c9398466e3c5d33d7"
+        }
+      ]
+    },
+    {
+      "name": "notifications-menu",
+      "route": "#/dashboard",
+      "textLength": 1619,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "notifications-menu-1440x900.jpg",
+          "sha256": "c93825b74e20c44a88c524c7449ce8e1e9638134ec5e5af88cb019686211d81f"
+        },
+        {
+          "file": "notifications-menu-390x844.jpg",
+          "sha256": "40386900786b7efd0d91e343a1275d905cb56078661ce2d57606bba4d01d872e"
+        }
+      ]
+    },
+    {
+      "name": "profile-menu",
+      "route": "#/dashboard",
+      "textLength": 1619,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "profile-menu-1440x900.jpg",
+          "sha256": "cf9c36c96f114af197898c5fd6a137057b7d3f8c72267a6657f41215db52707f"
+        },
+        {
+          "file": "profile-menu-390x844.jpg",
+          "sha256": "1fbde8cb8227e235d8fecd4f5b4fe52ea435cf1edf13287f7a6350756fc7c63c"
+        }
+      ]
+    },
+    {
+      "name": "mark-attendance",
+      "route": "#/mark-attendance",
+      "textLength": 546,
+      "tables": 1,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "mark-attendance-1440x900.jpg",
+          "sha256": "9c27b62f6bf0f716d29ece9e17ba9260bbb253f7cbe531d8d715553c03a99ed4"
+        },
+        {
+          "file": "mark-attendance-1920x1080.jpg",
+          "sha256": "ac6c13f59f6bdd511b3541daeb5bda2130235db6c97cce6c7140e3da6aa34313"
+        },
+        {
+          "file": "mark-attendance-1366x768.jpg",
+          "sha256": "ed103e779a36d9890a44a01f0901ffeb177e701126ece4242dddd98ba0133954"
+        },
+        {
+          "file": "mark-attendance-1024x768.jpg",
+          "sha256": "10fa4340482d13945a1824ae874cfab7fa3acd558f414d522c52f4cd839985bb"
+        },
+        {
+          "file": "mark-attendance-768x1024.jpg",
+          "sha256": "152e85d3b6612f07bbf7b1dea7856dab727438fed3b1906720109f9b192579dd"
+        },
+        {
+          "file": "mark-attendance-390x844.jpg",
+          "sha256": "ca99c92bd5dd00e10da6c62145f4878eb77165845baedfa58d496645891978a6"
+        },
+        {
+          "file": "mark-attendance-360x800.jpg",
+          "sha256": "991f2f0fdac3599f2f16728a22e22fdc8f653cff3034d27a3f9ef7aa237207b7"
+        }
+      ]
+    },
+    {
+      "name": "attendance-history",
+      "route": "#/attendance-history",
+      "textLength": 435,
+      "tables": 1,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "attendance-history-1440x900.jpg",
+          "sha256": "7332e196f920f14016eef376ffd0226c42f53b3d683f5f910210d371e462b0d4"
+        },
+        {
+          "file": "attendance-history-1920x1080.jpg",
+          "sha256": "be3316c09b31adccdfddb57eaa4ce1f41618b673b42d1a298d6da217cf4cf3b2"
+        },
+        {
+          "file": "attendance-history-1366x768.jpg",
+          "sha256": "847d57e3b0740b4f1849c48be381dd646b4f5ff8a34eee74708c48bcd99c0749"
+        },
+        {
+          "file": "attendance-history-1024x768.jpg",
+          "sha256": "bbabd4f8df5ed02c529fab3d7028864de90e8cb475892192c990c2b34527ad1a"
+        },
+        {
+          "file": "attendance-history-768x1024.jpg",
+          "sha256": "1cce6f008ccd3d7149ccde74ddf8ead8cc56f423e09c8e3da89f6fbb5c0303d2"
+        },
+        {
+          "file": "attendance-history-390x844.jpg",
+          "sha256": "3c94fe030b2b12ba5fef4e10fa6634c96bfd98cb51ca1ce51acce80b9884cbed"
+        },
+        {
+          "file": "attendance-history-360x800.jpg",
+          "sha256": "0148dcb986ad77023aed9c1049568bc624e5545392061fb3f0c8d48294530782"
+        }
+      ]
+    },
+    {
+      "name": "admin-lab-reports",
+      "route": "#/admin-lab-reports",
+      "textLength": 126,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "admin-lab-reports-1440x900.jpg",
+          "sha256": "d5e45403dbd3277da6a14618888d89e88c3924f52881b750b0abec932d5e36b0"
+        },
+        {
+          "file": "admin-lab-reports-1920x1080.jpg",
+          "sha256": "6894c33cfb7d087a3c3b8d60ce588239555fe9575eb50cdfbcf961eff29668c9"
+        },
+        {
+          "file": "admin-lab-reports-1366x768.jpg",
+          "sha256": "3b33e313abb7395155f81112dbbfef30831086f294de0a2fa3438dacd6e2d656"
+        },
+        {
+          "file": "admin-lab-reports-1024x768.jpg",
+          "sha256": "5d4837e9e4a43a3a1e60e7df5dca339d0b5c542213190e76fbd3a70ed2f8a500"
+        },
+        {
+          "file": "admin-lab-reports-768x1024.jpg",
+          "sha256": "a2fff5b4542b86ac2f16af7a3379d9c887cb9a0dcbae8182a35ff1b26ec328a2"
+        },
+        {
+          "file": "admin-lab-reports-390x844.jpg",
+          "sha256": "8a59af4b268c6a21c3ca61b9bad3c3584df1ebb635a510029db5e4b3cdd925a8"
+        },
+        {
+          "file": "admin-lab-reports-360x800.jpg",
+          "sha256": "76387c41cd49f5dcfe63998bab6606d879e195f67f9a0445be964862c305a8b6"
+        }
+      ]
+    },
+    {
+      "name": "digital-learning",
+      "route": "#/digital-learning",
+      "textLength": 225,
+      "tables": 1,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "digital-learning-1440x900.jpg",
+          "sha256": "939a66340e12bcab84747c7daecdd4eb0d0e2953246a1e609768369e31808dda"
+        },
+        {
+          "file": "digital-learning-1920x1080.jpg",
+          "sha256": "5c8a89287b83933b0ef3f1b2625cf331487c741b27760013a1e5e4da91d63001"
+        },
+        {
+          "file": "digital-learning-1366x768.jpg",
+          "sha256": "3325b819e77d4fb55c3ddf448a0366841797161f2e6c70ad20abb5dc3ee4643d"
+        },
+        {
+          "file": "digital-learning-1024x768.jpg",
+          "sha256": "2a1cbd20a704daea15189f76ef339a0cf90a3d2bda182f9855c7da034663db22"
+        },
+        {
+          "file": "digital-learning-768x1024.jpg",
+          "sha256": "9800e725b2d581961b1b2fa2914778cb76907f422789daa1dbef16c27a4688f8"
+        },
+        {
+          "file": "digital-learning-390x844.jpg",
+          "sha256": "5114d655e9e35a768b9fa54fd1dc7d87cf18e8756f021a0c9c224e9daf6f34ca"
+        },
+        {
+          "file": "digital-learning-360x800.jpg",
+          "sha256": "1a1ee38195e299099d288add5f0873623fd1df99205b47f3b54ab98beda668a8"
+        }
+      ]
+    },
+    {
+      "name": "digital-learning-openUploadModal",
+      "route": "#/digital-learning",
+      "textLength": 225,
+      "tables": 1,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "digital-learning-openUploadModal-1440x900.jpg",
+          "sha256": "12ca19a02bcd91059a8bb3116882b41a06a9c729e44b92ae69504c9b6340fc19"
+        },
+        {
+          "file": "digital-learning-openUploadModal-390x844.jpg",
+          "sha256": "79daabc54fea4189d160f2a2f8c58b6784245c6f91eea351703495dda0d1572d"
+        }
+      ]
+    },
+    {
+      "name": "timetable",
+      "route": "#/timetable",
+      "textLength": 687,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "timetable-1440x900.jpg",
+          "sha256": "3a5b338084dbe93461ca4f13adbb444457b19c05bf3d25ffd63fd80f52cfdcbf"
+        },
+        {
+          "file": "timetable-1920x1080.jpg",
+          "sha256": "70dbe060d691b681a06655c1216e22efa05d0b4f5fcd246c2fef7d4fbdc03968"
+        },
+        {
+          "file": "timetable-1366x768.jpg",
+          "sha256": "1209f87bde55f1eabf8d87af75ae5df6df5ff9551d36190bc148b955013f1634"
+        },
+        {
+          "file": "timetable-1024x768.jpg",
+          "sha256": "af506a401718c5b16ff0deabad9cdadddba87859a1989d1307bfa10164878a4b"
+        },
+        {
+          "file": "timetable-768x1024.jpg",
+          "sha256": "acb0357fd59540f5fd52798db4792f3b1cd131fd95645c63d3c6f116cf5bf733"
+        },
+        {
+          "file": "timetable-390x844.jpg",
+          "sha256": "de31a1e2e048d2eda08782e6c2d7a96a31bc6771ef4727fdac4cbbc2fa0bf27d"
+        },
+        {
+          "file": "timetable-360x800.jpg",
+          "sha256": "b1b13b96a8ef8369c744f6b3c7e8b3186eb1d5027f2a1d5d10b4bce682e60970"
+        }
+      ]
+    },
+    {
+      "name": "timetable-openAddExceptionModal",
+      "route": "#/timetable",
+      "textLength": 687,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "timetable-openAddExceptionModal-1440x900.jpg",
+          "sha256": "ff320868e0a7a8019c962d5073c485f92ff26f6f85fa19b9e0e6f050514d02b8"
+        },
+        {
+          "file": "timetable-openAddExceptionModal-390x844.jpg",
+          "sha256": "aaabff9e46a3cfb3da3600d68e1805fc46db7e5d4ae9e45c4e6e1d8c58e474d8"
+        }
+      ]
+    },
+    {
+      "name": "exam-results",
+      "route": "#/exam-results",
+      "textLength": 579,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "exam-results-1440x900.jpg",
+          "sha256": "63aef0c369a06e021c12c94577da12d2d5ade4ede76811daaa41c685cc850294"
+        },
+        {
+          "file": "exam-results-1920x1080.jpg",
+          "sha256": "a4f1f89f5ad4c652670d4276bd7f2a35e16e41072ef1e5e623cadd8964843ba7"
+        },
+        {
+          "file": "exam-results-1366x768.jpg",
+          "sha256": "3b638e53914044628731c25722ab8578226be7cabd3f2900228d9e243bbefe8c"
+        },
+        {
+          "file": "exam-results-1024x768.jpg",
+          "sha256": "18b2c8f5c39f5c1af540ebcdb94bac4d3460603b68763ad0d0cff96afadf561c"
+        },
+        {
+          "file": "exam-results-768x1024.jpg",
+          "sha256": "fbbc46adbbfbbfb8beb6363434710049982de5561328f0ab5b854e6b22e36136"
+        },
+        {
+          "file": "exam-results-390x844.jpg",
+          "sha256": "3448e8497f2fbd5861928cc3affe481ea29b5e382965fafc429b7a34bc37215c"
+        },
+        {
+          "file": "exam-results-360x800.jpg",
+          "sha256": "71606f2981b8db1b82d1cb6e10ce1659e089933f16eee6a41bda4909834e0c26"
+        }
+      ]
+    },
+    {
+      "name": "mid-term-marks",
+      "route": "#/mid-term-marks",
+      "textLength": 790,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "mid-term-marks-1440x900.jpg",
+          "sha256": "ce0823abaa21f57596569d7dd5fc2a137418459d3cf26cfeda4fe7201208d2d2"
+        },
+        {
+          "file": "mid-term-marks-1920x1080.jpg",
+          "sha256": "f1e5e58dd7851a4e9157fa27902ef2c60819a9def77c934b3e055bb05c1a81c4"
+        },
+        {
+          "file": "mid-term-marks-1366x768.jpg",
+          "sha256": "e561e8dddfbbde74229a510291e5f25d0d7bfcd2a8faaefbc7fd505c000393dd"
+        },
+        {
+          "file": "mid-term-marks-1024x768.jpg",
+          "sha256": "3a8e985bd19bda0c31d2e294d9d25ab97935a14c3a3e82b32febf427f484ca2f"
+        },
+        {
+          "file": "mid-term-marks-768x1024.jpg",
+          "sha256": "ccfdf8bd02061c8947267dbdc245fdb5cd8a80e5a9f4b634734ebd04c98e5c44"
+        },
+        {
+          "file": "mid-term-marks-390x844.jpg",
+          "sha256": "4d72a3a996de96cb68495aff023d9a6c2f9b08af95df53e3aff3cfe7fec95eca"
+        },
+        {
+          "file": "mid-term-marks-360x800.jpg",
+          "sha256": "c78d3f0c1cd8140adce9f4ceb2ff108843de8a2726a816bac5e10378dc16aa25"
+        }
+      ]
+    },
+    {
+      "name": "holiday-calendar",
+      "route": "#/holiday-calendar",
+      "textLength": 550,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "holiday-calendar-1440x900.jpg",
+          "sha256": "d1f8ab1bf9f4ec69c67c8ba072a562b057545d1e86ec9e18be14d52d67bd4ef5"
+        },
+        {
+          "file": "holiday-calendar-1920x1080.jpg",
+          "sha256": "9aaea66b1f6e9b7751f52a5c4b0155a4097be598fa4619eae399d13d27a15d03"
+        },
+        {
+          "file": "holiday-calendar-1366x768.jpg",
+          "sha256": "d0426a6d9b0a730cd8b87ca54d1af2121846196fb1db07423e45cd5f1aff262c"
+        },
+        {
+          "file": "holiday-calendar-1024x768.jpg",
+          "sha256": "5cf5dfdb9815952dda312494444bc2476c10bf60bc88311752953549b4b89a73"
+        },
+        {
+          "file": "holiday-calendar-768x1024.jpg",
+          "sha256": "18455d20e92bb1535435feb166345201280edf12c614d047add28f18e52b2fbe"
+        },
+        {
+          "file": "holiday-calendar-390x844.jpg",
+          "sha256": "0f662bc9d69218c419414c089a660be630781d03eead39c6a82096e1c50cf215"
+        },
+        {
+          "file": "holiday-calendar-360x800.jpg",
+          "sha256": "d9291b52461103cfa7f10d059543038876944feab6bb082490ff558f2e20ec07"
+        }
+      ]
+    },
+    {
+      "name": "digital-id",
+      "route": "#/digital-id",
+      "textLength": 472,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "digital-id-1440x900.jpg",
+          "sha256": "541a13fb251d41908d03e6ceda1f3887163690f273a763728ef9efa86d582157"
+        },
+        {
+          "file": "digital-id-1920x1080.jpg",
+          "sha256": "c09223ca77739e162c929fbe01e022b6a458698f01b625c46c99e7217efaef22"
+        },
+        {
+          "file": "digital-id-1366x768.jpg",
+          "sha256": "bb3d8cdb901dba6da205c94d8f9a7e598d34ae64f4493cc78007bd5513bbee12"
+        },
+        {
+          "file": "digital-id-1024x768.jpg",
+          "sha256": "d87940ce9a37531cc49d43253385146f7e01c6f5545bb6a141d3237374414752"
+        },
+        {
+          "file": "digital-id-768x1024.jpg",
+          "sha256": "605a1b31dfef82df74b384bffe5af74f0835601b06c78704519459a96a54e159"
+        },
+        {
+          "file": "digital-id-390x844.jpg",
+          "sha256": "7368e7e55ef5eea8ed640f70c63562338ec911cbc1a22d884895618466400222"
+        },
+        {
+          "file": "digital-id-360x800.jpg",
+          "sha256": "608f6471635c4887ee930a6783e88e9bca6e71cf9ed1815d18667202d463acb0"
+        }
+      ]
+    },
+    {
+      "name": "exam-form-management",
+      "route": "#/exam-form-management",
+      "textLength": 442,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "exam-form-management-1440x900.jpg",
+          "sha256": "6ce8363cf00b918c6530f6f8d9596ba68b72f6f31e220c2cebc96efba504dd09"
+        },
+        {
+          "file": "exam-form-management-1920x1080.jpg",
+          "sha256": "2aea86de1f5f9e1d876eb4ea6688006dec93d2971d11c4b921b3b4976ca16160"
+        },
+        {
+          "file": "exam-form-management-1366x768.jpg",
+          "sha256": "8ef70c037a4c33bf6cd86bf6837c387beff68886efacf2c229d189de8855252e"
+        },
+        {
+          "file": "exam-form-management-1024x768.jpg",
+          "sha256": "ebbb28b4f2368a82c928b20100ee4397b8e55f67d6c2cdefaa22ac145f672f1c"
+        },
+        {
+          "file": "exam-form-management-768x1024.jpg",
+          "sha256": "a7534e85a825ecbfe27252e6739709ec84fd00f63b21ccc714afcf01106362ac"
+        },
+        {
+          "file": "exam-form-management-390x844.jpg",
+          "sha256": "6bedf767c15c6d8013673321fdbc973772bc9d6f52e1174e9a754993d42d3f96"
+        },
+        {
+          "file": "exam-form-management-360x800.jpg",
+          "sha256": "7c51ebb783c515e2dccf6272f3a54dd6c217f9cf7d11bfc0e0fc92b4de34ab86"
+        }
+      ]
+    },
+    {
+      "name": "exam-form-management-openCreatePeriodModal",
+      "route": "#/exam-form-management",
+      "textLength": 442,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "exam-form-management-openCreatePeriodModal-1440x900.jpg",
+          "sha256": "2cd839998972fb456652df9cac945adac93aaf99a7518f14ef017f4f25d1904d"
+        },
+        {
+          "file": "exam-form-management-openCreatePeriodModal-390x844.jpg",
+          "sha256": "ac6cf1e302f6817e33425c17a60f6142630cb10fa2b695e1c8d6620bf54b359d"
+        }
+      ]
+    },
+    {
+      "name": "students",
+      "route": "#/students",
+      "textLength": 444,
+      "tables": 1,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "students-1440x900.jpg",
+          "sha256": "257f3147be3ac6f26d1c1bebcdf4984c61e371a2483ba5496c7632d52a0b5b63"
+        },
+        {
+          "file": "students-1920x1080.jpg",
+          "sha256": "b72b901c612af70cac26c2e50757e45fbc2b36aece4fff33d7e51c825508e320"
+        },
+        {
+          "file": "students-1366x768.jpg",
+          "sha256": "3a0daedb34c44aefb3163df5b0ec10373e6467752ec39d8d982eb99605de5be1"
+        },
+        {
+          "file": "students-1024x768.jpg",
+          "sha256": "12cfd006701152b64be4d92f1a42445d38ff8194999440eb601d1f302485e788"
+        },
+        {
+          "file": "students-768x1024.jpg",
+          "sha256": "34c5424d1a3c8e60aa244e654ee004651c46ea80560ef6f6f2c7108cdaf519c9"
+        },
+        {
+          "file": "students-390x844.jpg",
+          "sha256": "55e4e7ff08ac2dc73868b230a85b37e70f2d05b6fe9e743127a39ba684cd9ca0"
+        },
+        {
+          "file": "students-360x800.jpg",
+          "sha256": "b266e0fc44d769381379f1d6db5f268fdfa4ccd7eaf2b23793ebe304f11e26ec"
+        }
+      ]
+    },
+    {
+      "name": "students-openAddModal",
+      "route": "#/students",
+      "textLength": 444,
+      "tables": 1,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "students-openAddModal-1440x900.jpg",
+          "sha256": "558289483f38fe035ba3ae0ea6bb0fbad23e0390b64294509992bfa9197aca85"
+        },
+        {
+          "file": "students-openAddModal-390x844.jpg",
+          "sha256": "4dc0d96a0786b85fb7e7bda8a6afbf1602c98348f35f49ebb4215807b8d017d2"
+        }
+      ]
+    },
+    {
+      "name": "students-open",
+      "route": "#/students",
+      "textLength": 444,
+      "tables": 1,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "students-open-1440x900.jpg",
+          "sha256": "959a874cbd6dabbe9b31be415b12502d6796b37987a3737c817b27c0b3fec49d"
+        },
+        {
+          "file": "students-open-390x844.jpg",
+          "sha256": "da381e0445324984b13d3e7b9689b6de3f94dcfc8244931ab62f77d785c8c126"
+        }
+      ]
+    },
+    {
+      "name": "students-openPromotionModal",
+      "route": "#/students",
+      "textLength": 444,
+      "tables": 1,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "students-openPromotionModal-1440x900.jpg",
+          "sha256": "419a2cb56aeca02d0e2038841a4bfed275f6573cfbda3d9ba0735f8bf0341e2a"
+        },
+        {
+          "file": "students-openPromotionModal-390x844.jpg",
+          "sha256": "03d94a860cd1d9de07561fad4eea5a22d6b481be56091bf8e329845b25003867"
+        }
+      ]
+    },
+    {
+      "name": "faculty",
+      "route": "#/faculty",
+      "textLength": 483,
+      "tables": 1,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "faculty-1440x900.jpg",
+          "sha256": "f137e42fe5d64bdc72a082ec96c97931ff2fc53c7734737c049001992b241ea0"
+        },
+        {
+          "file": "faculty-1920x1080.jpg",
+          "sha256": "6857bd590d2d398fd4281d5768324fab08e45ed986f9fe2c071fe0b348cd3b26"
+        },
+        {
+          "file": "faculty-1366x768.jpg",
+          "sha256": "f032aae61a84e76a51d9b470d2e6d2c100987d3b6a912bc684b2806de3cc7338"
+        },
+        {
+          "file": "faculty-1024x768.jpg",
+          "sha256": "bed59c0c9d256b56aeca85b72f6628664a0c4af8178f98287ad26712fc819f61"
+        },
+        {
+          "file": "faculty-768x1024.jpg",
+          "sha256": "62488697644a4ad2eeb83184186479eaa1b07e878e650b10de180f0cccc41cd3"
+        },
+        {
+          "file": "faculty-390x844.jpg",
+          "sha256": "ab48871f27f965ffbe4cea4b31a2a53ea5d04229b89cce8a6613722a6c3de024"
+        },
+        {
+          "file": "faculty-360x800.jpg",
+          "sha256": "919f319a95c341ca92cf261867ff8a8f6d35c4c9c74695ffae343a9cb77142c9"
+        }
+      ]
+    },
+    {
+      "name": "faculty-openAddModal",
+      "route": "#/faculty",
+      "textLength": 483,
+      "tables": 1,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "faculty-openAddModal-1440x900.jpg",
+          "sha256": "39cdd5872b314f0987da829dce3c0a424aeb47bc544f794bef87a4df3d7ead56"
+        },
+        {
+          "file": "faculty-openAddModal-390x844.jpg",
+          "sha256": "09262fac9cf874708661b7f9e633d0739df16b10a36bf8aae07d18ad1ece7935"
+        }
+      ]
+    },
+    {
+      "name": "faculty-open",
+      "route": "#/faculty",
+      "textLength": 483,
+      "tables": 1,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "faculty-open-1440x900.jpg",
+          "sha256": "42806a48232ce96057296f02e5a7beaa5a653307d20ee1829f40e21ee975d0ae"
+        },
+        {
+          "file": "faculty-open-390x844.jpg",
+          "sha256": "5af44f053c4fe2bfd0b23fa5a0ba42438ee012aa2cce307b8405d58c825ba0b8"
+        }
+      ]
+    },
+    {
+      "name": "admin-management",
+      "route": "#/admin-management",
+      "textLength": 601,
+      "tables": 1,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "admin-management-1440x900.jpg",
+          "sha256": "b496979bf471591c580041e7d06de8dd9a45357296ab8e15a5e04605cee2a889"
+        },
+        {
+          "file": "admin-management-1920x1080.jpg",
+          "sha256": "2f179dd57ddbe56356882019b16be76d9d69f23e9df40d78e6be6244913c73d9"
+        },
+        {
+          "file": "admin-management-1366x768.jpg",
+          "sha256": "beb70ba81c5d685477fc15e477623617fce1a17d7b70ce63d062af60c6144468"
+        },
+        {
+          "file": "admin-management-1024x768.jpg",
+          "sha256": "54dc989a2c95a163689ec3972a46a9166e4da0208cc94fedacb2ce0a438d1a30"
+        },
+        {
+          "file": "admin-management-768x1024.jpg",
+          "sha256": "5bb9d573bf0d796f848918d74fbc524ca06be3851bce11df6bf1c0910682db50"
+        },
+        {
+          "file": "admin-management-390x844.jpg",
+          "sha256": "e5daf834c3fecf60ea4b0b71abd5e6e2bc45501cc369ff4b85b82a52a31cfa52"
+        },
+        {
+          "file": "admin-management-360x800.jpg",
+          "sha256": "182f04652f89c1fa47d0b9fb1c10d32059b95255670cf2ade6177395fc8309e7"
+        }
+      ]
+    },
+    {
+      "name": "admin-management-openAddModal",
+      "route": "#/admin-management",
+      "textLength": 601,
+      "tables": 1,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "admin-management-openAddModal-1440x900.jpg",
+          "sha256": "87303abb31e67d2a10f4bb88943268cdd048d1f7c3e26145ba0691f3d9e2bf22"
+        },
+        {
+          "file": "admin-management-openAddModal-390x844.jpg",
+          "sha256": "a5916705113f19682d5475300f4e4ff75795242e62dcb31ff181fa197e521b0b"
+        }
+      ]
+    },
+    {
+      "name": "departments",
+      "route": "#/departments",
+      "textLength": 152,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "departments-1440x900.jpg",
+          "sha256": "581cfce4b61ab69ed4797a7637ccc532ebef2060190eebb9243d31a7e4b1d1b7"
+        },
+        {
+          "file": "departments-1920x1080.jpg",
+          "sha256": "89089a60fc72a28cb82c45c6b665ed89ba076a231b46a7f6fc39595f522be0e0"
+        },
+        {
+          "file": "departments-1366x768.jpg",
+          "sha256": "b72e3072013b0236d858f3dfb23616ed983cd1b5ed032cb8137b75297cc805bb"
+        },
+        {
+          "file": "departments-1024x768.jpg",
+          "sha256": "3e5688c314050acc9a8f1d35bb43b32e236983865ca60cf073501c9ad8a89716"
+        },
+        {
+          "file": "departments-768x1024.jpg",
+          "sha256": "fffcf2c3195891a16d1e6e52038b46228245cfc03f3e2cbbdd83abfffb7353af"
+        },
+        {
+          "file": "departments-390x844.jpg",
+          "sha256": "e2f371a371f2a6cbd57239772a5c77bdd2f1388c2e3bc88a737269b0a43da222"
+        },
+        {
+          "file": "departments-360x800.jpg",
+          "sha256": "ff1baf69188990569f95c164b3390d4a6829a17fdcab35deafcbd2a0d38e01f0"
+        }
+      ]
+    },
+    {
+      "name": "subjects",
+      "route": "#/subjects",
+      "textLength": 229,
+      "tables": 1,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "subjects-1440x900.jpg",
+          "sha256": "60b246908d15dfcf4a7111bc95e4fd020cef4566b479032facc3d9789b4b1374"
+        },
+        {
+          "file": "subjects-1920x1080.jpg",
+          "sha256": "3eeaffaa9d6a911881a042e3fbb97166e08dd5fe6394b5088e77015dd5249f90"
+        },
+        {
+          "file": "subjects-1366x768.jpg",
+          "sha256": "e66190885a1ca3b7ebd08bd5954765163e74f715c82ac01762fe33bd577a38fb"
+        },
+        {
+          "file": "subjects-1024x768.jpg",
+          "sha256": "fa2ec830cc4727d4ecc214f0605da1c28e996fe7db11778df5f8c600249d765d"
+        },
+        {
+          "file": "subjects-768x1024.jpg",
+          "sha256": "b758c093cf46e0d6d122ac4d8047609189c92a3550c59346077d31d6e1aecfb2"
+        },
+        {
+          "file": "subjects-390x844.jpg",
+          "sha256": "7dc559f69ce0110bcc4ae81955a22c57330075a19553e68f72353f43ddbc4f8c"
+        },
+        {
+          "file": "subjects-360x800.jpg",
+          "sha256": "481071f91e11c5b3c3720096696cceff4b850c25b26cfacec2e783720ec55b35"
+        }
+      ]
+    },
+    {
+      "name": "subjects-openAddModal",
+      "route": "#/subjects",
+      "textLength": 229,
+      "tables": 1,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "subjects-openAddModal-1440x900.jpg",
+          "sha256": "61ed703b2a107d16b7a2f10f5826ffa937f6f049aece5036c4b191cf5a0a34dc"
+        },
+        {
+          "file": "subjects-openAddModal-390x844.jpg",
+          "sha256": "e65ce63ca9342265cde9bd6133e6d1cd4143500a360819705366b70da3eb80ce"
+        }
+      ]
+    },
+    {
+      "name": "classes",
+      "route": "#/classes",
+      "textLength": 230,
+      "tables": 1,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "classes-1440x900.jpg",
+          "sha256": "d494265fe1dc02616f9bba6d4aa7d8ebe9dff67280f795deea771d3ad7b50f82"
+        },
+        {
+          "file": "classes-1920x1080.jpg",
+          "sha256": "02a8fc30f9fa78a5ea920c63d95f3785080a7c45c9b5adda793b2ab7dc936981"
+        },
+        {
+          "file": "classes-1366x768.jpg",
+          "sha256": "59ae6e24e639af5214296f60ae70def003f8bb6205ec99af653ce5e7d90cf130"
+        },
+        {
+          "file": "classes-1024x768.jpg",
+          "sha256": "f2c6e91ca5add31e53e49a11cf8ccc8e0d228ddca36ce8909d1e3f9536cf6bb5"
+        },
+        {
+          "file": "classes-768x1024.jpg",
+          "sha256": "a50c195d2a94ca7f8fcadcf075aa1432ce30db7842b302b1ce50bf64946fcb3b"
+        },
+        {
+          "file": "classes-390x844.jpg",
+          "sha256": "ec1fe676c24652fdb698e9c7f994bf5585e7e5ed55cf676fa22227cdc2ddf967"
+        },
+        {
+          "file": "classes-360x800.jpg",
+          "sha256": "de02231a833b6ddd6931f3e8baea21eeca3ad67defdf2cbc82d34dee9c1d0934"
+        }
+      ]
+    },
+    {
+      "name": "assignments",
+      "route": "#/assignments",
+      "textLength": 628,
+      "tables": 1,
+      "forms": 2,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "assignments-1440x900.jpg",
+          "sha256": "ffd4777d9934fbb0ba454532ae2921617735429cde786dfe50e48279d9b76ccc"
+        },
+        {
+          "file": "assignments-1920x1080.jpg",
+          "sha256": "1212ea5e26cc0dde89395c5b7a2eb646d6f43e1260b80c3f361619eb15786f7c"
+        },
+        {
+          "file": "assignments-1366x768.jpg",
+          "sha256": "2803ef328566eabb03863b17df6893670c9cf73cedb006f4a15bced43087fe47"
+        },
+        {
+          "file": "assignments-1024x768.jpg",
+          "sha256": "4e8d1025e6d50b0dae4edcb149d9fa2d8a9d4bdcc6a68d1cf2933ade2e20d081"
+        },
+        {
+          "file": "assignments-768x1024.jpg",
+          "sha256": "1bb2b1d737d77b5ea61e3d4dd6050fbb42a9d5f8495712c585cb762596b51043"
+        },
+        {
+          "file": "assignments-390x844.jpg",
+          "sha256": "7819cbffaf939bf4c1cbc8c526e8f39e97df4241bd7b24f4d14790da96add27b"
+        },
+        {
+          "file": "assignments-360x800.jpg",
+          "sha256": "0e4123e775b4bcf54a733c2a90652e3a98b7d64cd5850ea717720c219e404dc9"
+        }
+      ]
+    },
+    {
+      "name": "reports",
+      "route": "#/reports",
+      "textLength": 520,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "reports-1440x900.jpg",
+          "sha256": "67d1f6ced79f3c461ef109e74f71274eefc6cca025ebcc25c0af060b955663cc"
+        },
+        {
+          "file": "reports-1920x1080.jpg",
+          "sha256": "2a4538a3eac2c98b5e1f28e2e11618056989b5e09e9f64b0177dbfa222486513"
+        },
+        {
+          "file": "reports-1366x768.jpg",
+          "sha256": "43629868ce7427ee6c96d66f7aa70bb1a95ed7a637521ddb0f76288ad889fd32"
+        },
+        {
+          "file": "reports-1024x768.jpg",
+          "sha256": "9e93fcfecafd4c291d17f26ed22d7c7abecc9bc6973b98c0fd1bfcd2cd41bc4e"
+        },
+        {
+          "file": "reports-768x1024.jpg",
+          "sha256": "4d1810c91cfe0ecfb4a519a705dabc6efbdeebf4b9bb67d7278ae7b56398f2c9"
+        },
+        {
+          "file": "reports-390x844.jpg",
+          "sha256": "84a89d463a06f1dac764fcdc628260055bda533c47fc5b87c1508c66c350518e"
+        },
+        {
+          "file": "reports-360x800.jpg",
+          "sha256": "d4d5c47bca432ff2cd6e32a700cccfa9f383d7ba357c87fa0f5f7d8cca210f99"
+        }
+      ]
+    },
+    {
+      "name": "reports-generated",
+      "route": "#/reports",
+      "textLength": 432,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "reports-generated-1440x900.jpg",
+          "sha256": "8e2f1521863a420f941b684d02cdc1e747fe6880d206dc525e628fc9ff461e62"
+        },
+        {
+          "file": "reports-generated-390x844.jpg",
+          "sha256": "65df684baf5d465b782c534092aa68e856048476afff2ffb793bdf18f001258f"
+        }
+      ]
+    },
+    {
+      "name": "notifications",
+      "route": "#/notifications",
+      "textLength": 450,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "notifications-1440x900.jpg",
+          "sha256": "3427ddf2156cf6d0517effeb866fa17c8b8fb4df376994d94f53ac8d97f33c71"
+        },
+        {
+          "file": "notifications-1920x1080.jpg",
+          "sha256": "956c75b50369334f981582d18df4d551704e7b8408101cd707238bcb79869998"
+        },
+        {
+          "file": "notifications-1366x768.jpg",
+          "sha256": "3667554dd33ca35a44e19bcc2a90261803ffcd02bf4e6189190449739130caab"
+        },
+        {
+          "file": "notifications-1024x768.jpg",
+          "sha256": "7340341542bbc7ee3548d6a69d3fdb5fead87df3f027a2e2a4920a019b972a28"
+        },
+        {
+          "file": "notifications-768x1024.jpg",
+          "sha256": "094d5fb7f16536e09f837c4f68b78c8f9842f9eccf5ab08ce26fcb7f929cbd17"
+        },
+        {
+          "file": "notifications-390x844.jpg",
+          "sha256": "bc8249603efb6b32e0b7b16cddc2864880f587266465278c40d51a593faa7b8c"
+        },
+        {
+          "file": "notifications-360x800.jpg",
+          "sha256": "536b6affcaf40518f5ac587f4f7ff10d30b06201aa7f79f3f15acd4a00c26c63"
+        }
+      ]
+    },
+    {
+      "name": "profile",
+      "route": "#/profile",
+      "textLength": 294,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "profile-1440x900.jpg",
+          "sha256": "0f06e50538553eb92cecdbc82bd1598d78cac90ecfb959b2e24c66265688e144"
+        },
+        {
+          "file": "profile-1920x1080.jpg",
+          "sha256": "d9c2515fb2caab77865aede876d230b44884850ff9acdba70fce83ee0452d74f"
+        },
+        {
+          "file": "profile-1366x768.jpg",
+          "sha256": "41f3bed154d0819147e55c43eb25193e2a12705f3a2f2d0ad13539abd8a06117"
+        },
+        {
+          "file": "profile-1024x768.jpg",
+          "sha256": "28e8379b7eb59c50d332c56265f5f6590c619073a4b8454833973cfba6d7d219"
+        },
+        {
+          "file": "profile-768x1024.jpg",
+          "sha256": "7a92e93caf07fd6a78b8913919fbda014bc676f40d7b1561bb65572d1246106e"
+        },
+        {
+          "file": "profile-390x844.jpg",
+          "sha256": "decab6e102c2085d91d65066aa75e67725342e97a12beecad0632bd0dda44054"
+        },
+        {
+          "file": "profile-360x800.jpg",
+          "sha256": "add2ca315a58b271048ef9c380915c287ae8abb62daa1999335550721e9fe095"
+        }
+      ]
+    },
+    {
+      "name": "settings",
+      "route": "#/settings",
+      "textLength": 906,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "settings-1440x900.jpg",
+          "sha256": "254afd37715cbc617195b5a5ecfece4face5cf1c89ab7042f9fd5088f8102129"
+        },
+        {
+          "file": "settings-1920x1080.jpg",
+          "sha256": "375338239f6ff6ee4d92d3052c5fe9eb241c6f9ba082f62719b9baafc7a42297"
+        },
+        {
+          "file": "settings-1366x768.jpg",
+          "sha256": "1908a675d0c646233b0c23ae38e974bacf054c3aa03a8511dd9578afe7ec5db9"
+        },
+        {
+          "file": "settings-1024x768.jpg",
+          "sha256": "e1ff788745f83bbc4a8b85a41651ab8407e43917c4fed86f077033fff2d94afe"
+        },
+        {
+          "file": "settings-768x1024.jpg",
+          "sha256": "84f89d4613857ce9973215fcf999138892280f4764c924e970eac93e39337a7a"
+        },
+        {
+          "file": "settings-390x844.jpg",
+          "sha256": "bdf4537c0997fb17f58e372d12910c34a775aec0c539351003c430fe34a0b4cb"
+        },
+        {
+          "file": "settings-360x800.jpg",
+          "sha256": "7213210d77375cdc6de9c935237a560a1c9a438f3b9db03c3afc6331acac4477"
+        }
+      ]
+    },
+    {
+      "name": "change-password",
+      "route": "#/change-password",
+      "textLength": 208,
+      "tables": 0,
+      "forms": 2,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "change-password-1440x900.jpg",
+          "sha256": "486b073beb1b58501d3eef29c015961079a1d70f3d131d171312d02a301134ca"
+        },
+        {
+          "file": "change-password-1920x1080.jpg",
+          "sha256": "3e765e5b6de48ff4a4683ed4f72e4412bcdcca4810a0b570be9c09ec25c9014d"
+        },
+        {
+          "file": "change-password-1366x768.jpg",
+          "sha256": "900950a3553f100bcf036a14468a896557857dcaf5776027636bf06778ea08e3"
+        },
+        {
+          "file": "change-password-1024x768.jpg",
+          "sha256": "fb6227deefd5e6bdd044a08a10d7af2785357cfc7b29bc9be12843db7ddaccb5"
+        },
+        {
+          "file": "change-password-768x1024.jpg",
+          "sha256": "d67269e63446082e85ec92f23fc44a4d990bc40669032bdda232e9e30af167e8"
+        },
+        {
+          "file": "change-password-390x844.jpg",
+          "sha256": "edc717f7fb780cae25e010769fbbca3a473b93756c17c2fee4b00ec394ce8c2a"
+        },
+        {
+          "file": "change-password-360x800.jpg",
+          "sha256": "1eb4a8339ec8189d23517ad2ea55f621ed72154b98a7db5164c7fe5b81214858"
+        }
+      ]
+    },
+    {
+      "name": "admin-category-student-management",
+      "route": "#/admin-category/student-management",
+      "textLength": 336,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "admin-category-student-management-1440x900.jpg",
+          "sha256": "f05aba6858654ad49e12b651dc43ceb6ddc620d0fa31b514346a894b56ef0b9b"
+        },
+        {
+          "file": "admin-category-student-management-1920x1080.jpg",
+          "sha256": "13e0544a6f98c5e9d9038925bff7e5813bb50353f2440273ce98501dd029ea15"
+        },
+        {
+          "file": "admin-category-student-management-1366x768.jpg",
+          "sha256": "540cc91d5938ccbb92721838c99f8630fa900d57806e0cce5ff5cbfbf6809bab"
+        },
+        {
+          "file": "admin-category-student-management-1024x768.jpg",
+          "sha256": "95ff0c2625903a49e9c4f42266a2b1b33b1519de6d22f6b1d0153397e788f3d3"
+        },
+        {
+          "file": "admin-category-student-management-768x1024.jpg",
+          "sha256": "0669b43a21e7ea84ed780179eee791b463b306ee958abec0443c714f4d7df34e"
+        },
+        {
+          "file": "admin-category-student-management-390x844.jpg",
+          "sha256": "6273cc7297c16ebf0ceddf2ef2ce4d3320d304773994d664fa33f08dee921ce2"
+        },
+        {
+          "file": "admin-category-student-management-360x800.jpg",
+          "sha256": "a26801e1eaa14e867c24fafdfb551373ddd50845b4b40950a22eccc435b9eabc"
+        }
+      ]
+    },
+    {
+      "name": "admin-category-faculty-management",
+      "route": "#/admin-category/faculty-management",
+      "textLength": 476,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "admin-category-faculty-management-1440x900.jpg",
+          "sha256": "23f5ba8ca309b695db0a40f5813edc17f5ce3ca3f5f1ca99f05922e9078d673d"
+        },
+        {
+          "file": "admin-category-faculty-management-1920x1080.jpg",
+          "sha256": "da1fc95279f0b4c2d7312ad10eeace6da617abbab02afdcba33200b48e5c6bb6"
+        },
+        {
+          "file": "admin-category-faculty-management-1366x768.jpg",
+          "sha256": "cc61e7e9369e5e0cf69723453d0d120c60fcd8ec23f27fcd9ada197f507adef5"
+        },
+        {
+          "file": "admin-category-faculty-management-1024x768.jpg",
+          "sha256": "a83a55c3a4b105af4e2bfc74bf8390394efc5af78e7b9473d7770d3c5a33ee25"
+        },
+        {
+          "file": "admin-category-faculty-management-768x1024.jpg",
+          "sha256": "71ef0d76bb1d51d50051c93d3388441f29357fa2916f1cec02bd5f547b95b054"
+        },
+        {
+          "file": "admin-category-faculty-management-390x844.jpg",
+          "sha256": "1f4ca696d653bee403f72aa975735c34230efe25b183fa039d158d985bb4264d"
+        },
+        {
+          "file": "admin-category-faculty-management-360x800.jpg",
+          "sha256": "bbbbaec2bd39d6f3929b14278d3260d496acd93192747dc431e451f4f61acfaa"
+        }
+      ]
+    },
+    {
+      "name": "admin-category-academic-management",
+      "route": "#/admin-category/academic-management",
+      "textLength": 478,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "admin-category-academic-management-1440x900.jpg",
+          "sha256": "a71d3d6cf28b7f1912bb139bc901170695cc6c9816df11db523094730acfa3e3"
+        },
+        {
+          "file": "admin-category-academic-management-1920x1080.jpg",
+          "sha256": "3497db3f5966bf6f97b595281f34a65c4192435ac3113cf9bc3db7c0566535b3"
+        },
+        {
+          "file": "admin-category-academic-management-1366x768.jpg",
+          "sha256": "a7fc601cb4d7bce939a48c04a565cc947f8c4591487edc6a620142eec4d4312f"
+        },
+        {
+          "file": "admin-category-academic-management-1024x768.jpg",
+          "sha256": "794181aac3185de745bd0c72bcded7f186cd92737e35d810557be592c089a8f7"
+        },
+        {
+          "file": "admin-category-academic-management-768x1024.jpg",
+          "sha256": "5aeebfa05b62dd0c95c2124d14cd5dd07b081f1e1c542c1fa18912ef5c69c7f9"
+        },
+        {
+          "file": "admin-category-academic-management-390x844.jpg",
+          "sha256": "b49f078c7cfd7083579bf32acc37ba6812e9c39b77bda9bede201f1a8754b8b4"
+        },
+        {
+          "file": "admin-category-academic-management-360x800.jpg",
+          "sha256": "e848d85f121d884adb5492a780a175b6c4359dfeb8a13ab19aaea85a120610b2"
+        }
+      ]
+    },
+    {
+      "name": "admin-category-attendance",
+      "route": "#/admin-category/attendance",
+      "textLength": 329,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "admin-category-attendance-1440x900.jpg",
+          "sha256": "30588d03c1aa88aca026ea9c369bfd077dc094845dbe0e9ce1718b304f1a4995"
+        },
+        {
+          "file": "admin-category-attendance-1920x1080.jpg",
+          "sha256": "9fe0834d6bc13a66d282792a6de0550877022e47d517f6dc484ccba7e3dc1791"
+        },
+        {
+          "file": "admin-category-attendance-1366x768.jpg",
+          "sha256": "bd0fd5bf963baa45d431c13c72d61223921146619f095e0da789cf58d67fc494"
+        },
+        {
+          "file": "admin-category-attendance-1024x768.jpg",
+          "sha256": "19f2699edabe9283633e6c063ae9ffddc0e43a3a4153230d1a71562e6288dd5d"
+        },
+        {
+          "file": "admin-category-attendance-768x1024.jpg",
+          "sha256": "5fa84c5fd0003f5f3da051efc57e9fa0f07fc3b77d096a798c13b28c4efd518a"
+        },
+        {
+          "file": "admin-category-attendance-390x844.jpg",
+          "sha256": "20043bdf91fc292f28b7f764f1e1afc05d9ff76d956437439a26cca0fcfefd31"
+        },
+        {
+          "file": "admin-category-attendance-360x800.jpg",
+          "sha256": "7d31b05ca01cd9cec39090c3c300d340d9008d9ab33134ad839302ec5a01b10d"
+        }
+      ]
+    },
+    {
+      "name": "admin-category-examination",
+      "route": "#/admin-category/examination",
+      "textLength": 425,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "admin-category-examination-1440x900.jpg",
+          "sha256": "c823df769898200e2146c2911397d5e74f87b9112099a6b939918396fc832528"
+        },
+        {
+          "file": "admin-category-examination-1920x1080.jpg",
+          "sha256": "2619d2e84414c6c932f42ead2dd2fdeef1b491b73e0e18a106297c3c3c5a3fe0"
+        },
+        {
+          "file": "admin-category-examination-1366x768.jpg",
+          "sha256": "e638ce634ad5ae20f70225833ac60f5e875351b5e7b706d6e569b3618b7d79c2"
+        },
+        {
+          "file": "admin-category-examination-1024x768.jpg",
+          "sha256": "c3d6225b79c75c307f22ec82710f78cf9818a30e2fe0d6977cc2a7a6b5857beb"
+        },
+        {
+          "file": "admin-category-examination-768x1024.jpg",
+          "sha256": "1947716328007becd8418ea8cbdc134a71b303fd868fe8db0e4381f480229207"
+        },
+        {
+          "file": "admin-category-examination-390x844.jpg",
+          "sha256": "fb2d7b89289a1bb5d2056fd58ce36d4e9d3e83cea57bb0616fa13340aafe7fb9"
+        },
+        {
+          "file": "admin-category-examination-360x800.jpg",
+          "sha256": "f3e676feda50e0ba6231bb61f8d73ec5b1406d9974984a66a0fe8c1d448c867a"
+        }
+      ]
+    },
+    {
+      "name": "admin-category-digital-learning",
+      "route": "#/admin-category/digital-learning",
+      "textLength": 263,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "admin-category-digital-learning-1440x900.jpg",
+          "sha256": "ef682025a4c5502e78c400a8c3c14ff50073fe9fcc0c8f1f965a97196cd23526"
+        },
+        {
+          "file": "admin-category-digital-learning-1920x1080.jpg",
+          "sha256": "4237aadc6c5e0f817f6cde5688625763d7d469ab7fdbaccc3fa33cb228cd9a98"
+        },
+        {
+          "file": "admin-category-digital-learning-1366x768.jpg",
+          "sha256": "0a9a4311b16daf230fd9d767d2c4e587eacbadc96f5427bbd63a5420a3fef144"
+        },
+        {
+          "file": "admin-category-digital-learning-1024x768.jpg",
+          "sha256": "f987919e4555270508a1af5ab3eb2305c900856f5320902f584d7abacb16a9f7"
+        },
+        {
+          "file": "admin-category-digital-learning-768x1024.jpg",
+          "sha256": "196e2deb069b80db65041e95ef35a3dd6d55849c5ae53854aa59ccaf38212ea6"
+        },
+        {
+          "file": "admin-category-digital-learning-390x844.jpg",
+          "sha256": "2a5b6b681e161353783e60619a37b9026593298f6d3cdfface1c69b45e1360df"
+        },
+        {
+          "file": "admin-category-digital-learning-360x800.jpg",
+          "sha256": "82b547e346f02338a605eb771e8969383ba1f27825041a3a5efdd306891ed544"
+        }
+      ]
+    },
+    {
+      "name": "admin-category-reports-analytics",
+      "route": "#/admin-category/reports-analytics",
+      "textLength": 265,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "admin-category-reports-analytics-1440x900.jpg",
+          "sha256": "0c53cb4c03dc50c05c5e145f43325ee47e544f89189d52fc8b119573827a9913"
+        },
+        {
+          "file": "admin-category-reports-analytics-1920x1080.jpg",
+          "sha256": "9e1a3afe939ed11ec42b9d3255514c28d406ffa3473ba327292e94c6bed656ea"
+        },
+        {
+          "file": "admin-category-reports-analytics-1366x768.jpg",
+          "sha256": "8394e93a59973d2cc04508e8c9fddf72cd50342f6ecf6026a0f7cac136eb2189"
+        },
+        {
+          "file": "admin-category-reports-analytics-1024x768.jpg",
+          "sha256": "26e94b2dd34de3ba70eb885e6e14e4f3edcc76c76137c1bf5929f83de609d6ea"
+        },
+        {
+          "file": "admin-category-reports-analytics-768x1024.jpg",
+          "sha256": "4eacd0685e12b2f138c5bc3d5832a87c48b6827802c214ad501e64e4388dcfd3"
+        },
+        {
+          "file": "admin-category-reports-analytics-390x844.jpg",
+          "sha256": "3e4f37d255d14d50b1dab3eaf2a2d07d7fc22faf4207ef782243920917f8c0df"
+        },
+        {
+          "file": "admin-category-reports-analytics-360x800.jpg",
+          "sha256": "b84c90ca7559431effb2d5672fa9460bd3cb916e0e4a87ca8d51e686d8ce2696"
+        }
+      ]
+    },
+    {
+      "name": "admin-category-campus-operations",
+      "route": "#/admin-category/campus-operations",
+      "textLength": 378,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "admin-category-campus-operations-1440x900.jpg",
+          "sha256": "777d00a985176f581458d30462029faa84ae45c9c5f3f7c9581caf6a60accc32"
+        },
+        {
+          "file": "admin-category-campus-operations-1920x1080.jpg",
+          "sha256": "35e2176623f0bbee61555971714151e38cc9ff878853848ca2ef83d36dbeb93b"
+        },
+        {
+          "file": "admin-category-campus-operations-1366x768.jpg",
+          "sha256": "c495db47ac408a0d39e588187ab6d9d0445aac9d3089081cc9137530b4a8506f"
+        },
+        {
+          "file": "admin-category-campus-operations-1024x768.jpg",
+          "sha256": "4c13dd24b18336fc4238ec1446950b2920a713adcc2c5965f2869015a9db2b33"
+        },
+        {
+          "file": "admin-category-campus-operations-768x1024.jpg",
+          "sha256": "f8653fa4f23ae0baf65e1307d002c5ae84ecb83cb0357dc0fe67079d97010db4"
+        },
+        {
+          "file": "admin-category-campus-operations-390x844.jpg",
+          "sha256": "569743b9c5732aabb3269adfe8cd18554171633e9f5fdf1c4a294bc27fa2a2e4"
+        },
+        {
+          "file": "admin-category-campus-operations-360x800.jpg",
+          "sha256": "65a911da0d33a0c4f59a506f2c442238494a9b7f86ec75d44fcfe2e90838e884"
+        }
+      ]
+    },
+    {
+      "name": "admin-category-system-administration",
+      "route": "#/admin-category/system-administration",
+      "textLength": 554,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "admin-category-system-administration-1440x900.jpg",
+          "sha256": "25d126a16fee26b83692a226b9cca7af2aa5fd7f9ddf8cbfaca3c56b94e0ec98"
+        },
+        {
+          "file": "admin-category-system-administration-1920x1080.jpg",
+          "sha256": "11291b01a9d0d8b03b58e7c3445458fe4db4f19f90c809780e5e3e8077c69431"
+        },
+        {
+          "file": "admin-category-system-administration-1366x768.jpg",
+          "sha256": "5a635f815e6c33e08f8ac5d908e53a2c8d501e77a428bcd9d4aceab433e980ae"
+        },
+        {
+          "file": "admin-category-system-administration-1024x768.jpg",
+          "sha256": "6d3e17d0804797b24f5f14d7dce39358ea377b903348668493d64ff6c4685704"
+        },
+        {
+          "file": "admin-category-system-administration-768x1024.jpg",
+          "sha256": "fc097e36fefdb19a237b439591699b18fbd03b4ece50099815a07a019c88a79f"
+        },
+        {
+          "file": "admin-category-system-administration-390x844.jpg",
+          "sha256": "f2845f23aa2fe903a3cee30fad85ed61f5c3c12fc115f08698d946d4cb5550ab"
+        },
+        {
+          "file": "admin-category-system-administration-360x800.jpg",
+          "sha256": "136733ee34331404fa53628271d9adc25c9699c98aa86daee682f2bddece3d3c"
+        }
+      ]
+    }
+  ],
+  "events": {
+    "reports | uncaught | Cannot read properties of undefined (reading 'slice')": 1,
+    "refresh | requestfailed | local:8080 net::ERR_ABORTED": 1,
+    "logout | requestfailed | local:8080 net::ERR_ABORTED": 1
+  },
+  "checks": {
+    "uat": true,
+    "signedIn": "ADMIN",
+    "refresh": [
+      "ADMIN",
+      "#/admin-category/system-administration",
+      true
+    ],
+    "logout": [
+      true,
+      true,
+      true
+    ]
+  },
+  "assets": [],
+  "unavailable": [
+    "timetable-openAddMasterModal locator.click: Timeout 1400ms exceeded.",
+    "departments-openAddModal locator.click: Timeout 1400ms exceeded.",
+    "classes-openAddModal locator.click: Timeout 1400ms exceeded."
+  ],
+  "routes": [
+    "dashboard",
+    "mark-attendance",
+    "attendance-history",
+    "admin-lab-reports",
+    "digital-learning",
+    "quizzes",
+    "admin-leave-management",
+    "timetable",
+    "exam-results",
+    "mid-term-marks",
+    "holiday-calendar",
+    "digital-id",
+    "exam-form-management",
+    "students",
+    "faculty",
+    "admin-management",
+    "departments",
+    "subjects",
+    "classes",
+    "assignments",
+    "reports",
+    "notifications",
+    "profile",
+    "settings",
+    "change-password",
+    "admin-category/student-management",
+    "admin-category/faculty-management",
+    "admin-category/academic-management",
+    "admin-category/attendance",
+    "admin-category/examination",
+    "admin-category/digital-learning",
+    "admin-category/reports-analytics",
+    "admin-category/campus-operations",
+    "admin-category/system-administration"
+  ]
+}

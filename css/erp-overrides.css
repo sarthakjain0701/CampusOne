@@ -1723,3 +1723,66 @@ input[type="password"] {
     grid-template-columns: 1fr;
   }
 }
+
+/* The staff shell shares a collapsible sidebar and a flex content column. */
+.staff-menu { display: none; }
+[data-role="FACULTY"] .main-wrapper:has(#history-table) { min-width: 0; }
+@media screen and (max-width: 1024px) {
+  .main-layout > .main-wrapper { min-width: 0; }
+  .main-wrapper > .navbar {
+    height: auto;
+    min-height: var(--navbar-height);
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: .75rem 1rem;
+  }
+  .main-wrapper .navbar-left, .main-wrapper .staff-menu {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+  }
+  .staff-menu { flex-shrink: 0; }
+  .main-wrapper .navbar-right { gap: .75rem; max-width: 100%; }
+  .main-wrapper .search-box { min-width: 0; max-width: 100%; }
+  .main-wrapper .page-header, .page-header > div, .attendance-actions-bar .toggle-switch-group,
+  div:has(> button[onclick="ExamResultsView.clearFilters()"]) { flex-wrap: wrap; }
+  .table-responsive { max-width: 100%; overflow-x: auto; }
+  #digital-id-container { flex-wrap: wrap; padding-inline: 0 !important; }
+  #digital-id-container > div { max-width: 100%; min-width: 0; }
+  #digital-id-container > div > div:has(> button) { flex-wrap: wrap; }
+  #digital-id-card { overflow-wrap: anywhere; }
+  [data-role="FACULTY"] .content-area > div:has(> button.glass-card) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media screen and (max-width: 800px) {
+  .main-wrapper > .content-area { padding: 1rem; }
+  .lab-grid, .report-charts, [data-role="FACULTY"] .content-area > div[style*="2fr 1fr"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+@media screen and (max-width: 768px) {
+  .stu-header-actions #pams-notif-dropdown,
+  #app .stu-header-actions #stu-profile-dropdown { left: 0; right: auto !important; }
+}
+@media screen and (max-width: 600px) {
+  .main-wrapper .navbar-right { width: 100%; gap: .5rem; }
+  .main-wrapper .navbar-right .search-box { flex: 1; }
+  .main-wrapper .navbar-right > div:last-child { margin-left: 0 !important; }
+  .admin-header-actions #pams-notif-dropdown { right: -8rem !important; }
+  .navbar-right > div:has(> #pams-notif-dropdown) { position: static !important; }
+  .navbar-right #pams-notif-dropdown {
+    top: 100% !important;
+    right: 1rem !important;
+  }
+  .navbar-right .search-box > svg { position: absolute; z-index: 1; pointer-events: none; left: .4rem; top: 50%; translate: 0 -50%; width: 1rem; }
+  .navbar-right .search-input { padding-inline: 1.6rem .25rem; }
+  #modal-footer { flex-wrap: wrap; }
+  #global-modal-backdrop button { max-width: 100%; white-space: normal; }
+  #global-modal-backdrop div:has(> div > #p-end),
+  #global-modal-backdrop div:has(> div > #p-year) { grid-template-columns: 1fr !important; }
+  #digital-id-card > div[style*="grid-template-columns"],
+  [data-role="FACULTY"] .content-area > div:has(> button.glass-card) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

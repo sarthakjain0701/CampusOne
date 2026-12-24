@@ -25,6 +25,7 @@ const LeaveApprovalView = {
 
   async loadData() {
     if (!window.LeaveService) return;
+    if (this.state.loading) return;
     this.state.loading = true;
     this.state.error = null;
     this._rerender();
@@ -42,7 +43,7 @@ const LeaveApprovalView = {
   },
 
   _rerender() {
-    if (window.App && typeof window.App.renderCurrentView === 'function') {
+    if (window.App && window.App.currentView === 'leave-approvals' && typeof window.App.renderCurrentView === 'function') {
       window.App.renderCurrentView();
     }
   },

@@ -1,0 +1,629 @@
+{
+  "role": "LIBRARIAN",
+  "visits": [
+    {
+      "name": "library-dashboard",
+      "route": "#/library-dashboard",
+      "textLength": 381,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "library-dashboard-1440x900.jpg",
+          "sha256": "2cfc74b56b36d447f988d88df31baa8bb21210b9f8f54db0782fdf01a7cc35c0"
+        },
+        {
+          "file": "library-dashboard-1920x1080.jpg",
+          "sha256": "57263718094cd18da6ed1f1484ba9e0f16d65440e4d5ea808f2d95ef67721e65"
+        },
+        {
+          "file": "library-dashboard-1366x768.jpg",
+          "sha256": "5dd1f906d2d7b799c859d063fee0c19f4ef647830d2102691fdde108d10fb52c"
+        },
+        {
+          "file": "library-dashboard-1024x768.jpg",
+          "sha256": "2c5fe2bcad4b10d5a8fb5890cfffc4bb8654c5a207d2ce8df3055d759b020f41"
+        },
+        {
+          "file": "library-dashboard-768x1024.jpg",
+          "sha256": "cfcf27e066bcb9fbbc305e2698ccdd89a2ec3adf342838febd870aeebce8439c"
+        },
+        {
+          "file": "library-dashboard-390x844.jpg",
+          "sha256": "982be167ad292418d6bcd6ce3529532b8d66dbdda8d3ad0f970d907a38064ddc"
+        },
+        {
+          "file": "library-dashboard-360x800.jpg",
+          "sha256": "e05a4efef18b8b7992997026c7d15cb5c2ff404e469362bf5200d5952a17ef69"
+        }
+      ]
+    },
+    {
+      "name": "notifications-menu",
+      "route": "#/library-dashboard",
+      "textLength": 381,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "notifications-menu-1440x900.jpg",
+          "sha256": "529615be3994fcd036396b9e4b72ab3d9427e771cc856268ed77d9825352a4ce"
+        },
+        {
+          "file": "notifications-menu-1920x1080.jpg",
+          "sha256": "220ac7d792beb7417d20d86e9aa6df0c08b9ef1968074c12c1df7f0a87974c8e"
+        },
+        {
+          "file": "notifications-menu-1366x768.jpg",
+          "sha256": "b441ed1714f6b095413040d3efda6fa92b008b11dd69a418c59b6f8123e80caf"
+        },
+        {
+          "file": "notifications-menu-1024x768.jpg",
+          "sha256": "07aa6f9e40f8c956b53e222c9270e4e9660cfcb4ddfd3f6b25d65e3aba1c9af7"
+        },
+        {
+          "file": "notifications-menu-768x1024.jpg",
+          "sha256": "ece370c4bc00dcc0b60fefc078c7a7d405dd338791242c9572cea314d8060a81"
+        },
+        {
+          "file": "notifications-menu-390x844.jpg",
+          "sha256": "bb6104522213f4ee532fb84eecb398695108384eaf070e93d1eddf0b5d69266f"
+        },
+        {
+          "file": "notifications-menu-360x800.jpg",
+          "sha256": "3950afa4e4853e84b97f1731107f988b84d830e2786f82ae66077d4ba97b98f1"
+        }
+      ]
+    },
+    {
+      "name": "library-books",
+      "route": "#/library-books",
+      "textLength": 137,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "library-books-1440x900.jpg",
+          "sha256": "b83268a6b7f7e7d8ab8e4d39659171a6b08fea88a4ea9f62a6140f50abb362ac"
+        },
+        {
+          "file": "library-books-1920x1080.jpg",
+          "sha256": "ee623a2fcb0e7e37b541c2f06b5660d02c1b744787353e991fc975312d51e28b"
+        },
+        {
+          "file": "library-books-1366x768.jpg",
+          "sha256": "91d3f4bef714a8707dbb0a8dd0f53d130d3e9d783f6a78653efd95feb634b59a"
+        },
+        {
+          "file": "library-books-1024x768.jpg",
+          "sha256": "5193d2cb0170d9096d0d192ad39c080c70f80165f84db2ca7180ec4705de6e1f"
+        },
+        {
+          "file": "library-books-768x1024.jpg",
+          "sha256": "e027ee8b0d9e3a0f48466e6801803a954ac74b7c6b89cb9d27b98ba0e6aaa1dd"
+        },
+        {
+          "file": "library-books-390x844.jpg",
+          "sha256": "a4db463fe35eb97725ab9f785028072d1ecfb791676541f36cfe019bae09c029"
+        },
+        {
+          "file": "library-books-360x800.jpg",
+          "sha256": "0d07bf6b30971eea826cd439dce8020e1c34fbf36c2bf3e797704902c0cae2ac"
+        }
+      ]
+    },
+    {
+      "name": "library-books-openAddBookModal",
+      "route": "#/library-books",
+      "textLength": 137,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "library-books-openAddBookModal-1440x900.jpg",
+          "sha256": "a4f47e44885d319b10e14b09bf83907c069a55d32472f3b6dd8d9f5354c6b28f"
+        },
+        {
+          "file": "library-books-openAddBookModal-1920x1080.jpg",
+          "sha256": "d00f91bf6130653668671a3ebb1c3cf56624236066ab07926ceeb0aa3722c2eb"
+        },
+        {
+          "file": "library-books-openAddBookModal-1366x768.jpg",
+          "sha256": "5e67c24aec0580e3bcb1357ff0398ef41a8c32e7e583c21a9226fc98e9b127be"
+        },
+        {
+          "file": "library-books-openAddBookModal-1024x768.jpg",
+          "sha256": "659f812f1ca396ff55bfdf0ace9f12b99fb6997117132c528c8658722826bd48"
+        },
+        {
+          "file": "library-books-openAddBookModal-768x1024.jpg",
+          "sha256": "c7cd825587226625c52a6513d38eeec19bb9a897860f9ceb5f2c6ae645965e53"
+        },
+        {
+          "file": "library-books-openAddBookModal-390x844.jpg",
+          "sha256": "6ce936a575ddaa65139beaa1ccc20d7e6622f08a60f7fb9f673ee92d7e933e4c"
+        },
+        {
+          "file": "library-books-openAddBookModal-360x800.jpg",
+          "sha256": "f8da792ac0cf7ed56bd091898cf09607cc0f9a6e2948e02c6532c55664722653"
+        }
+      ]
+    },
+    {
+      "name": "library-circulation",
+      "route": "#/library-circulation",
+      "textLength": 221,
+      "tables": 1,
+      "forms": 0,
+      "charts": 0,
+      "flags": [
+        "No active"
+      ],
+      "images": [
+        {
+          "file": "library-circulation-1440x900.jpg",
+          "sha256": "88e6a138aa32295327663612fdf8b2bb88d22d2772e5382fd5aa7da4d88ce8a3"
+        },
+        {
+          "file": "library-circulation-1920x1080.jpg",
+          "sha256": "49a264e4a27f800a6a5484aaae3448ccbc1c2db618bcf6f6d24cdabbef98edd4"
+        },
+        {
+          "file": "library-circulation-1366x768.jpg",
+          "sha256": "e25ca992beb71602408daed4412b31c858862834d5faa2aab973f268eeded3d2"
+        },
+        {
+          "file": "library-circulation-1024x768.jpg",
+          "sha256": "029b1ae69509dee46ed979df2b832f9cd97d29671f02600056a719f23bfb1d93"
+        },
+        {
+          "file": "library-circulation-768x1024.jpg",
+          "sha256": "80f49f6e9897586a6ab0bead0c24d280a3da324786f0ec751824c6a7e1dec9ce"
+        },
+        {
+          "file": "library-circulation-390x844.jpg",
+          "sha256": "ddcf31b3edd364415a9fc58bdf2b1d3f5e424e303f2ecdfbb14ce8d68ce72110"
+        },
+        {
+          "file": "library-circulation-360x800.jpg",
+          "sha256": "da9dceef780883b405fdbec35f6bf36d9e19dd5de48ae996723218f58dff3d84"
+        }
+      ]
+    },
+    {
+      "name": "library-members",
+      "route": "#/library-members",
+      "textLength": 212,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [
+        "Coming Soon"
+      ],
+      "images": [
+        {
+          "file": "library-members-1440x900.jpg",
+          "sha256": "2ca5d48fbd3347842570938ccea4597e6f99e2598c2cc4d23721334ad20cc474"
+        },
+        {
+          "file": "library-members-1920x1080.jpg",
+          "sha256": "e0686629539912065a11580ade3acd266b3b3e9bc3074735b25dcbfcbd4265c8"
+        },
+        {
+          "file": "library-members-1366x768.jpg",
+          "sha256": "6ca05326493e6f42c7ca94def5411a69a7a2186804d2e09709f6a0e9853c7407"
+        },
+        {
+          "file": "library-members-1024x768.jpg",
+          "sha256": "e1cb4303a13ae8aa4c2de8ba87f7d8a1df0eaa7fc1de7ad09b30294aec8d089b"
+        },
+        {
+          "file": "library-members-768x1024.jpg",
+          "sha256": "54ded3d1544c8693a65500bca8922af8af1826053a7d0a1b007dce3ed8a900d1"
+        },
+        {
+          "file": "library-members-390x844.jpg",
+          "sha256": "bcd399ea731af88cf73238b933d51e8be1910e9d61362e52418b2a541e538320"
+        },
+        {
+          "file": "library-members-360x800.jpg",
+          "sha256": "fdfb37e80498e6aa7eea3c7919fa32d3a7b75d6716595731e0da173c40da676f"
+        }
+      ]
+    },
+    {
+      "name": "library-reservations",
+      "route": "#/library-reservations",
+      "textLength": 144,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "library-reservations-1440x900.jpg",
+          "sha256": "6c7cadbce091358d98c2d60d86a4829c7b43bd1aab38ea864dc9c2bdec47d1bf"
+        },
+        {
+          "file": "library-reservations-1920x1080.jpg",
+          "sha256": "5bdfd6f1b53372ce454ebf6f22d8e12c377d578b291d61d6a756014eed08339c"
+        },
+        {
+          "file": "library-reservations-1366x768.jpg",
+          "sha256": "2f76eaae787c94890b7700489422b85d83db30ff290c99c1770ee1a362526a1f"
+        },
+        {
+          "file": "library-reservations-1024x768.jpg",
+          "sha256": "0816cf187b98b0624e33f0e44a45b6a70e2eecc158a137b306f431c9b99f6c80"
+        },
+        {
+          "file": "library-reservations-768x1024.jpg",
+          "sha256": "6cde7a08ebac6257a387241ca3ba302c050e1a981a63c51dbc8fbd8386a94d1c"
+        },
+        {
+          "file": "library-reservations-390x844.jpg",
+          "sha256": "443da4aab633ee8198c32759b6763eddb838cfd5f84bce27eca1c872176f1608"
+        },
+        {
+          "file": "library-reservations-360x800.jpg",
+          "sha256": "7d3aa32fd5a519ca1b2f8addbf56df229ad7779e04f821dc25e6073ccafc4407"
+        }
+      ]
+    },
+    {
+      "name": "library-fines",
+      "route": "#/library-fines",
+      "textLength": 189,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "library-fines-1440x900.jpg",
+          "sha256": "b4b0f4be0314251b08f286df45e18c0acf8a730912883f836eadbc08839f944c"
+        },
+        {
+          "file": "library-fines-1920x1080.jpg",
+          "sha256": "86d04f059d65ca387d799573c9aedaab2ac5abf7e785a4fd9d7382ae33e3f1e3"
+        },
+        {
+          "file": "library-fines-1366x768.jpg",
+          "sha256": "d17c1615cc5b4c29d74451b7384aedea1d97b9574c5d509aad28a5cf536934bd"
+        },
+        {
+          "file": "library-fines-1024x768.jpg",
+          "sha256": "e34deebc430c50dbd9d2e1307389308f331cdc6760dcc223371495dd253a486f"
+        },
+        {
+          "file": "library-fines-768x1024.jpg",
+          "sha256": "c2b5abf785d65a059b6cd318cd0c4350f610eaa0f5520a2e0b44ea5f83b207ac"
+        },
+        {
+          "file": "library-fines-390x844.jpg",
+          "sha256": "1abe315c6b34659281297fa3b6fcdbdf0143cd9652e5e53612b9332b84eae743"
+        },
+        {
+          "file": "library-fines-360x800.jpg",
+          "sha256": "10e6523a2222ab79a1e245cafdc9be4be11b611ac14f7cf0468a6f4f37583579"
+        }
+      ]
+    },
+    {
+      "name": "library-reports",
+      "route": "#/library-reports",
+      "textLength": 173,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "library-reports-1440x900.jpg",
+          "sha256": "e84323655bcbdb58ab47c33a91e25bc1f843e8f8edd84e2cad5ac4d0b2a230c6"
+        },
+        {
+          "file": "library-reports-1920x1080.jpg",
+          "sha256": "524724623e11eb19da1977651be9d9190e9cf08759583fc7d0cccbcc2e4ab603"
+        },
+        {
+          "file": "library-reports-1366x768.jpg",
+          "sha256": "29b02ba618e5722d424c77968625cb4c67849420f36d46c671457dfcbad60738"
+        },
+        {
+          "file": "library-reports-1024x768.jpg",
+          "sha256": "ccae71116c45a8990ab58712549f8b6d2bc5101b78e7483b66d3016ab534ee59"
+        },
+        {
+          "file": "library-reports-768x1024.jpg",
+          "sha256": "534a41b59232bb8e01bd4c00a876912062ccebbeb329896f4a3b8156a05a888c"
+        },
+        {
+          "file": "library-reports-390x844.jpg",
+          "sha256": "b97f6ce2d9ca7cb26f6542bc096def70d5ec3d0173d6fc460dd2866c1b836669"
+        },
+        {
+          "file": "library-reports-360x800.jpg",
+          "sha256": "059b00b215cabfc614fa8e3c8954cb8d74ce968f493a34e43c961113161e6a7e"
+        }
+      ]
+    },
+    {
+      "name": "library-settings",
+      "route": "#/library-settings",
+      "textLength": 1956,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "library-settings-1440x900.jpg",
+          "sha256": "689faa9f670baf198c74edaaec4b9c1e226dfe1fed27ef8e8104e439cf7b903e"
+        },
+        {
+          "file": "library-settings-1920x1080.jpg",
+          "sha256": "38be4c5f700d3cc5e14e85be93c0c18e1e819bbf81d13c107181d8627b641422"
+        },
+        {
+          "file": "library-settings-1366x768.jpg",
+          "sha256": "abb36bdd95068e29c5458bf63ca31f85acc5b48c8bb1e7a76cdf4f02357fcbe3"
+        },
+        {
+          "file": "library-settings-1024x768.jpg",
+          "sha256": "f73d046dd92c0d981ded85469abea3e4e95166cf9875716a05ce80dd5f57a31f"
+        },
+        {
+          "file": "library-settings-768x1024.jpg",
+          "sha256": "35da0db7e908a954e21cde64edbf147f8614639917b9ea66c59c1961c1470703"
+        },
+        {
+          "file": "library-settings-390x844.jpg",
+          "sha256": "b8b7efbcaaf886c61a8e965c93b9c1f6955a53503680e378e8787b6a1682b606"
+        },
+        {
+          "file": "library-settings-360x800.jpg",
+          "sha256": "747016880b00de2a8e3b8c2936db74d9c11f03a790658380faff6fa01b812bca"
+        }
+      ]
+    },
+    {
+      "name": "notifications",
+      "route": "#/notifications",
+      "textLength": 437,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "notifications-1440x900.jpg",
+          "sha256": "0cde7e46b20200724df75256bdab05fe0a1d7c5ec331a0c72c53a04b7e68d500"
+        },
+        {
+          "file": "notifications-1920x1080.jpg",
+          "sha256": "87be141fe47556453421517ce343e2cbcd6637372b5567b8861223ba788bcab1"
+        },
+        {
+          "file": "notifications-1366x768.jpg",
+          "sha256": "a2fb26bdd167a5be708f3b1f1530493250fa6289ad6cecb48c526cbdeca6a55e"
+        },
+        {
+          "file": "notifications-1024x768.jpg",
+          "sha256": "010ea995a803f2d4c7aab5e7b8edf83bc2a4dcccddd3540aa206c9b90935f8fe"
+        },
+        {
+          "file": "notifications-768x1024.jpg",
+          "sha256": "b5bc12f07ba8d6e561c0a5c49f0de0ce76d79fc69815f0c73229640ab1e85e88"
+        },
+        {
+          "file": "notifications-390x844.jpg",
+          "sha256": "8997cd8f2a545eb4caf5d483a491e4665a740251ec53129be106866cc141ffb4"
+        },
+        {
+          "file": "notifications-360x800.jpg",
+          "sha256": "f0a6ad12ce29c79024cc04145d312028ffee8961f31d521c93262ad45beca64e"
+        }
+      ]
+    },
+    {
+      "name": "profile",
+      "route": "#/profile",
+      "textLength": 328,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "profile-1440x900.jpg",
+          "sha256": "139a975296ab8f8bfe3173a478be572e8fbb4b6208d49d1a7634acbc6e10d908"
+        },
+        {
+          "file": "profile-1920x1080.jpg",
+          "sha256": "5c53c1b5967bd8cd06f48d40b1cad17a52ad288ae049eb37c851da3cc6316a14"
+        },
+        {
+          "file": "profile-1366x768.jpg",
+          "sha256": "c4a2ee5c8ba731f73b3aaa2b945a3105b8ba01e985cb8d0139883d67970a45e9"
+        },
+        {
+          "file": "profile-1024x768.jpg",
+          "sha256": "ed519ec3324e57151e886e2164ffa96c17690c98ef54e1f04926308955e4a669"
+        },
+        {
+          "file": "profile-768x1024.jpg",
+          "sha256": "a2ec6578626b751fb5ed262f9f03106bc7044f2308e559303b770ed8c9c8e06c"
+        },
+        {
+          "file": "profile-390x844.jpg",
+          "sha256": "f76337ef2f5a94c3664cbd320db03c60798ae8c4edce916b8fd0fc6d8ae35fe3"
+        },
+        {
+          "file": "profile-360x800.jpg",
+          "sha256": "843cea190ba90abdedfaeee81c105c1e8902ab1f339e06e8d63908f40c9f3bdb"
+        }
+      ]
+    },
+    {
+      "name": "digital-id",
+      "route": "#/digital-id",
+      "textLength": 472,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "digital-id-1440x900.jpg",
+          "sha256": "17c60f216513d069ed97b6a22e2f36f2de4ab6c61d805cfd0fad4423d64f6bef"
+        },
+        {
+          "file": "digital-id-1920x1080.jpg",
+          "sha256": "c06d0a67ddf891fee04bf125ffa265a725a7d268c506e8ea1af48782765e5fb2"
+        },
+        {
+          "file": "digital-id-1366x768.jpg",
+          "sha256": "ae44b24fa9bfa00e6b0711dc8f980405c3bdb0cb8de4676815e722d118e50421"
+        },
+        {
+          "file": "digital-id-1024x768.jpg",
+          "sha256": "d2d7481fbaa242db3cd9ba2a8db1535cf3d79b5af7db5b3ae69bfad916375c73"
+        },
+        {
+          "file": "digital-id-768x1024.jpg",
+          "sha256": "621a3df6deca08dc0535c8f6dace79b6b871e5b9ee90d4daf51f13509022287d"
+        },
+        {
+          "file": "digital-id-390x844.jpg",
+          "sha256": "e49b7dc2d716d76348dff57417f5dc236b1760e52e785498bb9691ebf6af9c5e"
+        },
+        {
+          "file": "digital-id-360x800.jpg",
+          "sha256": "09b11a0d4f66bebbeacb70fab1b8f8d3d365c3f980c7d9e4eb9c9822d1dbbbcd"
+        }
+      ]
+    },
+    {
+      "name": "holiday-calendar",
+      "route": "#/holiday-calendar",
+      "textLength": 538,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "holiday-calendar-1440x900.jpg",
+          "sha256": "aa5e5428c857990834c44ed08db9f67eae7d744c59bd4200abd47cbbb9813d96"
+        },
+        {
+          "file": "holiday-calendar-1920x1080.jpg",
+          "sha256": "c0c637b83abf0cadeb23922326458ac87148d54092a6f4f123bae9ecf95b658d"
+        },
+        {
+          "file": "holiday-calendar-1366x768.jpg",
+          "sha256": "3049f20ebe09905d7d66d2b371b6c37faf08a15dc660d92a459bc3a44267d726"
+        },
+        {
+          "file": "holiday-calendar-1024x768.jpg",
+          "sha256": "f305b992043f04ffbcf116ddd093bc7c15b52a6ff8e6b0967bc093dc977275e1"
+        },
+        {
+          "file": "holiday-calendar-768x1024.jpg",
+          "sha256": "b5139798c7690fd0c1ce11331063bb4578bc3333d09ae5adbd7dbb7784e68b01"
+        },
+        {
+          "file": "holiday-calendar-390x844.jpg",
+          "sha256": "d352cf01da3f2ca4c8aaab87b346b3bc33cb2b5d0849ab7e8a120b4389832fd5"
+        },
+        {
+          "file": "holiday-calendar-360x800.jpg",
+          "sha256": "95a6afb914a644fc75dfa3ded222bc1e274de72d7f0255b5750de18f336c504e"
+        }
+      ]
+    },
+    {
+      "name": "change-password",
+      "route": "#/change-password",
+      "textLength": 208,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "change-password-1440x900.jpg",
+          "sha256": "db42f5fd24200aee9e3b0f869487b22748e0ee01895b87797b3cf57c732871fb"
+        },
+        {
+          "file": "change-password-1920x1080.jpg",
+          "sha256": "08ebd8173226c73f5bea97bbd00a4c9e9c06beaa06c09f6eab6eefd21390c906"
+        },
+        {
+          "file": "change-password-1366x768.jpg",
+          "sha256": "10a3466086c0a6707346de1c9d4273952307fae30c3083d1a261ceeb907d6be7"
+        },
+        {
+          "file": "change-password-1024x768.jpg",
+          "sha256": "d917bd20af5d6cad4a4a6df08655efc2eed2aa8c0fbf0998157481a394a6d0d7"
+        },
+        {
+          "file": "change-password-768x1024.jpg",
+          "sha256": "2c4943eeaf788b505c81c5fa8746cb7c872cd33a8ac3ddb3ed41b83ad7cc0fac"
+        },
+        {
+          "file": "change-password-390x844.jpg",
+          "sha256": "373fc032912ce103f39ee34e7a03072c920cba341d3e54fba86602973c3a2b1c"
+        },
+        {
+          "file": "change-password-360x800.jpg",
+          "sha256": "e70bdacca0f23945502c632eac75c61f9b6f0780ab212971bcdcb4eddb29dc0a"
+        }
+      ]
+    }
+  ],
+  "events": {
+    "refresh | requestfailed | local:8080 net::ERR_ABORTED": 1,
+    "logout | requestfailed | local:8080 net::ERR_ABORTED": 1
+  },
+  "checks": {
+    "uat": true,
+    "signedIn": "LIBRARIAN",
+    "refresh": [
+      "LIBRARIAN",
+      "#/change-password",
+      true
+    ],
+    "logout": [
+      true,
+      true,
+      true
+    ]
+  },
+  "probes": {},
+  "unavailable": [],
+  "routes": [
+    "library-dashboard",
+    "library-books",
+    "library-circulation",
+    "library-members",
+    "library-reservations",
+    "library-fines",
+    "library-reports",
+    "library-settings",
+    "notifications",
+    "profile",
+    "digital-id",
+    "holiday-calendar",
+    "change-password"
+  ]
+}

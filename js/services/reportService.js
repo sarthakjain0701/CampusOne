@@ -227,8 +227,8 @@ const ReportService = {
     };
   },
 
-  generateLowAttendanceReport(filters, threshold, user) {
-    const result = this.generateAttendanceReport(filters, user);
+  async generateLowAttendanceReport(filters, threshold, user) {
+    const result = await this.generateAttendanceReport(filters, user);
     if (result.error) return result;
     const pct = Number(threshold) || 75;
     const lowRows = result.rows.filter(r => r.percentage < pct);

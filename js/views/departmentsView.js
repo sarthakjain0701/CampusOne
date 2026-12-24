@@ -49,7 +49,7 @@ const DepartmentsView = {
       UIService.showToast("Failed to load departments.", "danger");
     } finally {
       this._isLoading = false;
-      App.renderCurrentView();
+      if (App.currentView === 'departments') App.renderCurrentView();
     }
     if (window.lucide) window.lucide.createIcons();
   },
@@ -94,7 +94,8 @@ const DepartmentsView = {
     const data = {
       name: document.getElementById('m-dept-name').value,
       code: document.getElementById('m-dept-code').value,
-      hod: document.getElementById('m-dept-hod').value
+      hod: document.getElementById('m-dept-hod').value,
+      status: document.getElementById('m-dept-status').value
     };
 
     try {
@@ -102,8 +103,7 @@ const DepartmentsView = {
       UIService.closeModal();
       UIService.showToast("Department created successfully.", "success");
       
-      this._isLoading = true;
-      App.renderCurrentView();
+      await this.afterRender();
     } catch (err) {
       UIService.showToast(err.message, "danger");
     }
@@ -114,8 +114,7 @@ const DepartmentsView = {
       try {
         await departmentService.deleteDepartment(id);
         UIService.showToast("Department deleted.", "success");
-        this._isLoading = true;
-        App.renderCurrentView();
+        await this.afterRender();
       } catch (err) {
         UIService.showToast(err.message, "danger");
       }

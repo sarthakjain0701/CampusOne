@@ -7,8 +7,8 @@
      and inspect graded results (never receives answer keys).
    ========================================================================== */
 
-const QuizView = {
-  state: {
+function createQuizState() {
+  return {
     loading: false,
     error: null,
     mode: 'list', // 'list' | 'create' | 'edit' | 'attempt' | 'submissions' | 'result'
@@ -36,6 +36,14 @@ const QuizView = {
       deadlineIstInput: '',
       publishNow: false
     }
+  };
+}
+
+const QuizView = {
+  state: createQuizState(),
+
+  resetSessionState() {
+    this.state = createQuizState();
   },
 
   _esc(str) {
@@ -99,11 +107,13 @@ const QuizView = {
   },
 
   async loadData(actorUser = null) {
+    const state = this.state;
     const user = actorUser || this._getCurrentUser();
     if (!user || !window.QuizService) return;
 
-    this.state.loading = true;
-    this.state.error = null;
+    if (state.loading) return;
+    state.loading = true;
+    state.error = null;
     this._rerender();
 
     try {
@@ -113,33 +123,30 @@ const QuizView = {
           window.QuizService.getQuizzesForFaculty(user),
           window.QuizService.getFacultyAssignedSubjects(user)
         ]);
-        let subjectsCatalog = [];
-        if (window.subjectService && typeof window.subjectService.getSubjects === 'function') {
-          subjectsCatalog = await window.subjectService.getSubjects().catch(() => []);
-        }
-        this.state.quizzes = quizzes;
-        this.state.assignedSubjects = assignedSubjects;
-        this.state.subjectsCatalog = subjectsCatalog;
+        const subjectsCatalog = await window.subjectService.getSubjectsFromFirestore();
+        state.quizzes = quizzes;
+        state.assignedSubjects = assignedSubjects;
+        state.subjectsCatalog = subjectsCatalog;
       } else {
-        const [quizzes, mySubs] = await Promise.all([
-          window.QuizService.getQuizzesForStudent(user),
-          window.QuizService.getMySubmissions(user)
-        ]);
+        state.quizzes = [];
+        state.submissionsMap = {};
+        const quizzes = await window.QuizService.getQuizzesForStudent(user);
+        const mySubs = await window.QuizService.getMySubmissions(user, quizzes);
         const map = {};
         mySubs.forEach(s => { if (s && s.quizId) map[s.quizId] = s; });
-        this.state.quizzes = quizzes;
-        this.state.submissionsMap = map;
+        state.quizzes = quizzes;
+        state.submissionsMap = map;
       }
     } catch (err) {
-      this.state.error = err.message || 'Failed to load quizzes.';
+      state.error = err.message || 'Failed to load quizzes.';
     } finally {
-      this.state.loading = false;
-      this._rerender();
+      state.loading = false;
+      if (state === this.state) this._rerender();
     }
   },
 
   _rerender() {
-    if (window.App && typeof window.App.renderCurrentView === 'function') {
+    if (window.App && window.App.currentView === 'quizzes' && typeof window.App.renderCurrentView === 'function') {
       window.App.renderCurrentView();
     } else {
       const target = document.getElementById('main-content');
@@ -646,16 +653,17 @@ const QuizView = {
   },
 
   async viewSubmissions(quizId) {
-    const quiz = this.state.quizzes.find(q => q.quizId === quizId);
+    const state = this.state;
+    const quiz = state.quizzes.find(q => q.quizId === quizId);
     if (!quiz) return;
-    this.state.activeQuiz = quiz;
-    this.state.mode = 'submissions';
+    state.activeQuiz = quiz;
+    state.mode = 'submissions';
     try {
-      this.state.facultySubmissions = await window.QuizService.getQuizSubmissions(quizId);
+      state.facultySubmissions = await window.QuizService.getQuizSubmissions(quizId);
     } catch (err) {
-      this.state.error = err.message || 'Failed to load submissions.';
+      state.error = err.message || 'Failed to load submissions.';
     }
-    this._rerender();
+    if (state === this.state) this._rerender();
   },
 
   startAttempt(quizId) {
@@ -681,20 +689,22 @@ const QuizView = {
   },
 
   async submitAttempt() {
-    if (!this.state.activeQuiz) return;
+    const state = this.state;
+    if (!state.activeQuiz) return;
     try {
       const res = await window.QuizService.submitQuizAttempt(
-        this.state.activeQuiz.quizId,
-        this.state.attemptAnswers
+        state.activeQuiz.quizId,
+        state.attemptAnswers
       );
-      this.state.submissionsMap[this.state.activeQuiz.quizId] = res;
-      this.state.activeSubmission = res;
-      this.state.mode = 'result';
+      if (state !== this.state) return;
+      state.submissionsMap[state.activeQuiz.quizId] = res;
+      state.activeSubmission = res;
+      state.mode = 'result';
       if (window.UIService) UIService.showToast('Quiz submitted successfully.', 'success');
       this._rerender();
     } catch (err) {
-      this.state.error = err.message || 'Submission failed.';
-      this._rerender();
+      state.error = err.message || 'Submission failed.';
+      if (state === this.state) this._rerender();
     }
   },
 

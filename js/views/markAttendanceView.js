@@ -17,19 +17,16 @@ const MarkAttendanceView = {
   _students: [],
 
   afterRender() {
-    if (this.loading) {
-      this.fetchData();
+    if (this.loading && !this._fetching) {
+      this._fetching = {};
+      this.fetchData(this._fetching);
     }
   },
 
-  async fetchData() {
+  async fetchData(request) {
     try {
       const user = authService.getCurrentUser();
-      if (!user) {
-        this.loading = false;
-        App.renderCurrentView();
-        return;
-      }
+      if (!user) return;
 
       let classes = classService.getClasses();
       let subjects = subjectService.getSubjects();
@@ -44,6 +41,7 @@ const MarkAttendanceView = {
       if (AuthorizationService.isAcademicStaff(user)) {
         if (window.MasterTimetableService) {
           const schedule = await window.MasterTimetableService.getFacultyScheduleForDate(user.id, this.selectedDate);
+          if (this._fetching !== request) return;
           this.hasAccess = schedule.some(s => (s.sectionId === this.selectedClassId || s.classId === this.selectedClassId) && s.subjectId === this.selectedSubjectId);
         } else {
           this.hasAccess = true;
@@ -53,13 +51,23 @@ const MarkAttendanceView = {
       }
 
       if (this.selectedClassId && this.selectedSubjectId && this.selectedDate) {
-        this.existingRecords = await attendanceService.getSessionAttendance(this.selectedClassId, this.selectedSubjectId, this.selectedDate);
+        const records = await attendanceService.getSessionAttendance(this.selectedClassId, this.selectedSubjectId, this.selectedDate);
+        if (this._fetching !== request) return;
+        this.existingRecords = records;
       } else {
         this.existingRecords = [];
       }
 
-      if (this.selectedClassId) {
-        this._students = await studentService.getStudentsByClassId(this.selectedClassId);
+      if (user.role === 'STUDENT') {
+        const profile = await studentService.getStudentById(user.email);
+        if (this._fetching !== request) return;
+        const ownRecord = this.existingRecords[0];
+        this._students = profile && (profile.classId === this.selectedClassId || ownRecord) ? [profile] : [];
+        this.studentState = profile ? { [profile.id]: ownRecord?.status || 'NOT_MARKED' } : {};
+      } else if (this.selectedClassId) {
+        const students = await studentService.getStudentsByClassId(this.selectedClassId);
+        if (this._fetching !== request) return;
+        this._students = students;
       } else {
         this._students = [];
       }
@@ -81,17 +89,14 @@ const MarkAttendanceView = {
         }
       }
 
-      // Security Check: Force VIEW mode for students
-      if (user.role === 'STUDENT') {
-        this.mode = 'VIEW';
-      }
-
-      this.loading = false;
-      App.renderCurrentView();
     } catch (err) {
-      this.loading = false;
       console.error("Failed to load attendance session:", err);
-      App.renderCurrentView();
+    } finally {
+      if (this._fetching === request) {
+        this._fetching = null;
+        this.loading = false;
+        if (App.currentView === 'mark-attendance') App.renderCurrentView();
+      }
     }
   },
 
@@ -99,10 +104,31 @@ const MarkAttendanceView = {
     const user = authService.getCurrentUser();
     if (!user) return `<div>Please log in.</div>`;
 
-    if (params.classId) this.selectedClassId = params.classId;
-    if (params.subjectId) this.selectedSubjectId = params.subjectId;
-    if (params.date) this.selectedDate = params.date;
-    if (params.mode) {
+    const actor = user.role + ':' + user.email;
+    if (this._actor !== actor) {
+      this._actor = actor;
+      this._fetching = null;
+      this.loading = true;
+      this._students = [];
+      this.existingRecords = [];
+      this.studentState = {};
+      this.mode = null;
+      this.selectedClassId = user.role === 'STUDENT' ? user.classId : null;
+    }
+    // A redraw after a filter change receives the same route parameters.
+    if (user.role !== 'STUDENT' || this._routeParams !== params) {
+      if (params.classId) this.selectedClassId = params.classId;
+      if (params.subjectId) this.selectedSubjectId = params.subjectId;
+      if (params.date) this.selectedDate = params.date;
+      if (user.role === 'STUDENT') {
+        this._routeParams = params;
+        this._fetching = null;
+        this.loading = true;
+      }
+    }
+    if (user.role === 'STUDENT') {
+      this.mode = 'VIEW';
+    } else if (params.mode) {
       this.mode = params.mode;
     }
 
@@ -157,7 +183,7 @@ const MarkAttendanceView = {
       actionsBarHtml = `
         <div class="attendance-actions-bar" style="background:#F8FAFC; border-color:#CBD5E1;">
           <div style="display:flex; align-items:center; gap:0.5rem; color:var(--color-navy-dark); font-weight:600;">
-            <i data-lucide="lock" style="color:var(--color-text-muted);"></i> Attendance Already Marked
+            <i data-lucide="lock" style="color:var(--color-text-muted);"></i> ${user.role === 'STUDENT' && !this.existingRecords.length ? 'Attendance Not Marked' : 'Attendance Already Marked'}
           </div>
           <div>
             ${user.role !== 'STUDENT' ? `
@@ -218,7 +244,7 @@ const MarkAttendanceView = {
       <div class="page-header">
         <h1 style="font-size:1.75rem; font-weight:800; color:var(--color-navy-dark); margin:0 0 0.25rem 0;">Mark Attendance</h1>
         <p style="color:var(--color-text-muted); font-size:0.9rem; margin:0;">
-          Select class, subject, and session date to record or modify student attendance. ${AuthorizationService.isAcademicStaff(user) ? '<strong style="color:var(--color-primary);">(Scoped to assigned classes)</strong>' : ''}
+          Select class, subject, and session date to ${user.role === 'STUDENT' ? 'view your attendance' : 'record or modify student attendance'}. ${AuthorizationService.isAcademicStaff(user) ? '<strong style="color:var(--color-primary);">(Scoped to assigned classes)</strong>' : ''}
         </p>
       </div>
 
@@ -281,7 +307,7 @@ const MarkAttendanceView = {
               <tr>
                 <td colspan="4" style="text-align:center;">
                   <i data-lucide="user-x" style="font-size:2rem; color:var(--color-text-light);"></i>
-                  <p style="margin-top:0.5rem; color:var(--color-text-muted);">No students enrolled in this class section.</p>
+                  <p style="margin-top:0.5rem; color:var(--color-text-muted);">${user.role === 'STUDENT' ? 'No attendance record for this session.' : 'No students enrolled in this class section.'}</p>
                 </td>
               </tr>
             ` : students.map((stu, idx) => `

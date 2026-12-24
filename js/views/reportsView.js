@@ -153,16 +153,6 @@ const ReportsView = {
     `;
   },
 
-  _getYearOptions(user) {
-    return ReportService.getAcademicYears(user).map(y => `<option value="${y}">${y}</option>`).join('');
-  },
-
-  _getDeptOptions(user) {
-    return ReportService.getDepartments(user).map(d =>
-      `<option value="${d.name}">${d.code} — ${d.name}</option>`
-    ).join('');
-  },
-
   /* ── CASCADING FILTER HANDLERS ── */
 
   async afterRender() {
@@ -172,12 +162,18 @@ const ReportsView = {
   async initFilters() {
     const user = authService.getCurrentUser();
     if (!user) return;
-    if (AuthorizationService.isAcademicStaff(user)) {
-      const depts = await ReportService.getDepartments(user);
-      if (depts.length >= 1) {
-        const deptEl = document.getElementById('rpt-dept');
-        if (deptEl) { deptEl.value = depts[0].name; await this.onFilterChange('dept'); }
-      }
+    const yearEl = document.getElementById('rpt-year');
+    const deptEl = document.getElementById('rpt-dept');
+    if (!yearEl || !deptEl) return;
+    const [years, depts] = await Promise.all([
+      ReportService.getAcademicYears(user), ReportService.getDepartments(user)
+    ]);
+    yearEl.length = deptEl.length = 1;
+    years.forEach(y => yearEl.add(new Option(y, y)));
+    depts.forEach(d => deptEl.add(new Option(d.code + ' — ' + d.name, d.name)));
+    if (AuthorizationService.isAcademicStaff(user) && depts.length) {
+      deptEl.value = depts[0].name;
+      await this.onFilterChange('dept');
     }
     if (window.lucide) window.lucide.createIcons();
   },
@@ -277,13 +273,17 @@ const ReportsView = {
     this.state.mode = 'loading'; this.state.reportData = null; this.state.page = 1;
     this._refreshResultsArea();
 
-    setTimeout(() => {
+    const low = this.state.reportType === 'low-attendance';
+    const threshold = document.getElementById('rpt-threshold')?.value || 75;
+    setTimeout(async () => {
       let result;
-      if (this.state.reportType === 'low-attendance') {
-        const thr = (document.getElementById('rpt-threshold') || {}).value || 75;
-        result = ReportService.generateLowAttendanceReport(filters, thr, user);
-      } else {
-        result = ReportService.generateAttendanceReport(filters, user);
+      try {
+        result = low
+          ? await ReportService.generateLowAttendanceReport(filters, threshold, user)
+          : await ReportService.generateAttendanceReport(filters, user);
+      } catch (error) {
+        console.error('Report generation failed', error);
+        result = { error: 'Unable to generate report. Please try again.' };
       }
       if (result.error) {
         this.state.mode = 'error'; this.state.reportData = { error: result.error };
@@ -477,7 +477,7 @@ const ReportsView = {
       </div>` : ''}
 
       <!-- CHARTS -->
-      <div style="display:grid;grid-template-columns:2fr 1fr;gap:1rem;margin-bottom:1.25rem;">
+      <div class="report-charts" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1rem;margin-bottom:1.25rem;">
         <div class="card" style="padding:1.25rem;">
           <h3 style="font-size:0.82rem;font-weight:700;color:var(--color-navy-dark);margin:0 0 0.9rem 0;">
             <i data-lucide="bar-chart-2" style="width:14px;height:14px;display:inline;"></i> Attendance by Student (Top 12)

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   POORNIMA ATTENDANCE SYSTEM (PAS) - CLASS SERVICE (MOCK)
+   POORNIMA ATTENDANCE SYSTEM (PAS) - CLASS SERVICE (FIRESTORE)
    ========================================================================== */
 
 const classService = {
@@ -20,7 +20,7 @@ const classService = {
       const snapshot = await db.collection(this._collection()).get();
       const list = [];
       snapshot.forEach(doc => {
-        list.push({ id: doc.id, ...doc.data() });
+        list.push({ ...doc.data(), id: doc.id });
       });
       return list;
     } catch (err) {
@@ -34,7 +34,7 @@ const classService = {
     try {
       const doc = await db.collection(this._collection()).doc(id).get();
       if (!doc.exists) return null;
-      return { id: doc.id, ...doc.data() };
+      return { ...doc.data(), id: doc.id };
     } catch (err) {
       console.error("Failed to fetch class", err);
       throw new Error("Unable to load class information.");
@@ -45,13 +45,13 @@ const classService = {
     return [...MOCK_DATA.classes];
   },
 
-  addClass(clsData) {
+  async addClass(clsData) {
     if (!Validation.isRequired(clsData.name)) {
       throw new Error("Class Name is required.");
     }
 
-    const newCls = {
-      id: "CLS" + String(MOCK_DATA.classes.length + 1).padStart(3, '0'),
+    const db = await this._ensureDb();
+    const data = {
       name: clsData.name.trim().toUpperCase(),
       department: clsData.department || "Computer Science & Engineering",
       semester: Number(clsData.semester) || 2,
@@ -59,22 +59,35 @@ const classService = {
       academicYear: clsData.academicYear || "2026-27",
       status: clsData.status || "ACTIVE"
     };
-
-    MOCK_DATA.classes.unshift(newCls);
-    return newCls;
+    const ref = await db.collection(this._collection()).add(data);
+    return { ...data, id: ref.id };
   },
 
-  updateClass(id, updatedFields) {
-    const index = MOCK_DATA.classes.findIndex(c => c.id === id);
-    if (index === -1) throw new Error("Class not found.");
-    MOCK_DATA.classes[index] = { ...MOCK_DATA.classes[index], ...updatedFields };
-    return MOCK_DATA.classes[index];
+  async updateClass(id, updatedFields) {
+    const db = await this._ensureDb();
+    const ref = db.collection(this._collection()).doc(id);
+    const { id: ignored, ...changes } = updatedFields;
+    return db.runTransaction(async transaction => {
+      const doc = await transaction.get(ref);
+      if (!doc.exists) throw new Error("Class not found.");
+      transaction.update(ref, changes);
+      return { ...doc.data(), ...changes, id };
+    });
   },
 
-  deleteClass(id) {
-    const index = MOCK_DATA.classes.findIndex(c => c.id === id);
-    if (index === -1) throw new Error("Class not found.");
-    return MOCK_DATA.classes.splice(index, 1)[0];
+  async deleteClass(id) {
+    const db = await this._ensureDb();
+    const record = await this.getClassById(id);
+    if (!record) throw new Error("Class not found.");
+    // Keep references intact. Assignments have their own removal and authorization workflow.
+    const references = [['assignments', 'classId', id], ['authorizedUsers', 'classId', id], ['attendance', 'classId', id]];
+    for (const [collection, field, value] of references) {
+      if (!value) continue;
+      const links = await db.collection(collection).where(field, '==', value).limit(1).get({ source: 'server' });
+      if (!links.empty) throw new Error("This Class is still in use. Remove its links before deleting it.");
+    }
+    await db.collection(this._collection()).doc(id).delete();
+    return record;
   }
 };
 

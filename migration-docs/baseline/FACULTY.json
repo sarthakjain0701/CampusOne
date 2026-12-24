@@ -1,0 +1,491 @@
+{
+  "role": "FACULTY",
+  "visits": [
+    {
+      "name": "dashboard",
+      "route": "#/dashboard",
+      "textLength": 398,
+      "tables": 0,
+      "forms": 0,
+      "charts": 1,
+      "flags": [],
+      "images": [
+        {
+          "file": "dashboard-1440x900.jpg",
+          "sha256": "bf5d4f7152f5160fae54cb98618100f52a2bb48419f77ca9d4aa3726db721034"
+        },
+        {
+          "file": "dashboard-1920x1080.jpg",
+          "sha256": "20af2107bde4db07b832efb8cc9262e5c9bfc8824a32f32cd4cb35425528f3cf"
+        },
+        {
+          "file": "dashboard-1366x768.jpg",
+          "sha256": "c3606b2d740d568296d058929ef74c0e6a96c529725031214dfceb7b6c206c93"
+        },
+        {
+          "file": "dashboard-1024x768.jpg",
+          "sha256": "32fd1c71cd7f408230a667e8f590f7431d04db369fbfe0958c3478f96bf64d9c"
+        },
+        {
+          "file": "dashboard-768x1024.jpg",
+          "sha256": "0b338aab4a604b4beb1e3967ece02dc32525a95a17136999043001bcb8f5a3aa"
+        },
+        {
+          "file": "dashboard-390x844.jpg",
+          "sha256": "1a7952781142b175f5a908a7dc4ef0b73ae8f00dcd90865fe04696e7f8b621e0"
+        },
+        {
+          "file": "dashboard-360x800.jpg",
+          "sha256": "19086aa1112380df1ef56ef0717ee37bebbaf83b3d62300e8d18a40eead35a38"
+        }
+      ]
+    },
+    {
+      "name": "notifications-menu",
+      "route": "#/dashboard",
+      "textLength": 398,
+      "tables": 0,
+      "forms": 0,
+      "charts": 1,
+      "flags": [],
+      "images": [
+        {
+          "file": "notifications-menu-1440x900.jpg",
+          "sha256": "d867bde954d8e3058323df689f642e238658b53729b14bb0438726a082f50900"
+        },
+        {
+          "file": "notifications-menu-390x844.jpg",
+          "sha256": "b02fdffbf87d5652f713375048c111cf25a4e15f4e51671a062fb895dd9efff6"
+        }
+      ]
+    },
+    {
+      "name": "mark-attendance",
+      "route": "#/mark-attendance",
+      "textLength": 107,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [
+        "Access Denied"
+      ],
+      "images": [
+        {
+          "file": "mark-attendance-1440x900.jpg",
+          "sha256": "40083e050281f052a314014d2adb966e9b42286752f412bd7246ef01822d2466"
+        },
+        {
+          "file": "mark-attendance-1920x1080.jpg",
+          "sha256": "73affa002cd2aa34f3cbd7b704004bbb6f74a52972210867a37de9f721586de8"
+        },
+        {
+          "file": "mark-attendance-1366x768.jpg",
+          "sha256": "2feef76d080949edfa36a9f86800186a8fa67e837fbdc6fde1d30fd9790bb2f1"
+        },
+        {
+          "file": "mark-attendance-1024x768.jpg",
+          "sha256": "c41a6e0a989de52cf8865c116f6471cf814bf8e5fcff75b27e3d4514e3caecb6"
+        },
+        {
+          "file": "mark-attendance-768x1024.jpg",
+          "sha256": "c12d426403c439e7cf9299cdead2bec321f057adbf915e6c502544192716e7aa"
+        },
+        {
+          "file": "mark-attendance-390x844.jpg",
+          "sha256": "61603b2700f11e29c1731808682928e228539adb32096b7c5e269af4ca5275d5"
+        },
+        {
+          "file": "mark-attendance-360x800.jpg",
+          "sha256": "7170065afc8be844814a9746b3554cfcfeaaf0df922c6afcbbb0e5509277e7c2"
+        }
+      ]
+    },
+    {
+      "name": "attendance-history",
+      "route": "#/attendance-history",
+      "textLength": 325,
+      "tables": 1,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "attendance-history-1440x900.jpg",
+          "sha256": "4e5cd049b13bd83c5bd6b35933bdf03e89376f034882d091b85f69526e49f2ee"
+        },
+        {
+          "file": "attendance-history-1920x1080.jpg",
+          "sha256": "b6fb681b49aef4119b041eecdb75767ea2f63db82975b23161438edda8aa4854"
+        },
+        {
+          "file": "attendance-history-1366x768.jpg",
+          "sha256": "57c070fcc539d11f50d885ce9c41fe7d9aa18397248c9d8b2a4436145cc360d7"
+        },
+        {
+          "file": "attendance-history-1024x768.jpg",
+          "sha256": "4d859dd2c0056c10f74509914b882e1f786c876ac50d3864353830e09c1b9225"
+        },
+        {
+          "file": "attendance-history-768x1024.jpg",
+          "sha256": "afc5a7a9a69d2d89c51b088344927511576e181125c613d48c41265e026067cd"
+        },
+        {
+          "file": "attendance-history-390x844.jpg",
+          "sha256": "93af9735054138d04df4745f2435b7a8b249b5efd3d7c4a244b13a60c48bf8e5"
+        },
+        {
+          "file": "attendance-history-360x800.jpg",
+          "sha256": "464ef3e3be88fcbe05aac5be7f0740af371d6189286d57f78ec77767a66fe01a"
+        }
+      ]
+    },
+    {
+      "name": "digital-learning",
+      "route": "#/digital-learning",
+      "textLength": 267,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "digital-learning-1440x900.jpg",
+          "sha256": "bc2b82a9675ebd0507636577a953e0225e3b97b390f93177bb31fc73b8982476"
+        },
+        {
+          "file": "digital-learning-1920x1080.jpg",
+          "sha256": "ed68e82682d47554743927af0c8af1fa7172295e029cbcf054875a42b8102d88"
+        },
+        {
+          "file": "digital-learning-1366x768.jpg",
+          "sha256": "56371e779e4625d180c51b7f1279b704833e35ec823a6cef9f564737eb81ffce"
+        },
+        {
+          "file": "digital-learning-1024x768.jpg",
+          "sha256": "a6efe734e430e48c83edb634bab7c1b7f0f4372cce53e26df336f71a2ec03aca"
+        },
+        {
+          "file": "digital-learning-768x1024.jpg",
+          "sha256": "92b212bc19ace291761c7b0e0e48e0f11acecd1f071ec35ee0f65f01332e6ae3"
+        },
+        {
+          "file": "digital-learning-390x844.jpg",
+          "sha256": "be84c6cd20a8b065c1de1da9f062af79777ae617da9b9a2513761ed3e321359c"
+        },
+        {
+          "file": "digital-learning-360x800.jpg",
+          "sha256": "ab4c2d0406e16ade9d10fe6454745fb55fdb94ec2cea9f993241262bc7df6328"
+        }
+      ]
+    },
+    {
+      "name": "timetable",
+      "route": "#/timetable",
+      "textLength": 278,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "timetable-1440x900.jpg",
+          "sha256": "ffac51adb2676c5b36ec087cb372434f837b254221999b17a6dca46b11993ef7"
+        },
+        {
+          "file": "timetable-1920x1080.jpg",
+          "sha256": "e12e0637b16baf01692fb9b0700d9d69b0392a740ecfe9bf8d17a96e7383699a"
+        },
+        {
+          "file": "timetable-1366x768.jpg",
+          "sha256": "d99a4b57f74264fb9c61c389b8e5b6a30f6fe1117ab2a21ecfa6eef1651321dd"
+        },
+        {
+          "file": "timetable-1024x768.jpg",
+          "sha256": "93558bf1d4a6ce37b35a6e70d405d27bb5d53721fdb325c805882b085541c51b"
+        },
+        {
+          "file": "timetable-768x1024.jpg",
+          "sha256": "ef919a73e750f25e8f30a27dc4f1c9b7efd7125548d81d28ecba962d3f678e40"
+        },
+        {
+          "file": "timetable-390x844.jpg",
+          "sha256": "9bc329ff630e24392bd48b600941734bf0e67a2980bbf4260e249493299d1b27"
+        },
+        {
+          "file": "timetable-360x800.jpg",
+          "sha256": "d80d732c34d79ce90431d041e777c7b94d6e652b473a1a017dd90ecf1bb667ba"
+        }
+      ]
+    },
+    {
+      "name": "mid-term-marks",
+      "route": "#/mid-term-marks",
+      "textLength": 790,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "mid-term-marks-1440x900.jpg",
+          "sha256": "66769bcecfedad2e013c8a0b90d4f9d74bf02eb74426b085b6ff41036435a788"
+        },
+        {
+          "file": "mid-term-marks-1920x1080.jpg",
+          "sha256": "e2bcf449f0a1ca3adb7138c908197c5598c6137a26204c12a9a7e5cc7411f75f"
+        },
+        {
+          "file": "mid-term-marks-1366x768.jpg",
+          "sha256": "fae344481b89aeecc9644b822ed581079a786a43cc743a866664b9a5f38ea503"
+        },
+        {
+          "file": "mid-term-marks-1024x768.jpg",
+          "sha256": "21f05a59aee5a5cfa200d89139aacf96e0b045a8d0f5cf1739d0c2b60771ddaf"
+        },
+        {
+          "file": "mid-term-marks-768x1024.jpg",
+          "sha256": "271e6c7b1bab16fa545dd290e1ac7bbdc6f2bf692c309439df0585e58a379e88"
+        },
+        {
+          "file": "mid-term-marks-390x844.jpg",
+          "sha256": "1849b60198826674afee7b3b0c07f3020116de5b87b19523af6bd9ed4ee6ab14"
+        },
+        {
+          "file": "mid-term-marks-360x800.jpg",
+          "sha256": "52d7eaae351c6b12523b8099fbecbee53eafcc2305410a23933dbeda713bcc81"
+        }
+      ]
+    },
+    {
+      "name": "holiday-calendar",
+      "route": "#/holiday-calendar",
+      "textLength": 538,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "holiday-calendar-1440x900.jpg",
+          "sha256": "0d21740a1a0310020b82cb5ea2486acdcd9e17482dc1e8370cff3c27920607bc"
+        },
+        {
+          "file": "holiday-calendar-1920x1080.jpg",
+          "sha256": "b8cd620bb53bbf43583e861754396dcce5334f1631fc23501def29d59018160c"
+        },
+        {
+          "file": "holiday-calendar-1366x768.jpg",
+          "sha256": "21c2dc898c075caaf6b8efb63e313b0a800673fa3ae5220866e5528408a98003"
+        },
+        {
+          "file": "holiday-calendar-1024x768.jpg",
+          "sha256": "ecfa2718685c43f75655773313b75a3b2bd0ff13cce4501f77b1e6e357cfb166"
+        },
+        {
+          "file": "holiday-calendar-768x1024.jpg",
+          "sha256": "d9f6af2c138d1cc7f26a6ff644467c268745876c70e945ea1881b6fb46b52919"
+        },
+        {
+          "file": "holiday-calendar-390x844.jpg",
+          "sha256": "89b25e41f1ed228b9620488128f2d25e19c7550528d4d523ef46b05d0b971bc3"
+        },
+        {
+          "file": "holiday-calendar-360x800.jpg",
+          "sha256": "6b4b1353916ca81f7c18155aff8aae97c9c032f9941ebb09c77416841259bcab"
+        }
+      ]
+    },
+    {
+      "name": "digital-id",
+      "route": "#/digital-id",
+      "textLength": 442,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "digital-id-1440x900.jpg",
+          "sha256": "38a216d39d2ec9f781b79e3b08c2ba42d0a87d2e30682401d3d83af142401d3c"
+        },
+        {
+          "file": "digital-id-1920x1080.jpg",
+          "sha256": "73598a13a7e0eb7ab926765d1b9d901ad2af709fcd13a3365978095056f69af4"
+        },
+        {
+          "file": "digital-id-1366x768.jpg",
+          "sha256": "83d2977e77d83970a742d8cdae88af17d8f5214f49d17f0f0c829c6645848f52"
+        },
+        {
+          "file": "digital-id-1024x768.jpg",
+          "sha256": "4adf3635cc172610b5fa92fcb00874d1226aaa4e7548ecef785bb680de020750"
+        },
+        {
+          "file": "digital-id-768x1024.jpg",
+          "sha256": "5da0b0384a4ec2c0eee166be5d13d572f97d79d9780ef051cb73a1db562517b6"
+        },
+        {
+          "file": "digital-id-390x844.jpg",
+          "sha256": "039206ab5165b50c814e79ad0e8675b1eacd51434780e6a22151597dbd23ddd0"
+        },
+        {
+          "file": "digital-id-360x800.jpg",
+          "sha256": "17926b048ec3b6a0dc256e59f3168425d0b87f97356862f39e05d65c46c7084f"
+        }
+      ]
+    },
+    {
+      "name": "notifications",
+      "route": "#/notifications",
+      "textLength": 433,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "notifications-1440x900.jpg",
+          "sha256": "f3f532a68a1737a5cea2ec84359de2c39de6f7f194bca4e6de8a4a168d75a213"
+        },
+        {
+          "file": "notifications-1920x1080.jpg",
+          "sha256": "797882008893ccaf4da82bc93788f4d60e04aecc95bbd317ab737f3c260dd034"
+        },
+        {
+          "file": "notifications-1366x768.jpg",
+          "sha256": "85595a359f2ec62d7567216a78e54cfdb048281398f632135686e8f5b97b01d9"
+        },
+        {
+          "file": "notifications-1024x768.jpg",
+          "sha256": "9719dedf4fbe12704e29d2b6c38c506cab24e1a75de0ab8ba45ef817eb4d1a09"
+        },
+        {
+          "file": "notifications-768x1024.jpg",
+          "sha256": "73b2df6c1f72bd332d4302691b7126efd862cdca12920aacac9e7881ebc036a6"
+        },
+        {
+          "file": "notifications-390x844.jpg",
+          "sha256": "f2fdb8932909479bb5a409203198a825ac6bd057421deb6eceb185e534726fd2"
+        },
+        {
+          "file": "notifications-360x800.jpg",
+          "sha256": "5e966009c9d20bfbed9110acfff2208bec27076659183303e371408f317705c9"
+        }
+      ]
+    },
+    {
+      "name": "profile",
+      "route": "#/profile",
+      "textLength": 352,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "profile-1440x900.jpg",
+          "sha256": "adaac35fd3c8e29333d26fb0d493043e8340a76c88e3a2e16181e956c34a7c1d"
+        },
+        {
+          "file": "profile-1920x1080.jpg",
+          "sha256": "aeb613fc0b837f67a5d185a6f2aff5ff1ac3da40eafd6ce6472e6d9133a8d5c8"
+        },
+        {
+          "file": "profile-1366x768.jpg",
+          "sha256": "ccaee4b8b7ce315eb8993ddb1c5e51f16ebe609cae976f408b0e9f30efc36c2b"
+        },
+        {
+          "file": "profile-1024x768.jpg",
+          "sha256": "3ca20614acd1991b98199237aaf80c29a9174e5b25bf64b3f3ae76fb01cf7edf"
+        },
+        {
+          "file": "profile-768x1024.jpg",
+          "sha256": "a8b3862484a7746786f425c72662818ecfc8ba6b396e9061fc03ccb6f9e214b6"
+        },
+        {
+          "file": "profile-390x844.jpg",
+          "sha256": "50f54ed7e7e3bff3248d9a5056b9917143dc78cd5cdd7da35c57885851c1b9b0"
+        },
+        {
+          "file": "profile-360x800.jpg",
+          "sha256": "fc401b4ab28b049549d9f55728c611cd0b7427ae6800b63f233001babd608a36"
+        }
+      ]
+    },
+    {
+      "name": "change-password",
+      "route": "#/change-password",
+      "textLength": 208,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "change-password-1440x900.jpg",
+          "sha256": "d1e650c5f2a46801f2d8c07c39cad505e484c2a1d616507c8d8118ab2bb4ac68"
+        },
+        {
+          "file": "change-password-1920x1080.jpg",
+          "sha256": "5ebef2dc7af15fa7b24aac87a8a5aefb95609448190c245f405c218745e4ee92"
+        },
+        {
+          "file": "change-password-1366x768.jpg",
+          "sha256": "206eec15ce5f2258351247da8e12ef1344d457913751f5783bf14a1abd329162"
+        },
+        {
+          "file": "change-password-1024x768.jpg",
+          "sha256": "e10816a986926a2968c4181592219d452dd865da86838068092a6ef4635d877d"
+        },
+        {
+          "file": "change-password-768x1024.jpg",
+          "sha256": "2e04be8d5df994b1e70cc5ba443716c00bd8b0066c797fddc1a7d6c50a68402b"
+        },
+        {
+          "file": "change-password-390x844.jpg",
+          "sha256": "37ef1ada711d0ea546760cad97c51c292162736530ce578d522989580d441241"
+        },
+        {
+          "file": "change-password-360x800.jpg",
+          "sha256": "8a212d5ef8b0a173c05007d7c14da7b28270478cfd8eaf5f303502b2a0b4f2e3"
+        }
+      ]
+    }
+  ],
+  "events": {
+    "refresh | requestfailed | local:8080 net::ERR_ABORTED": 1,
+    "logout | requestfailed | local:8080 net::ERR_ABORTED": 1
+  },
+  "checks": {
+    "uat": true,
+    "signedIn": "FACULTY",
+    "refresh": [
+      "FACULTY",
+      "#/change-password",
+      true
+    ],
+    "logout": [
+      true,
+      true,
+      true
+    ]
+  },
+  "assets": [],
+  "unavailable": [],
+  "routes": [
+    "dashboard",
+    "mark-attendance",
+    "attendance-history",
+    "digital-learning",
+    "quizzes",
+    "leave-management",
+    "leave-approvals",
+    "timetable",
+    "mid-term-marks",
+    "holiday-calendar",
+    "digital-id",
+    "notifications",
+    "profile",
+    "change-password"
+  ]
+}

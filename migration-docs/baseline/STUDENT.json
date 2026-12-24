@@ -1,0 +1,755 @@
+{
+  "role": "STUDENT",
+  "visits": [
+    {
+      "name": "dashboard",
+      "route": "#/dashboard",
+      "workspace": "erp",
+      "textLength": 583,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "dashboard-1440x900.jpg",
+          "sha256": "f2a99356ab02492d8ad957138df004c9ffb4d46b09550862a25c456cbd9bb763"
+        },
+        {
+          "file": "dashboard-1920x1080.jpg",
+          "sha256": "b056c77cabc6dc83e397474fa2f9ae0365cff96e5971c5ae553a3f47416fabc1"
+        },
+        {
+          "file": "dashboard-1366x768.jpg",
+          "sha256": "e70809bbdb1955dc0a3527401fad4f932f7f4d1deec0232829b1e9cf18f7645c"
+        },
+        {
+          "file": "dashboard-1024x768.jpg",
+          "sha256": "a1f6b59ba3c3e0e6016d35c9bba6e5541dc8ac66a4a5be62e77b2348140bf478"
+        },
+        {
+          "file": "dashboard-768x1024.jpg",
+          "sha256": "cee9152c0ab5663006b05e927184eca7f37e54b8eb8725e71c5167e1b1d9cb96"
+        },
+        {
+          "file": "dashboard-390x844.jpg",
+          "sha256": "86a2cfcaca292b8136e07d98a362bbd8cf008f26bbf76ad010f2f3e97e34a807"
+        },
+        {
+          "file": "dashboard-360x800.jpg",
+          "sha256": "d51e40b46779cab700413bb4346c47125fcd778b761ce492d47ea7f19b0bd771"
+        }
+      ]
+    },
+    {
+      "name": "notifications-menu",
+      "route": "#/dashboard",
+      "workspace": "erp",
+      "textLength": 583,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "notifications-menu-1440x900.jpg",
+          "sha256": "1db55a77270264d0f1350d4e870f67e51b15e6c29760741d9660750463b6709d"
+        },
+        {
+          "file": "notifications-menu-390x844.jpg",
+          "sha256": "614075be89838b03464643abe7f810bd5043f0b74f3a42bd74044563cb980d46"
+        }
+      ]
+    },
+    {
+      "name": "profile-menu",
+      "route": "#/dashboard",
+      "workspace": "erp",
+      "textLength": 583,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "profile-menu-1440x900.jpg",
+          "sha256": "b245b841a23300ac8ecdeb5c8ed6cdf0644b76e3b43cc453636d5907ebc41164"
+        },
+        {
+          "file": "profile-menu-390x844.jpg",
+          "sha256": "4f5c41e36df0da26efb7840b98cc3d6cbdaa3c90cb2f1e264a4e3016bb438341"
+        }
+      ]
+    },
+    {
+      "name": "mobile-sidebar",
+      "route": "#/dashboard",
+      "workspace": "erp",
+      "textLength": 583,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "mobile-sidebar-390x844.jpg",
+          "sha256": "6da6e20b76fcc8af63b0ed606692234fd0e1f1447f1165c901d3dd0335be0e63"
+        },
+        {
+          "file": "mobile-sidebar-360x800.jpg",
+          "sha256": "6710aafc823c2627c9f6f4755586920f32f6bb565c28392e8c22448d1dc013a6"
+        }
+      ]
+    },
+    {
+      "name": "dashboard-lms",
+      "route": "#/dashboard",
+      "workspace": "lms",
+      "textLength": 959,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [
+        "No active"
+      ],
+      "images": [
+        {
+          "file": "dashboard-lms-1440x900.jpg",
+          "sha256": "cd2fbedecf1f3270defef616d6c749ebda43ba93ee655d464cdc490fc6622709"
+        },
+        {
+          "file": "dashboard-lms-1920x1080.jpg",
+          "sha256": "993414e6e1482de9c10232a1c1440be2d7ebad3773bd85e84b6d8a0f76169b2f"
+        },
+        {
+          "file": "dashboard-lms-1366x768.jpg",
+          "sha256": "b067272ae02a6843d716a9ca35d0d1c343ec94159391d318c25290f6d468a702"
+        },
+        {
+          "file": "dashboard-lms-1024x768.jpg",
+          "sha256": "dfb76cf8034d820d9d6fa23dd099b48d1f6fb6f46c116785a336b3176a035671"
+        },
+        {
+          "file": "dashboard-lms-768x1024.jpg",
+          "sha256": "4382cb2fe77605cf78029c40f7a95e2646ea6f23f3acf9bd5aa3dfafd87018a6"
+        },
+        {
+          "file": "dashboard-lms-390x844.jpg",
+          "sha256": "23c5004c0201460ce95a68b3a9cec526ff7a9eaad400dfcf93f96ef4d1e25a61"
+        },
+        {
+          "file": "dashboard-lms-360x800.jpg",
+          "sha256": "d18acb946be048ca90b2c0d412daa040a3f0c7167cd271a95d1d0e32ac6dfd7e"
+        }
+      ]
+    },
+    {
+      "name": "attendance-history",
+      "route": "#/attendance-history",
+      "workspace": "erp",
+      "textLength": 338,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "attendance-history-1440x900.jpg",
+          "sha256": "46cb613ecba208893cd47ee84962796c421953a55f834fe0ac265f3137f00380"
+        },
+        {
+          "file": "attendance-history-1920x1080.jpg",
+          "sha256": "5c78476b3a812d849b241524bfcae4bf97b012e04f365ec9c54bb6a5c5ee2f18"
+        },
+        {
+          "file": "attendance-history-1366x768.jpg",
+          "sha256": "eee158f3d2ea172b86dd6d495c305bedeb6de668b3b6d0326693f87e52c6c61f"
+        },
+        {
+          "file": "attendance-history-1024x768.jpg",
+          "sha256": "2526e6437c0153406104b6ae7575f5cbb3f9261b745588cb7825ba03883ec9ad"
+        },
+        {
+          "file": "attendance-history-768x1024.jpg",
+          "sha256": "42f32f58c04fb086ca7f99d41bcecf0c5b29c38e2ac6da8c39e90198f47603c5"
+        },
+        {
+          "file": "attendance-history-390x844.jpg",
+          "sha256": "5cca49fab2b9f5ad6cd69c565f0841e3920cb675d8da6cec600cde2803c2ce24"
+        },
+        {
+          "file": "attendance-history-360x800.jpg",
+          "sha256": "50ba37444a623c928277e6567e5f5b02810f06f4ec9e98b8490ea31f535b19e8"
+        }
+      ]
+    },
+    {
+      "name": "digital-learning",
+      "route": "#/digital-learning",
+      "workspace": "lms",
+      "textLength": 359,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "digital-learning-1440x900.jpg",
+          "sha256": "b79b29dd683924b6a459a780eb94976ce85ef9ce0fddabe71a24a4f33a5edb1e"
+        },
+        {
+          "file": "digital-learning-1920x1080.jpg",
+          "sha256": "bc20bede24d19a2b09aa44e17c6e89415d932cc2e4293432eae6a2fd9ffdf79a"
+        },
+        {
+          "file": "digital-learning-1366x768.jpg",
+          "sha256": "96fde327f4d1326999c27cd7ae516153ed2e172cc2fb3d9e020a3285e0150e74"
+        },
+        {
+          "file": "digital-learning-1024x768.jpg",
+          "sha256": "caadfe51b309d5898a045e4924c8ff5fb62686d9909922c996b360cbfa781abd"
+        },
+        {
+          "file": "digital-learning-768x1024.jpg",
+          "sha256": "6e79da71a3f06d21adedab4cd151555a98c6d3fef7619ed4e7b8df0b5f4d41fa"
+        },
+        {
+          "file": "digital-learning-390x844.jpg",
+          "sha256": "bf3368cc02566da6e12dfe1ca5237de7543e23cccd0d028c253ecca19ad1167b"
+        },
+        {
+          "file": "digital-learning-360x800.jpg",
+          "sha256": "7a7e03a6387d8a0f38e3b429f79bfaf7a4fa3943fff02c97fa2ca14f7840510f"
+        }
+      ]
+    },
+    {
+      "name": "timetable",
+      "route": "#/timetable",
+      "workspace": "lms",
+      "textLength": 278,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "timetable-1440x900.jpg",
+          "sha256": "150fbb0414e539fcca36ef808dd943a63a9bd0954d076f104878c7e0fe945a01"
+        },
+        {
+          "file": "timetable-1920x1080.jpg",
+          "sha256": "7211613a0238bd9752ceda9b0575926c23d311507a927faf304916ebe4c9d961"
+        },
+        {
+          "file": "timetable-1366x768.jpg",
+          "sha256": "59ffc4677dd8aba9b4fb37fa4695a14d3bf6cbd2411b70263662a34a775a3f90"
+        },
+        {
+          "file": "timetable-1024x768.jpg",
+          "sha256": "8063bf416dac039ea378d04514cb451acfdb6edf447982ca10565e3b7b1939e7"
+        },
+        {
+          "file": "timetable-768x1024.jpg",
+          "sha256": "c5e7c83554b045bcf655a29bbf24b34d19be981a38483a9fe4b5167ee3e25db7"
+        },
+        {
+          "file": "timetable-390x844.jpg",
+          "sha256": "0f96252276c216e36d1e0a0be6290f63016fa7a0d3a54aa195ab367a9b52a158"
+        },
+        {
+          "file": "timetable-360x800.jpg",
+          "sha256": "eadf699d0cc51b1bc319b316cf61ac2d3be4aea3372ea155f364b1e388941787"
+        }
+      ]
+    },
+    {
+      "name": "exam-results",
+      "route": "#/exam-results",
+      "workspace": "erp",
+      "textLength": 415,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "exam-results-1440x900.jpg",
+          "sha256": "3e899ab76bd89c6865386173a7af8d422f5e521b104386c8131662993acff268"
+        },
+        {
+          "file": "exam-results-1920x1080.jpg",
+          "sha256": "5974f4eb7bf7befa96ca4bdf73b79013f88047391233692593cea984b7c56c68"
+        },
+        {
+          "file": "exam-results-1366x768.jpg",
+          "sha256": "00dfe4df87b30e58a1c161ef1a4a83fe5eca4fd5c23a0be656cf89e181016406"
+        },
+        {
+          "file": "exam-results-1024x768.jpg",
+          "sha256": "7d6a7b48cf094a8907c21ed709db6e58d711e84a71f7af2b11a69565c249870f"
+        },
+        {
+          "file": "exam-results-768x1024.jpg",
+          "sha256": "e3703a5affd60caf49c309e7535ca01bc3fbd095d3e61c313b1d60404a7405c1"
+        },
+        {
+          "file": "exam-results-390x844.jpg",
+          "sha256": "e2de8c2eb4b117f687e493284c6cbb6b0de5033410081b784777d458a6079faf"
+        },
+        {
+          "file": "exam-results-360x800.jpg",
+          "sha256": "2218beaa6196077644a2c6ac5394df3e863a9e88c60103671e0a4ab865198434"
+        }
+      ]
+    },
+    {
+      "name": "mid-term-marks",
+      "route": "#/mid-term-marks",
+      "workspace": "erp",
+      "textLength": 178,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "mid-term-marks-1440x900.jpg",
+          "sha256": "522cb8f8516fdb17cbc71cbf975bea79d0c0b0a46fe6558880a2817a01677286"
+        },
+        {
+          "file": "mid-term-marks-1920x1080.jpg",
+          "sha256": "7c367c5c793cf91d11f76b5a4863ff0cf7b118344b7eedabf56f7f0a1ea6986a"
+        },
+        {
+          "file": "mid-term-marks-1366x768.jpg",
+          "sha256": "c78d8773b98fad8b36d33786d0cb7116d851bab9936e81b59731f2b61ed85735"
+        },
+        {
+          "file": "mid-term-marks-1024x768.jpg",
+          "sha256": "565cf0ed9240117d24f36b769558870e010b2ae3d2b11c4cbd607b615baa512f"
+        },
+        {
+          "file": "mid-term-marks-768x1024.jpg",
+          "sha256": "b30eae1fe24fdcfb2b3b0a56ded4f9a255ca18d855336685bd11c7840e416894"
+        },
+        {
+          "file": "mid-term-marks-390x844.jpg",
+          "sha256": "110d02bb87bdfa8ae2a2c0513611ed874f8936d63ff81e1cdd0b471078096648"
+        },
+        {
+          "file": "mid-term-marks-360x800.jpg",
+          "sha256": "5ef17cd3ee8d3b931533c6dff0effb74c88995115351d9711b78bc41c85349ba"
+        }
+      ]
+    },
+    {
+      "name": "hall-ticket",
+      "route": "#/hall-ticket",
+      "workspace": "erp",
+      "textLength": 209,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "hall-ticket-1440x900.jpg",
+          "sha256": "41b0c9e868b5fe277cc904c7d8ad3c633579bafd64a2a8e3673a6bcddae071e1"
+        },
+        {
+          "file": "hall-ticket-1920x1080.jpg",
+          "sha256": "f8acab8b40631be7a038ff84aad3f5d4790eea9b46d5c7c90d840eed0858622a"
+        },
+        {
+          "file": "hall-ticket-1366x768.jpg",
+          "sha256": "4e6bb4986c40499ccf7ddc72c70129cfe6c4d384e9bed92e7ea75d7d7b9816a1"
+        },
+        {
+          "file": "hall-ticket-1024x768.jpg",
+          "sha256": "e2a83b2814a0e18de11d79403273cc46a12d22642d096de9fb9394a470bc4d5d"
+        },
+        {
+          "file": "hall-ticket-768x1024.jpg",
+          "sha256": "f8e3e2eb33b24dc659c9e0b93aac94afd520c0bc1f8773e2bbe6a4d104f75ebb"
+        },
+        {
+          "file": "hall-ticket-390x844.jpg",
+          "sha256": "ee5f31b1bf6ee8a523eba54b316da19c36a7208572f32ff63065604ed183fb17"
+        },
+        {
+          "file": "hall-ticket-360x800.jpg",
+          "sha256": "8f204d4b63e1ffc5682f2839fa931425e205a5280379a961f6a8af8a19b76856"
+        }
+      ]
+    },
+    {
+      "name": "holiday-calendar",
+      "route": "#/holiday-calendar",
+      "workspace": "erp",
+      "textLength": 538,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "holiday-calendar-1440x900.jpg",
+          "sha256": "4f7d23859924716f928d5e7ae01577bf2dbbf9dbd017467324fec531fc08382c"
+        },
+        {
+          "file": "holiday-calendar-1920x1080.jpg",
+          "sha256": "cf554d8a30726d2a93bc3a8424898cd330c2e677e3fd6de0a12b275cbb56f83c"
+        },
+        {
+          "file": "holiday-calendar-1366x768.jpg",
+          "sha256": "36268c7850525f10c66fbe7af872a81c90465bd97ec452ceb2205891f589c711"
+        },
+        {
+          "file": "holiday-calendar-1024x768.jpg",
+          "sha256": "018434f8db865e71c1140bd5e2ff425f202b7d193980cfb83a41714d1f55d7df"
+        },
+        {
+          "file": "holiday-calendar-768x1024.jpg",
+          "sha256": "c9cd19f2efd68aced22797df58a35941f475ad03137f841ec9f5ca7e42df31e3"
+        },
+        {
+          "file": "holiday-calendar-390x844.jpg",
+          "sha256": "19abba5105028eed5be34033da803a4b0b3aa8fa63220ec4e99a7d0c1fcf71ca"
+        },
+        {
+          "file": "holiday-calendar-360x800.jpg",
+          "sha256": "1eca1ac16f6e38734fbcf87e9d27d85d5ad514b7d9fe4bdabbd70ff33022cdf4"
+        }
+      ]
+    },
+    {
+      "name": "library",
+      "route": "#/library",
+      "workspace": "erp",
+      "textLength": 215,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "library-1440x900.jpg",
+          "sha256": "0fcd68f861dd57ba7af1b5c68e2ae630e6cc8fd98bc714ac1b7dfdc83ed33cca"
+        },
+        {
+          "file": "library-1920x1080.jpg",
+          "sha256": "46e3c318e700546205678b5879d858368b8b3659b09f54c953adffc5aabefea3"
+        },
+        {
+          "file": "library-1366x768.jpg",
+          "sha256": "28a931928213bfcccdf13e4db828cb4683d88fe405e73704d7a26928a0c921c2"
+        },
+        {
+          "file": "library-1024x768.jpg",
+          "sha256": "89ee41dbb29bcadbabd8b8604089c05173ca2b4fd4c0ce6be93d5a2daaf8d859"
+        },
+        {
+          "file": "library-768x1024.jpg",
+          "sha256": "175b0c1db2d51133ed48e889b97aa27797dafddf3745c0d2e5dbf4ff11fed37f"
+        },
+        {
+          "file": "library-390x844.jpg",
+          "sha256": "68a28fdabe5cfb6770cab323841e8c8242c85c2ffaec29bc3605f1447312749e"
+        },
+        {
+          "file": "library-360x800.jpg",
+          "sha256": "0eaadf2b961629ff66afc2ff9275d6fd285c6aed507b52b6ab8f8aa282e934d4"
+        }
+      ]
+    },
+    {
+      "name": "exam-form",
+      "route": "#/exam-form",
+      "workspace": "erp",
+      "textLength": 309,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "exam-form-1440x900.jpg",
+          "sha256": "376280533d6ebeaf754464ef2b068e3942de1de2ff43843866d6d50a56fdebf3"
+        },
+        {
+          "file": "exam-form-1920x1080.jpg",
+          "sha256": "df1a7b72aff6fed36a43e4d9ed3bb9fde97fbf522cb2899e61b8b1ce45517a33"
+        },
+        {
+          "file": "exam-form-1366x768.jpg",
+          "sha256": "4c7cc66b532d4b40803ffa1a6ddfdee3f2c6426c32e761982edd13a9865f2ee3"
+        },
+        {
+          "file": "exam-form-1024x768.jpg",
+          "sha256": "e05b893969505e36c63d7d8e02982f6e38e81639cf4457291e1d15e9244cf380"
+        },
+        {
+          "file": "exam-form-768x1024.jpg",
+          "sha256": "d3daaa660e4990e7752ae8f2162b5a1260146be8b0b1102bfc7e290cd5315fe5"
+        },
+        {
+          "file": "exam-form-390x844.jpg",
+          "sha256": "3fa0a201c707e508e4a6fccea9804481dd19b5809d3af20d97e4c3fe5eb4d0c6"
+        },
+        {
+          "file": "exam-form-360x800.jpg",
+          "sha256": "55af55ed9c6c4add9d9db32cf6719778e6238ad6e2b1b08154ddb04923b55baf"
+        }
+      ]
+    },
+    {
+      "name": "digital-id",
+      "route": "#/digital-id",
+      "workspace": "erp",
+      "textLength": 434,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "digital-id-1440x900.jpg",
+          "sha256": "358f96047254cf0d8218dd5512f1f07a46d68772043a1106fd75816213ea7eb7"
+        },
+        {
+          "file": "digital-id-1920x1080.jpg",
+          "sha256": "8081d3631b11e12da72d994115eee54470993843e3a109e0aed3e859f9eb1ef4"
+        },
+        {
+          "file": "digital-id-1366x768.jpg",
+          "sha256": "c3f105142c15cd7b8b87c530d5dbdb704ff96bb0171536f2de64d871b0b98e19"
+        },
+        {
+          "file": "digital-id-1024x768.jpg",
+          "sha256": "77720f348536f65a4bd11377269092688d8aac162c013b768cc6dbb479e6fae2"
+        },
+        {
+          "file": "digital-id-768x1024.jpg",
+          "sha256": "d8b43ddd27c56a286087709ccfacb4e157285e39a51cb2257ad95fdd0c4655f0"
+        },
+        {
+          "file": "digital-id-390x844.jpg",
+          "sha256": "239f36bc33df8392f7bca1866df825a778db3cfa3f5b45eaedc77bc85ee963d6"
+        },
+        {
+          "file": "digital-id-360x800.jpg",
+          "sha256": "03b1ebcdde141feb806c3928c7758ebce883359ff694804a7c7a8f758ac6e653"
+        }
+      ]
+    },
+    {
+      "name": "notifications",
+      "route": "#/notifications",
+      "workspace": "erp",
+      "textLength": 433,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "notifications-1440x900.jpg",
+          "sha256": "9ef7aa162bb4a96c55a2755ec3e23b784478f23336c6d70490df097ba6da66cf"
+        },
+        {
+          "file": "notifications-1920x1080.jpg",
+          "sha256": "48d94d647c553c59291bd0666e547073cafe54c33c997fe48170c5a1205ce2bf"
+        },
+        {
+          "file": "notifications-1366x768.jpg",
+          "sha256": "0bf3539a7c2ba6fcd8df4233399cd9f5683bfb67e5229e85d85e40725aff9191"
+        },
+        {
+          "file": "notifications-1024x768.jpg",
+          "sha256": "c175e32efb216ab6f5052b43a539e3ea4b6ae3566a0cc78dfa26d6e151d9ec7c"
+        },
+        {
+          "file": "notifications-768x1024.jpg",
+          "sha256": "c36832aee0b0e2041f4d5ed9a18fe4dee5068ddc0fc00c34d3f250e0b098b7ae"
+        },
+        {
+          "file": "notifications-390x844.jpg",
+          "sha256": "d9277d1705a918234969d173ca1201425506dec7c4e8859ae00207d3dc813c40"
+        },
+        {
+          "file": "notifications-360x800.jpg",
+          "sha256": "2389a6827aede8a58eac5903296f18c0a2a0c797f2088bd66dd8ab2f4ca29e76"
+        }
+      ]
+    },
+    {
+      "name": "profile",
+      "route": "#/profile",
+      "workspace": "erp",
+      "textLength": 482,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "profile-1440x900.jpg",
+          "sha256": "ecf6e6eca82bc331ce8b4b55f96bfcc0d1d4745ccbe84caa56def76583c9fc47"
+        },
+        {
+          "file": "profile-1920x1080.jpg",
+          "sha256": "7ccdf137420ec97dc68c53100badeb9a0040a8360744216cabb581870020d723"
+        },
+        {
+          "file": "profile-1366x768.jpg",
+          "sha256": "7d6dbdf82e775ca3316169774707fbf28e5dac05a34f03e2ed5b5ab3e4f693db"
+        },
+        {
+          "file": "profile-1024x768.jpg",
+          "sha256": "4c0ab394ecc93bfd092afc96eda2f927d0c08a66945774dc24aeae0986fda3ca"
+        },
+        {
+          "file": "profile-768x1024.jpg",
+          "sha256": "564319af4948a9fd147b5cec1b60f79b01fcdb00af97a7cb7ffa3b9f75afc835"
+        },
+        {
+          "file": "profile-390x844.jpg",
+          "sha256": "3b77c19579268c816bbef851aa4f95d73611e48124953d18bb1286657588dd62"
+        },
+        {
+          "file": "profile-360x800.jpg",
+          "sha256": "cdb90598a988320bcefc45b9a88d5ab3223a52065c0852c75c45232e64cf4cf5"
+        }
+      ]
+    },
+    {
+      "name": "change-password",
+      "route": "#/change-password",
+      "workspace": "erp",
+      "textLength": 208,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "change-password-1440x900.jpg",
+          "sha256": "e4e325899ebc2680d3b3bac6415460818106449912466ee194c90bc15a660f1f"
+        },
+        {
+          "file": "change-password-1920x1080.jpg",
+          "sha256": "9dc3245ceb6dee326f26035ddc40487f773020e14a08548762ac4f57d746e82c"
+        },
+        {
+          "file": "change-password-1366x768.jpg",
+          "sha256": "8c8b9d8d303e1e47d253648b7f7ac598943ee369673044120dc8695032697a38"
+        },
+        {
+          "file": "change-password-1024x768.jpg",
+          "sha256": "6d505f1a887ef94cdc0322a262b0eee16b6ead2b5eb073357e640b5379a151bb"
+        },
+        {
+          "file": "change-password-768x1024.jpg",
+          "sha256": "75b37c03271a917402f474cc614e5b4e6e6e6b0286d69a585fe2418b8fb95b53"
+        },
+        {
+          "file": "change-password-390x844.jpg",
+          "sha256": "279986e9dc1a3d975a47bea4842f7a549aa8260077478c8c331cd39abda15fc7"
+        },
+        {
+          "file": "change-password-360x800.jpg",
+          "sha256": "5f26aa9f8e39de1a6b364b71a75dd698cf9fe8511b48a6b0d8e633ad96650b45"
+        }
+      ]
+    },
+    {
+      "name": "mark-attendance",
+      "route": "#/mark-attendance",
+      "workspace": "erp",
+      "textLength": 509,
+      "tables": 1,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "mark-attendance-1440x900.jpg",
+          "sha256": "d0f0744fea379b1b09f24afba0639c30d7c3ce746e208afdd5f7772058cdc6e7"
+        },
+        {
+          "file": "mark-attendance-1920x1080.jpg",
+          "sha256": "a6ee9ed614b13b3723c062cec0fe6a519c921a5bb5889741514caca2bdaf0dde"
+        },
+        {
+          "file": "mark-attendance-1366x768.jpg",
+          "sha256": "0729936d96a0afa39663ff51dc56b0cd758ad288b992a8bf00c39ffdd666f823"
+        },
+        {
+          "file": "mark-attendance-1024x768.jpg",
+          "sha256": "a93a48f31ca819ccd1c215e6b1056910557d15a7b7d724097c649733ba94305a"
+        },
+        {
+          "file": "mark-attendance-768x1024.jpg",
+          "sha256": "3eda7c8854b65c6c19249f74c99c45d249cbf7cce6e12dd7e8cf34dbfc1d365a"
+        },
+        {
+          "file": "mark-attendance-390x844.jpg",
+          "sha256": "ceb04a7f4148e9329a36377f17d21787f8405c2d13a1ed5b4ffc364ecd9c9f22"
+        },
+        {
+          "file": "mark-attendance-360x800.jpg",
+          "sha256": "ce16a267867b7e79e1c930049440d3cfd04dd5860c363dae46100395fa9ff433"
+        }
+      ]
+    }
+  ],
+  "events": {
+    "mark-attendance | error | Failed to fetch session attendance: FirebaseError: evaluation error at L490:22 for 'list' @ L490, false for 'list' @ L1130, Property studentId is undefined on object. for 'lis": 1,
+    "mark-attendance | error | Failed to fetch students by class FirebaseError: evaluation error at L273:22 for 'list' @ L273, false for 'list' @ L1130, Null value error. for 'list' @ L273, false for 'list'": 1,
+    "mark-attendance | error | Failed to load attendance session: Error: Unable to load student records for this class. at [id] ([url] at async Object.fetchData ([url]": 1,
+    "refresh | requestfailed | local:8080 net::ERR_ABORTED": 1,
+    "refresh | error | Failed to fetch session attendance: FirebaseError: evaluation error at L490:22 for 'list' @ L490, false for 'list' @ L1130, Property studentId is undefined on object. for 'lis": 5,
+    "refresh | error | Failed to fetch students by class FirebaseError: evaluation error at L273:22 for 'list' @ L273, false for 'list' @ L1130, Null value error. for 'list' @ L273, false for 'list'": 5,
+    "refresh | error | Failed to load attendance session: Error: Unable to load student records for this class. at [id] ([url] at async Object.fetchData ([url]": 5,
+    "logout | requestfailed | local:8080 net::ERR_ABORTED": 1
+  },
+  "checks": {
+    "uat": true,
+    "signedIn": "STUDENT",
+    "lmsBack": [
+      "dashboard",
+      "lms"
+    ],
+    "refresh": [
+      "STUDENT",
+      "#/mark-attendance",
+      true
+    ],
+    "logout": [
+      true,
+      true,
+      true
+    ]
+  },
+  "assets": [],
+  "unavailable": [],
+  "routes": [
+    "dashboard",
+    "attendance-history",
+    "digital-learning",
+    "quizzes",
+    "timetable",
+    "exam-results",
+    "mid-term-marks",
+    "hall-ticket",
+    "holiday-calendar",
+    "library",
+    "exam-form",
+    "digital-id",
+    "notifications",
+    "profile",
+    "change-password",
+    "mark-attendance"
+  ]
+}

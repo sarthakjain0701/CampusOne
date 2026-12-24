@@ -36,6 +36,7 @@ const AdminLeaveView = {
 
   async loadData() {
     if (!window.LeaveService) return;
+    if (this.state.loading) return;
     this.state.loading = true;
     this.state.error = null;
     this._rerender();
@@ -59,7 +60,7 @@ const AdminLeaveView = {
   },
 
   _rerender() {
-    if (window.App && typeof window.App.renderCurrentView === 'function') {
+    if (window.App && window.App.currentView === 'admin-leave-management' && typeof window.App.renderCurrentView === 'function') {
       window.App.renderCurrentView();
     }
   },

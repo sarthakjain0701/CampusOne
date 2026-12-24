@@ -1,0 +1,111 @@
+{
+  "role": "FACULTY",
+  "visits": [
+    {
+      "name": "balance-missing",
+      "route": "#/leave-management",
+      "textLength": 421,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "balance-missing-1440x900.jpg",
+          "sha256": "2140e30818378e7518938d23f985bbec49a46aa53c177027be660ccaee2a8492"
+        },
+        {
+          "file": "balance-missing-1920x1080.jpg",
+          "sha256": "1867170cb3219da1feb08a79bcb9e8730c25b9f3abcbe67063b3eb8631b987a7"
+        },
+        {
+          "file": "balance-missing-1366x768.jpg",
+          "sha256": "63af10160559f41df3217a6fd8a979a42500e293fc0418e85c8de791deaad7f0"
+        },
+        {
+          "file": "balance-missing-1024x768.jpg",
+          "sha256": "cd77e1a643438f8826a920234575614d5e826d8bde98d10f9b48b7dd7bc69baf"
+        },
+        {
+          "file": "balance-missing-768x1024.jpg",
+          "sha256": "37b82cf4afd37787af354e8f626333465bfeff49b8d5dd87b9930752a23feaf1"
+        },
+        {
+          "file": "balance-missing-390x844.jpg",
+          "sha256": "f4b36ff696742cfe67c5969b306ea5cd8af6747f5aa458ed63075ca1228528d6"
+        },
+        {
+          "file": "balance-missing-360x800.jpg",
+          "sha256": "87503ce7f299f23beb4c5000fbe9a42cd325ab606395c36a39d90ca43e0d4d3e"
+        }
+      ]
+    },
+    {
+      "name": "balance-current",
+      "route": "#/leave-management",
+      "textLength": 366,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "balance-current-1440x900.jpg",
+          "sha256": "7335d5c4848c74db191b4984e6216bf4a97ce793f10f9b0136e1ee02c75da0aa"
+        },
+        {
+          "file": "balance-current-1920x1080.jpg",
+          "sha256": "91bc2096640a2cade01bbc1453ad09ea073dd3aa0bd96d7bb0591aa6a53d2c04"
+        },
+        {
+          "file": "balance-current-1366x768.jpg",
+          "sha256": "5e8112054b2309fb6e7b23ff96dc44cdb44f6bed4f49e8cee53ae69cd83d8dc1"
+        },
+        {
+          "file": "balance-current-1024x768.jpg",
+          "sha256": "1125dccc8f87a4d43b2d1e9ebddbf4f756196e80dfdf1a162674792149d8566e"
+        },
+        {
+          "file": "balance-current-768x1024.jpg",
+          "sha256": "8215c0378321a406d92c3bc39459c0c1c740c6781cabd6274f5b7c63e9ffd066"
+        },
+        {
+          "file": "balance-current-390x844.jpg",
+          "sha256": "ec20c907a02c77ca10c563397a61f0c0e220c2cca333ce1e057f131e811805c6"
+        },
+        {
+          "file": "balance-current-360x800.jpg",
+          "sha256": "79b55944f21263a4b50cc2f356878a50caea5d4cec9b4d3180373400d6af192a"
+        }
+      ]
+    }
+  ],
+  "events": {},
+  "checks": {
+    "uat": true,
+    "signedIn": "FACULTY"
+  },
+  "probes": {},
+  "unavailable": [],
+  "routes": [
+    "dashboard",
+    "mark-attendance",
+    "attendance-history",
+    "digital-learning",
+    "quizzes",
+    "leave-management",
+    "leave-approvals",
+    "timetable",
+    "mid-term-marks",
+    "holiday-calendar",
+    "digital-id",
+    "notifications",
+    "profile",
+    "change-password"
+  ],
+  "stabilization": {
+    "missing balance stays uninitialized": true,
+    "current period and existing entitlement": true,
+    "other faculty balances denied": true
+  }
+}

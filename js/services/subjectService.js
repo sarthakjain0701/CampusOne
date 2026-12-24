@@ -1,5 +1,5 @@
 /* ==========================================================================
-   POORNIMA ATTENDANCE SYSTEM (PAS) - SUBJECT SERVICE (MOCK)
+   POORNIMA ATTENDANCE SYSTEM (PAS) - SUBJECT SERVICE (FIRESTORE)
    ========================================================================== */
 
 const subjectService = {
@@ -20,14 +20,11 @@ const subjectService = {
       const snapshot = await db.collection(this._collection()).get();
       const list = [];
       snapshot.forEach(doc => {
-        list.push({ id: doc.id, ...doc.data() });
+        list.push({ ...doc.data(), id: doc.id });
       });
       return list;
     } catch (err) {
       console.error("Failed to fetch subjects from Firestore", err);
-      // Fallback to mock data strictly if Firestore fails, to prevent total UI collapse 
-      // but ideally this should throw or return controlled error as per instructions.
-      // Instructions: "If Firestore fails, return a controlled error/state rather than silently showing stale mock data."
       throw new Error("Unable to load subjects from database.");
     }
   },
@@ -37,7 +34,7 @@ const subjectService = {
     try {
       const doc = await db.collection(this._collection()).doc(id).get();
       if (!doc.exists) return null;
-      return { id: doc.id, ...doc.data() };
+      return { ...doc.data(), id: doc.id };
     } catch (err) {
       console.error("Failed to fetch subject", err);
       throw new Error("Unable to load subject information.");
@@ -53,53 +50,45 @@ const subjectService = {
     if (!Validation.isRequired(subData.code) || !Validation.isRequired(subData.name)) {
       throw new Error("Subject Code and Name are required.");
     }
-    try {
-      const db = await this._ensureDb();
-      const docRef = await db.collection(this._collection()).add({
-        code: subData.code.trim().toUpperCase(),
-        name: subData.name.trim(),
-        department: subData.department || "Computer Science & Engineering",
-        semester: Number(subData.semester) || 2,
-        credits: Number(subData.credits) || 3,
-        status: subData.status || "ACTIVE"
-      });
-      const doc = await docRef.get();
-      const newSub = { id: doc.id, ...doc.data() };
-      // Update mock for UI fallback
-      MOCK_DATA.subjects.unshift(newSub);
-      return newSub;
-    } catch (err) {
-      console.error("Failed to add subject to Firestore", err);
-      // Fallback to mock behavior
-      const newSub = {
-        id: "SUB" + String(MOCK_DATA.subjects.length + 1).padStart(3, '0'),
-        code: subData.code.trim().toUpperCase(),
-        name: subData.name.trim(),
-        department: subData.department || "Computer Science & Engineering",
-        semester: Number(subData.semester) || 2,
-        credits: Number(subData.credits) || 3,
-        status: subData.status || "ACTIVE"
-      };
-      MOCK_DATA.subjects.unshift(newSub);
-      return newSub;
+    const db = await this._ensureDb();
+    const data = {
+      code: subData.code.trim().toUpperCase(),
+      name: subData.name.trim(),
+      department: subData.department || "Computer Science & Engineering",
+      semester: Number(subData.semester) || 2,
+      credits: Number(subData.credits) || 3,
+      status: subData.status || "ACTIVE"
+    };
+    const ref = await db.collection(this._collection()).add(data);
+    return { ...data, id: ref.id };
+  },
+
+  async updateSubject(id, updatedFields) {
+    const db = await this._ensureDb();
+    const ref = db.collection(this._collection()).doc(id);
+    const { id: ignored, ...changes } = updatedFields;
+    return db.runTransaction(async transaction => {
+      const doc = await transaction.get(ref);
+      if (!doc.exists) throw new Error("Subject not found.");
+      transaction.update(ref, changes);
+      return { ...doc.data(), ...changes, id };
+    });
+  },
+
+  async deleteSubject(id) {
+    const db = await this._ensureDb();
+    const record = await this.getSubjectById(id);
+    if (!record) throw new Error("Subject not found.");
+    // Keep references intact. Assignments have their own removal and authorization workflow.
+    const references = [['assignments', 'subjectId', id], ['facultySubjectAssignments', 'subjectId', id],
+      ['attendance', 'subjectId', id], ['quizzes', 'subjectId', id]];
+    for (const [collection, field, value] of references) {
+      if (!value) continue;
+      const links = await db.collection(collection).where(field, '==', value).limit(1).get({ source: 'server' });
+      if (!links.empty) throw new Error("This Subject is still in use. Remove its links before deleting it.");
     }
-  },
-
-  updateSubject(id, updatedFields) {
-    const index = MOCK_DATA.subjects.findIndex(s => s.id === id);
-    if (index === -1) throw new Error("Subject not found.");
-    MOCK_DATA.subjects[index] = { ...MOCK_DATA.subjects[index], ...updatedFields };
-    return MOCK_DATA.subjects[index];
-  },
-
-  deleteSubject(id) {
-    const index = MOCK_DATA.subjects.findIndex(s => s.id === id);
-    if (index === -1) throw new Error("Subject not found.");
-    const deleted = MOCK_DATA.subjects.splice(index, 1);
-    
-    // Clean up related faculty assignments
-    MOCK_DATA.assignments = MOCK_DATA.assignments.filter(a => a.subjectId !== id);
-    return deleted[0];
+    await db.collection(this._collection()).doc(id).delete();
+    return record;
   }
 };
 

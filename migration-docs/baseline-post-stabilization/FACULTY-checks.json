@@ -1,0 +1,141 @@
+{
+  "role": "FACULTY",
+  "visits": [
+    {
+      "name": "leave-with-balance",
+      "route": "#/leave-management",
+      "textLength": 788,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "leave-with-balance-1440x900.jpg",
+          "sha256": "fd21f0c0a2287d78223e49413e8af057f81407c02010c484f87006136104e1b6"
+        },
+        {
+          "file": "leave-with-balance-1920x1080.jpg",
+          "sha256": "a0f361a6bfe1867ee4412c01e9baa51234f22a4b5c04c4dea377c8bb7efcc11f"
+        },
+        {
+          "file": "leave-with-balance-1366x768.jpg",
+          "sha256": "c6b2c616130b201d5773190bbdcdf42ad06b227940775174dfb3ff544d032614"
+        },
+        {
+          "file": "leave-with-balance-1024x768.jpg",
+          "sha256": "3cfca5e19d17b2a44ed5782b1f28d063dabc11a2e2bf0b1c2e9a8640bb642b17"
+        },
+        {
+          "file": "leave-with-balance-768x1024.jpg",
+          "sha256": "b138496fc4bd5db0fb08ca614f4b6a7ce8988151f14daf0afcad5a83f60831d5"
+        },
+        {
+          "file": "leave-with-balance-390x844.jpg",
+          "sha256": "b8c78bd1368ee7b2ad8be77adbdede28bbc1d8d02f2158606fab44be89440cd7"
+        },
+        {
+          "file": "leave-with-balance-360x800.jpg",
+          "sha256": "0ad55df295a914c5d3498f8bad0519452ab4860af9d1e3ea24b886484c04d51c"
+        }
+      ]
+    }
+  ],
+  "events": {
+    "login | requestfailed | /assets/logo/CampusOne_Emblem.png net::ERR_ABORTED": 2,
+    "login | requestfailed | local:8080 net::ERR_ABORTED": 3
+  },
+  "checks": {
+    "uat": true,
+    "signedIn": "FACULTY"
+  },
+  "probes": {},
+  "unavailable": [],
+  "routes": [
+    "dashboard",
+    "mark-attendance",
+    "attendance-history",
+    "digital-learning",
+    "quizzes",
+    "leave-management",
+    "leave-approvals",
+    "timetable",
+    "mid-term-marks",
+    "holiday-calendar",
+    "digital-id",
+    "notifications",
+    "profile",
+    "change-password"
+  ],
+  "regressions": {
+    "quizzes direct hash": {
+      "passed": true,
+      "details": {
+        "replacements": 0
+      }
+    },
+    "quizzes lifecycle": {
+      "passed": true,
+      "details": {
+        "replacements": 0,
+        "entryCalls": 1,
+        "refreshCalls": 1,
+        "returnCalls": 1,
+        "active": 4,
+        "detached": true,
+        "dataError": false
+      }
+    },
+    "quizzes data access": {
+      "passed": true
+    },
+    "leave-management direct hash": {
+      "passed": true,
+      "details": {
+        "replacements": 0
+      }
+    },
+    "leave-management lifecycle": {
+      "passed": true,
+      "details": {
+        "replacements": 0,
+        "entryCalls": 1,
+        "refreshCalls": 1,
+        "returnCalls": 1,
+        "active": 4,
+        "detached": true,
+        "dataError": false
+      }
+    },
+    "leave-management data access": {
+      "passed": true
+    },
+    "leave-approvals direct hash": {
+      "passed": true,
+      "details": {
+        "replacements": 0
+      }
+    },
+    "leave-approvals lifecycle": {
+      "passed": true,
+      "details": {
+        "replacements": 0,
+        "entryCalls": 1,
+        "refreshCalls": 1,
+        "returnCalls": 1,
+        "active": 4,
+        "detached": true,
+        "dataError": false
+      }
+    },
+    "leave-approvals data access": {
+      "passed": true
+    },
+    "laboratory denied": {
+      "passed": true
+    },
+    "mobile navigation": {
+      "passed": true
+    }
+  }
+}

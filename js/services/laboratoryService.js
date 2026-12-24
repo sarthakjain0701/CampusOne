@@ -75,6 +75,7 @@ class LaboratoryService {
     try {
       const snapshot = await this.db.collection('labProblems')
         .where('laboratoryName', '==', labName)
+        .where('reportedByUid', '==', authService.getCurrentUser().uid)
         .get();
       const reports = [];
       snapshot.forEach(doc => {

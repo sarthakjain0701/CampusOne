@@ -1,0 +1,386 @@
+{
+  "role": "LAB_ASSISTANT",
+  "visits": [
+    {
+      "name": "dashboard",
+      "route": "#/dashboard",
+      "textLength": 254,
+      "tables": 1,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "dashboard-1440x900.jpg",
+          "sha256": "1a56900fa75951832c8ce001a1782d6f8a77a2168ecf558b70da102a9f54e7ea"
+        },
+        {
+          "file": "dashboard-1920x1080.jpg",
+          "sha256": "5c1548e6eadea82dbcfc963c6715707edf62a70e4b3d7bc6bbe9219ae6797a50"
+        },
+        {
+          "file": "dashboard-1366x768.jpg",
+          "sha256": "fbf9e66cd994dd6896be8a272fc258a24fbc3d3f379681b63ca5b7f79e789f3e"
+        },
+        {
+          "file": "dashboard-1024x768.jpg",
+          "sha256": "5090e2b21546943b3778894c9aa2aac6a63588d611e5ad5d1ffc1a776c9f29ed"
+        },
+        {
+          "file": "dashboard-768x1024.jpg",
+          "sha256": "bca4801877b65dca9061ebd41d8cb7b92bb122157c06b9cafd29cf8dae47a5d3"
+        },
+        {
+          "file": "dashboard-390x844.jpg",
+          "sha256": "1f34e8b47fae3e46171e686e78f359c4f3f47ea1d0233994394f177cdab5b8cc"
+        },
+        {
+          "file": "dashboard-360x800.jpg",
+          "sha256": "366588a82fb034263c99f16378a77c89ceac53b9614f22889e1432441aebc7f9"
+        }
+      ]
+    },
+    {
+      "name": "notifications-menu",
+      "route": "#/dashboard",
+      "textLength": 254,
+      "tables": 1,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "notifications-menu-1440x900.jpg",
+          "sha256": "cad45507dcf687a7c2673b81ea4f342e69a1faedb5d4affd0c3b84230cea3da7"
+        },
+        {
+          "file": "notifications-menu-1920x1080.jpg",
+          "sha256": "fe6dfb35c6800f32e8e0f63ec078bd173439ad89a7354245f967c5a58e018140"
+        },
+        {
+          "file": "notifications-menu-1366x768.jpg",
+          "sha256": "08db72e55794ca13130a93c1176c010ef7e7187f15cec7571a89847ed4d2cb34"
+        },
+        {
+          "file": "notifications-menu-1024x768.jpg",
+          "sha256": "1d635be08e639943932d906245cb7fbe6b56210d55d2d64d73d3b74ea9e3e9a9"
+        },
+        {
+          "file": "notifications-menu-768x1024.jpg",
+          "sha256": "4cb04a39b5103973e68817078e3097a5fa5e9d790187fdd86beddd8ba7a30ccc"
+        },
+        {
+          "file": "notifications-menu-390x844.jpg",
+          "sha256": "537a3113a90dcf80ccbf3cd6ede668003c215fe4e04f4f844776b4525c11cc1f"
+        },
+        {
+          "file": "notifications-menu-360x800.jpg",
+          "sha256": "efcd3b1b265de444458b9d81e2cf1ee48a1cebe87b17647f318a51d781872ea8"
+        }
+      ]
+    },
+    {
+      "name": "laboratory",
+      "route": "#/laboratory",
+      "textLength": 149,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "laboratory-1440x900.jpg",
+          "sha256": "bb61798f822eff347743e8430c02e084a793d18a90c61b6734bca970d375acc3"
+        },
+        {
+          "file": "laboratory-1920x1080.jpg",
+          "sha256": "85af08809a4a6448855fe78d60abeaf68cbcbbf859a180133cf19b4e2efd0e8d"
+        },
+        {
+          "file": "laboratory-1366x768.jpg",
+          "sha256": "cf655f3c2a57b999f79db3bc3a416bd444e6d14dc01e3c3561670df5825c16fd"
+        },
+        {
+          "file": "laboratory-1024x768.jpg",
+          "sha256": "c8758de8ce1ce1ec42de28b2887653ba64c617382848cd1eca73606411f80540"
+        },
+        {
+          "file": "laboratory-768x1024.jpg",
+          "sha256": "104f7b5874da737f792deb4a3ed1376a04fda67f0bf54885ab4e1187db9f971b"
+        },
+        {
+          "file": "laboratory-390x844.jpg",
+          "sha256": "d5b537f2e51c03b90b037e9058549d378001a2ee7fe402777c522f351c43065b"
+        },
+        {
+          "file": "laboratory-360x800.jpg",
+          "sha256": "e2c51a23a0b7116957ce141127b8429b6a7cfa77245f9796c8b3dc59d3031898"
+        }
+      ]
+    },
+    {
+      "name": "digital-learning",
+      "route": "#/digital-learning",
+      "textLength": 611,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "digital-learning-1440x900.jpg",
+          "sha256": "37d911bd9409e184a8b0e1bf8fd7ab4cd1b39a907836772a7c2c70a006c4d373"
+        },
+        {
+          "file": "digital-learning-1920x1080.jpg",
+          "sha256": "376f34b7fabd98defd9a04af33b1e31a2764a6c4a1cc6e35a14d7c07b16a3ce0"
+        },
+        {
+          "file": "digital-learning-1366x768.jpg",
+          "sha256": "89c8575fd002821a4cfb6ca14559e3e680ba696bfef3f4d74b45f9e8d1513ac7"
+        },
+        {
+          "file": "digital-learning-1024x768.jpg",
+          "sha256": "68b889f99f821ffd947719475bc8eb4689aa326cad80216ad9faedf4d30de446"
+        },
+        {
+          "file": "digital-learning-768x1024.jpg",
+          "sha256": "2e9c0a77731bb78d1e0f6e331bea382542de74e98b40cea8d1a2863ffdf1443d"
+        },
+        {
+          "file": "digital-learning-390x844.jpg",
+          "sha256": "6aeb7b4081a304fc4ae464ab35ecc984645d226fe51689e6b5c82056c6d72b59"
+        },
+        {
+          "file": "digital-learning-360x800.jpg",
+          "sha256": "23c3ca3c101ac45829b6c7abf2429ff37a76f80c38e2bb0d174899eae94077ff"
+        }
+      ]
+    },
+    {
+      "name": "lab-problem-report",
+      "route": "#/lab-problem-report",
+      "textLength": 447,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "lab-problem-report-1440x900.jpg",
+          "sha256": "400b4d9685bf9a0362657299c2f74593cd96c5a50f034e8d6081a37e65f9edf3"
+        },
+        {
+          "file": "lab-problem-report-1920x1080.jpg",
+          "sha256": "da6bee837aef16a2c1efa13cda6b58c1b4550800017a09022cc01e621cfb9b36"
+        },
+        {
+          "file": "lab-problem-report-1366x768.jpg",
+          "sha256": "a99dfd214b3e4926b3d39e86c0911a744e94847ee2de4ca48237ba0cd6cdeb59"
+        },
+        {
+          "file": "lab-problem-report-1024x768.jpg",
+          "sha256": "d98999dd326ca0a656059802cd0c41a0a311f681473724d841042b12fb433e5d"
+        },
+        {
+          "file": "lab-problem-report-768x1024.jpg",
+          "sha256": "f5c92be35fc6b958a08f3fc9eee5a7204aa21ca11af0edd3b6027b82802f7bda"
+        },
+        {
+          "file": "lab-problem-report-390x844.jpg",
+          "sha256": "d27fb7154d526d1c54937f5c7758a76991606631afc9756fc97d91f2ecd6d1a2"
+        },
+        {
+          "file": "lab-problem-report-360x800.jpg",
+          "sha256": "d8a8f92836da11bff643c311e45ec7ec7ca3cb0b2de31f0f32a20f178e834155"
+        }
+      ]
+    },
+    {
+      "name": "my-lab-reports",
+      "route": "#/my-lab-reports",
+      "textLength": 183,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "my-lab-reports-1440x900.jpg",
+          "sha256": "032209452d4feb7f6e4db8038bbd8b1a12097bee64684161cf6c1cc67e82f460"
+        },
+        {
+          "file": "my-lab-reports-1920x1080.jpg",
+          "sha256": "e8cd4e518fbc6419f62c7530a66175644e0e9903a3bcbf9d415a24342985ae09"
+        },
+        {
+          "file": "my-lab-reports-1366x768.jpg",
+          "sha256": "dddd1f307c834b34f4fe4f11978e6764da9afa444569225ab293843790ad91a1"
+        },
+        {
+          "file": "my-lab-reports-1024x768.jpg",
+          "sha256": "4035968101090548b4d2e99dd8ede45dd2ec67867f3d1a521a49498dc8ee2da5"
+        },
+        {
+          "file": "my-lab-reports-768x1024.jpg",
+          "sha256": "184d2367dc62c58e3a1f2961473ae68eb9d2219dbc66fc67d0955f0b9a533aad"
+        },
+        {
+          "file": "my-lab-reports-390x844.jpg",
+          "sha256": "ba01eb2f7ddd8ccc73a63c42b8ebbc0b9210e5f1b06f9bf51b0bc50ca5f8d803"
+        },
+        {
+          "file": "my-lab-reports-360x800.jpg",
+          "sha256": "0d8b075c9637e4b168132ddc9335707f9b4c052532a29982d55a5efbb38f112d"
+        }
+      ]
+    },
+    {
+      "name": "notifications",
+      "route": "#/notifications",
+      "textLength": 445,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "notifications-1440x900.jpg",
+          "sha256": "251edecc84d8183dcb401db3ff74182cca5b3f32661a27abb701d93176cfbe60"
+        },
+        {
+          "file": "notifications-1920x1080.jpg",
+          "sha256": "c47eef9cf8d09f3f9acf0b9b6a62eb6a3cfb8bd644f441f416fb39a8bebef354"
+        },
+        {
+          "file": "notifications-1366x768.jpg",
+          "sha256": "a4ded619fe88bb404363e8c79a3b133458951b1a7b91d0d590d28cc8e61601fa"
+        },
+        {
+          "file": "notifications-1024x768.jpg",
+          "sha256": "bb60b280a1076e4a1276c757819a7e92a28ef28a0da9f7b6d99513702a6f62d5"
+        },
+        {
+          "file": "notifications-768x1024.jpg",
+          "sha256": "ec577625d495496b7f2ae2d77a3f45163f28d2be8ce7849b463b3af79a6d0220"
+        },
+        {
+          "file": "notifications-390x844.jpg",
+          "sha256": "4dbebfbe8f3a798ee78e33bd914051b8a3a07d2a6774a46fefb2d3d78ae5290c"
+        },
+        {
+          "file": "notifications-360x800.jpg",
+          "sha256": "0f77a4dd7d87e34a8719c7cf796a1bd1612d7d5445c8878532c46762618ba968"
+        }
+      ]
+    },
+    {
+      "name": "profile",
+      "route": "#/profile",
+      "textLength": 388,
+      "tables": 0,
+      "forms": 0,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "profile-1440x900.jpg",
+          "sha256": "0b0520b87c9cabb63be7ae7121413ad405bc5c3520e74a8d82e75c5bbc1f184c"
+        },
+        {
+          "file": "profile-1920x1080.jpg",
+          "sha256": "38253a944d6a203268b7d18228dd07c832817629131e45aad161ba5aac96a956"
+        },
+        {
+          "file": "profile-1366x768.jpg",
+          "sha256": "2fefda39fe16bd65c1f0f874e53c89a6b835aa22f982187d4d05b431df983230"
+        },
+        {
+          "file": "profile-1024x768.jpg",
+          "sha256": "a5085461afb7ecd68ab0cbcffac3489fac5eb88adcb8808b0464e6d57cd9b606"
+        },
+        {
+          "file": "profile-768x1024.jpg",
+          "sha256": "fec82b9b3227c9d2eca95975bd2a37054b9a9ea451b4968d1101186fc3cb7c49"
+        },
+        {
+          "file": "profile-390x844.jpg",
+          "sha256": "046919f3108bcf0364fb821bc62b2461615c68416b099e5e2e949028150ff109"
+        },
+        {
+          "file": "profile-360x800.jpg",
+          "sha256": "895b3beac1285da5ad6f8d038675645afa673959cf7edf4fff15b3a44abc1932"
+        }
+      ]
+    },
+    {
+      "name": "change-password",
+      "route": "#/change-password",
+      "textLength": 208,
+      "tables": 0,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "change-password-1440x900.jpg",
+          "sha256": "52068aa36ac4e14fd0cdb8dfe4c0e5329c68f5afca3aecc372a8aea5f00d8996"
+        },
+        {
+          "file": "change-password-1920x1080.jpg",
+          "sha256": "9b917b9d8c630477e9c92803389e641ea7f2e2d1c6f8c44dac2703dcc04929ae"
+        },
+        {
+          "file": "change-password-1366x768.jpg",
+          "sha256": "d3eb0c57749cf65f4d37bc7705516a6d21c932eb600d88cb41234e72dffb3ef2"
+        },
+        {
+          "file": "change-password-1024x768.jpg",
+          "sha256": "ef993d15db3ff728a550494523213bdda214632c46cb85a53aeae5070d8d39d8"
+        },
+        {
+          "file": "change-password-768x1024.jpg",
+          "sha256": "557e0682fbceb8ec6ad1214a8f35507618384cd0587ee72feaabf161dc57e0c8"
+        },
+        {
+          "file": "change-password-390x844.jpg",
+          "sha256": "c8745658755d926c028a0373a3d7b3e64fbfc4fdf70b7f3a299691a624930f3f"
+        },
+        {
+          "file": "change-password-360x800.jpg",
+          "sha256": "0cd3ab79b478abfa1efce9e8e190d01e1a6d9c67dfaa0fbef8a0ca0daa1e7bd0"
+        }
+      ]
+    }
+  ],
+  "events": {
+    "refresh | requestfailed | local:8080 net::ERR_ABORTED": 1,
+    "logout | requestfailed | local:8080 net::ERR_ABORTED": 2
+  },
+  "checks": {
+    "uat": true,
+    "signedIn": "LAB_ASSISTANT",
+    "refresh": [
+      "LAB_ASSISTANT",
+      "#/change-password",
+      true
+    ],
+    "logout": [
+      true,
+      true,
+      true
+    ]
+  },
+  "probes": {},
+  "unavailable": [],
+  "routes": [
+    "dashboard",
+    "laboratory",
+    "digital-learning",
+    "lab-problem-report",
+    "my-lab-reports",
+    "notifications",
+    "profile",
+    "change-password"
+  ]
+}

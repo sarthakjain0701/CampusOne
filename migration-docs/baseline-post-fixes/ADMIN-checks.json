@@ -1,0 +1,274 @@
+{
+  "role": "ADMIN",
+  "visits": [
+    {
+      "name": "reports-group",
+      "route": "#/reports",
+      "textLength": 883,
+      "tables": 1,
+      "forms": 1,
+      "charts": 2,
+      "flags": [],
+      "images": [
+        {
+          "file": "reports-group-1440x900.jpg",
+          "sha256": "123e7febb1cd4097f69f2b4c7745e9145f548a4a6c8b35502a64d7378d5796ec"
+        },
+        {
+          "file": "reports-group-1920x1080.jpg",
+          "sha256": "7c62f0aa04a2fb9f911e6ddafb087e1824c14c635d916ed17cd3ee80254ea1fd"
+        },
+        {
+          "file": "reports-group-1366x768.jpg",
+          "sha256": "9092ba3df87599564b742cd93b411b51510833cc9c132b5549280cf955b2e21d"
+        },
+        {
+          "file": "reports-group-1024x768.jpg",
+          "sha256": "f7acbdb719db6710491abd34a9983719b2382d365b9e701875c11ecc51ca0eb9"
+        },
+        {
+          "file": "reports-group-768x1024.jpg",
+          "sha256": "80e4447ef54ad55e763a1a5c17e1e157c7806b6fc5c35da0dca2f8d9e9201e40"
+        },
+        {
+          "file": "reports-group-390x844.jpg",
+          "sha256": "ae947cf484094da6857b05caea904dc01869346bc1ca4f5e944bd228058f04a4"
+        },
+        {
+          "file": "reports-group-360x800.jpg",
+          "sha256": "608f1305aafbdc159b1099e23b8a5b8dcadcc5246519aff4d43917d82d680763"
+        }
+      ]
+    },
+    {
+      "name": "reports-low",
+      "route": "#/reports",
+      "textLength": 927,
+      "tables": 1,
+      "forms": 1,
+      "charts": 2,
+      "flags": [],
+      "images": [
+        {
+          "file": "reports-low-1440x900.jpg",
+          "sha256": "f3c440b13aac0554b6fc88a0d7bad12829b2cd1f70db65d5c730fe4fa324854f"
+        },
+        {
+          "file": "reports-low-1920x1080.jpg",
+          "sha256": "c1e3df557fcc7c77eca0cba838bff8dcc6f5eba00e924c89938b62447bb6419b"
+        },
+        {
+          "file": "reports-low-1366x768.jpg",
+          "sha256": "738bdfb49de1f26cb28129dcf1af9cb7717fef3570004760652dcfac6ba1c2a3"
+        },
+        {
+          "file": "reports-low-1024x768.jpg",
+          "sha256": "43352adf7f86bedf085896078f7a0c8aef829af99d55e6ed951b768d2fa7cd4e"
+        },
+        {
+          "file": "reports-low-768x1024.jpg",
+          "sha256": "f65b68456466b3fe3e7a4849aec482af26ea116bfa1f1dc1614e6a7e0f604cd9"
+        },
+        {
+          "file": "reports-low-390x844.jpg",
+          "sha256": "a64335e9fb777c957face123f4f8bf86bc833942de017fa87fdd5b604b25abd3"
+        },
+        {
+          "file": "reports-low-360x800.jpg",
+          "sha256": "a83e43d2cf8657c2369c7f5c74b29acee4155b376a336cac2264cc285fba0f0e"
+        }
+      ]
+    },
+    {
+      "name": "reports-individual",
+      "route": "#/reports",
+      "textLength": 722,
+      "tables": 1,
+      "forms": 1,
+      "charts": 0,
+      "flags": [],
+      "images": [
+        {
+          "file": "reports-individual-1440x900.jpg",
+          "sha256": "433ff1fb3719116471c17abcf94bd567fdf9cdea8ed10fd599b34c06d7c58a38"
+        },
+        {
+          "file": "reports-individual-1920x1080.jpg",
+          "sha256": "572b0f9e88b44cd753f135bf19f4497490c35ec35c224f5c15d1f7116aedef60"
+        },
+        {
+          "file": "reports-individual-1366x768.jpg",
+          "sha256": "1c8f761d1d99db57cffaceff3beee77082c130985d78efeae801d6305aac444d"
+        },
+        {
+          "file": "reports-individual-1024x768.jpg",
+          "sha256": "227c8bd5af84d6ed592e4cc1d04d9590f5be5f9630ec99aec20a1af1f40bacb4"
+        },
+        {
+          "file": "reports-individual-768x1024.jpg",
+          "sha256": "d8f73ad41987f3275b1561995805528232524ac83c4fd114cc21d5b6fa316f9a"
+        },
+        {
+          "file": "reports-individual-390x844.jpg",
+          "sha256": "54dbc907943e36c5c913c7415d5f317b110bdb768b2266a64c704ae2bb5bd8d6"
+        },
+        {
+          "file": "reports-individual-360x800.jpg",
+          "sha256": "de05cc3ceb0d252ee33d9134d4282bccc1868eb9d0b52b285bd61db0b2a1c3cd"
+        }
+      ]
+    }
+  ],
+  "events": {
+    "login | requestfailed | local:8080 net::ERR_ABORTED": 2,
+    "login | requestfailed | /assets/logo/CampusOne_Emblem.png net::ERR_ABORTED": 2
+  },
+  "checks": {
+    "uat": true,
+    "signedIn": "ADMIN"
+  },
+  "probes": {},
+  "unavailable": [],
+  "routes": [
+    "dashboard",
+    "mark-attendance",
+    "attendance-history",
+    "admin-lab-reports",
+    "digital-learning",
+    "quizzes",
+    "admin-leave-management",
+    "timetable",
+    "exam-results",
+    "mid-term-marks",
+    "holiday-calendar",
+    "digital-id",
+    "exam-form-management",
+    "students",
+    "faculty",
+    "admin-management",
+    "departments",
+    "subjects",
+    "classes",
+    "assignments",
+    "reports",
+    "notifications",
+    "profile",
+    "settings",
+    "change-password",
+    "admin-category/student-management",
+    "admin-category/faculty-management",
+    "admin-category/academic-management",
+    "admin-category/attendance",
+    "admin-category/examination",
+    "admin-category/digital-learning",
+    "admin-category/reports-analytics",
+    "admin-category/campus-operations",
+    "admin-category/system-administration"
+  ],
+  "regressions": {
+    "quizzes direct hash": {
+      "passed": true,
+      "details": {
+        "replacements": 0
+      }
+    },
+    "quizzes lifecycle": {
+      "passed": true,
+      "details": {
+        "replacements": 0,
+        "entryCalls": 1,
+        "refreshCalls": 1,
+        "returnCalls": 1,
+        "active": 4,
+        "detached": true,
+        "dataError": false
+      }
+    },
+    "quizzes data access": {
+      "passed": true
+    },
+    "admin-leave-management direct hash": {
+      "passed": true,
+      "details": {
+        "replacements": 0
+      }
+    },
+    "admin-leave-management lifecycle": {
+      "passed": true,
+      "details": {
+        "replacements": 0,
+        "entryCalls": 1,
+        "refreshCalls": 1,
+        "returnCalls": 1,
+        "active": 4,
+        "detached": true,
+        "dataError": false
+      }
+    },
+    "admin-leave-management data access": {
+      "passed": true
+    },
+    "departments lifecycle": {
+      "passed": true,
+      "details": {
+        "replacements": 0,
+        "entryCalls": 1,
+        "refreshCalls": 0,
+        "returnCalls": 1,
+        "active": 4,
+        "detached": true,
+        "dataError": false
+      }
+    },
+    "subjects lifecycle": {
+      "passed": true,
+      "details": {
+        "replacements": 0,
+        "entryCalls": 1,
+        "refreshCalls": 0,
+        "returnCalls": 1,
+        "active": 4,
+        "detached": true,
+        "dataError": false
+      }
+    },
+    "classes lifecycle": {
+      "passed": true,
+      "details": {
+        "replacements": 0,
+        "entryCalls": 1,
+        "refreshCalls": 0,
+        "returnCalls": 1,
+        "active": 4,
+        "detached": true,
+        "dataError": false
+      }
+    },
+    "subject add and refresh": {
+      "passed": true
+    },
+    "report validation": {
+      "passed": true
+    },
+    "group report and CSV": {
+      "passed": true,
+      "details": {
+        "dataRows": 2,
+        "bytes": 403
+      }
+    },
+    "low report and CSV": {
+      "passed": true,
+      "details": {
+        "dataRows": 1,
+        "bytes": 358
+      }
+    },
+    "individual report": {
+      "passed": true
+    },
+    "laboratory denied": {
+      "passed": true
+    }
+  }
+}

@@ -108,12 +108,25 @@ const attendanceService = {
   async getSessionAttendance(classId, subjectId, date) {
     try {
       const db = this._getDb();
-      const snapshot = await db.collection('attendance')
+      const user = authService.getCurrentUser();
+      if (!user) throw new Error('Authentication required.');
+      const session = db.collection('attendance')
         .where('classId', '==', classId)
         .where('subjectId', '==', subjectId)
-        .where('date', '==', date)
-        .limit(200) // Bound to reasonable class size max
-        .get();
+        .where('date', '==', date);
+      if (user.role === 'STUDENT') {
+        // Each query must prove ownership. Older records use different identifiers.
+        const email = user.email.trim().toLowerCase();
+        const owners = [['studentId', email], ['studentEmail', email]];
+        if (user.uid && user.uid !== email) owners.push(['studentId', user.uid]);
+        const snapshots = await Promise.all(owners.map(([field, value]) =>
+          session.where(field, '==', value).limit(200).get()
+        ));
+        const records = new Map();
+        snapshots.forEach(snapshot => snapshot.forEach(doc => records.set(doc.id, { id: doc.id, ...doc.data() })));
+        return [...records.values()];
+      }
+      const snapshot = await session.limit(200).get();
       return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     } catch (err) {
       console.error("Failed to fetch session attendance:", err);
