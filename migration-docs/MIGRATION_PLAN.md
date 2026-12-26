@@ -4,7 +4,7 @@
 
 ## Corrected reference after Phase 2.6
 
-Stay on main, explicitly authorized without a new branch. The current authorization ends with Phase 3.2. The [foundation report](PHASE_3_1_REPORT.md) covers the initial conversion. The [service inventory](SERVICE_MIGRATION_STATUS.md) tracks the TypeScript runtime and deferred work. Phase 3.3 requires fresh approval. Compare each future unit against [Phase 2.6 evidence](baseline-post-stabilization/) and the current vanilla sources, using [stabilization report](STABILIZATION_REPORT.md) for differences and exceptions. Keep Phase 2 and 2.5 evidence for investigation only.
+Stay on main, explicitly authorized without a new branch. The current authorization ends with Phase 3.3C. The [foundation report](PHASE_3_1_REPORT.md) covers the initial conversion. The [service inventory](SERVICE_MIGRATION_STATUS.md) tracks the TypeScript runtime and deferred work. Follow the [UI checklist](UI_MIGRATION_STATUS.md). Further UI work requires fresh approval. Compare each future unit against [Phase 2.6 evidence](baseline-post-stabilization/) and the current vanilla sources, using [stabilization report](STABILIZATION_REPORT.md) for differences and exceptions. Keep Phase 2 and 2.5 evidence for investigation only.
 
 In particular, verify student-only attendance across email and UID records, one load per visit for quiz, leave and academic controllers, refresh and subscription cleanup, resolved report data and both CSV downloads, assigned laboratory navigation, reachable dialogs and local table scrolling. Recheck all six formerly unstable route pairs. Preserve scoped quiz queries and immutable submissions, the uninitialized balance state, persistent academic records and linked-record checks. Include the new emulator cases in later verification.
 
@@ -46,7 +46,10 @@ Retain Firebase 10.8.1 Compat App, Auth, Firestore, Storage, Functions and Messa
 
 - **3.1 completed** covers toolchain, shared types, standalone utilities and transitional compatibility. The legacy shell retains DOM ownership. The three typed utilities run in dev and preview.
 - **3.2 completed** for all 43 active services. Preserve the ordered Vite classic scripts, Firebase Compat, session handling and view globals until their last callers move. See [service verification](PHASE_3_2_REPORT.md). Keep the unloaded student seeder inactive.
-- **3.3 requires approval** for the React shell, navigation, shared components, dashboards and views. Transfer DOM ownership once.
+- **3.3A** covers the React root, login, session-driven shell, hash routing, navigation and ERP/LMS coordination. Keep the temporary legacy navigation and content hosts until their consumers migrate.
+- **3.3B** replaces the temporary navigation hosts and five dashboard scripts with src/ui and src/dashboards. Shared overlays use a portal. Legacy modules and modal bodies retain isolated hosts.
+- **3.3C completed** for 29 ERP routes and the shared import dialog. See the [ERP report](PHASE_3_3C_REPORT.md) and [module inventory](ERP_MIGRATION_STATUS.md).
+- **3.3D requires approval** for LMS modules, remaining views, interactions and UI verification.
 - **3.4 requires approval** for remaining integrations, legacy conversion, removal of the compatibility layer and completeness audit.
 
 ## Original implementation sequence

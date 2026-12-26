@@ -20,7 +20,20 @@ const original = readFileSync(join(root, 'index.html'), 'utf8')
 const utilities = ['validation', 'attendanceCalculator', 'qrGenerator']
   .map(name => `<script src="js/utils/${name}.js"></script>`).join('\n  ')
 if (original.split(utilities).length !== 2) throw Error('Review utility script order in index.html')
-const html = original.replace(utilities, `<script src="${bridge}"></script>`)
+const shell = 'js/app.js'
+const login = '<script src="js/views/loginView.js"></script>'
+if (original.split(login).length !== 2) throw Error('Review login script in index.html')
+let html = original.replace(utilities, `<script src="${bridge}"></script>`).replace(login, '')
+for (const role of ['Admin', 'LabAssistant', 'Librarian', 'Faculty', 'Student']) {
+  const tag = `<script src="js/views/dashboard${role}.js"></script>`
+  if (html.split(tag).length !== 2) throw Error('Review dashboard tag ' + role)
+  html = html.replace(tag, '')
+}
+for (const view of ['departmentsView','classesView','assignmentsView','studentsView','facultyView','bulkImportModal','adminManagementView','profileView','changePasswordView','markAttendanceView','attendanceHistoryView','facultyLeaveView','leaveApprovalView','adminLeaveView','laboratoryView','labProblemReportView','myLabReportsView','adminLabReportsView','notificationsView','settingsView','digitalIdView','holidayCalendarView','hallTicketView','examFormView','examFormManagementView','examResultsView','midTermMarksView','reportsView','timetableView','subjectsView']) {
+  const tag = `<script src="js/views/${view}.js"></script>`
+  if (html.split(tag).length !== 2) throw Error('Review ERP tag ' + view)
+  html = html.replace(tag, '')
+}
 const files = new Set([
   'firebase-messaging-sw.js', 'CampusOne_Mobile_UI_reference.html',
   'assets/images/campus-background.jpg', 'assets/logo/CampusOne_Emblem.png',
@@ -49,8 +62,26 @@ const restrict: Connect.NextHandleFunction = (req, res, next) => {
 
 // The index allowlist is also the activation list. No service directory
 // scan, no JS fallback and no second entry point for the same singleton.
-async function frontendFile(file: string) {
+// Bundle React locally at the existing last script position. Development
+// retains React's diagnostics and StrictMode without requiring an HMR client.
+async function shellBundle(development: boolean) {
+  const result = await build({
+    configFile: false, root: source, publicDir: false, logLevel: 'silent',
+    plugins: [react()],
+    define: { 'process.env.NODE_ENV': JSON.stringify(development ? 'development' : 'production') },
+    build: {
+      write: false, minify: !development,
+      lib: {entry: join(source, 'main.tsx'), formats: ['iife'], name: 'CampusOneShell'},
+    },
+  })
+  const output = Array.isArray(result) ? result[0] : result
+  if ('output' in output && output.output[0].type === 'chunk') return output.output[0].code
+  throw Error('Missing React shell bundle')
+}
+
+async function frontendFile(file: string, development = false) {
   if (!files.has(file)) throw Error('Unexpected frontend file')
+  if (file === shell) return shellBundle(development)
   if (!file.startsWith('js/services/')) return readFileSync(join(root, file))
   const path = join(source, file.slice(3, -3) + '.ts')
   const result = await transformWithOxc(readFileSync(path, 'utf8'), path, {
@@ -88,7 +119,7 @@ function classicFrontend(): Plugin {
         try {
           const file = requestFile(req.url)
           const body = file === 'index.html' ? html : file === bridge ? await devBundle()
-            : await frontendFile(file)
+            : await frontendFile(file, true)
           res.setHeader('Content-Type', mime[extname(file)])
           res.setHeader('Cache-Control', 'no-cache')
           res.end(body)

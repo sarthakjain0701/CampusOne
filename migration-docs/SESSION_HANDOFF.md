@@ -1,12 +1,35 @@
+## Phase 3.3C completed · 26 December 2026
+
+Stay on main at f2ba7f0d. Preserve the unstaged work and all original evidence. Stop here. Phase 3.3D has not started and requires separate approval. No staging, commit, push or deployment.
+
+React owns all 29 ERP routes and the shared import dialog. Vite excludes the corresponding 30 original scripts. Eight active LMS and library scripts and eight inactive scripts remain. Preserve the compatibility hosts and 43 TypeScript services. See the [module checkpoints](ERP_MIGRATION_STATUS.md), [report](PHASE_3_3C_REPORT.md) and [verification data](PHASE_3_3C_VERIFICATION.json).
+
+Strict checking and production build passed. Local verification covered 101 regression cases, 178 utility comparisons, nine service groups, 28 shell and async checks, 41 component cases, targeted ERP checks and 85 role-route combinations. All 129 states matched baseline metadata. 556 of 893 image pairs matched byte for byte. The report details visual differences, untested actions and the pre-existing exam-result creation failure. No production access or changes to backend, rules, schema or CSS.
+
+Earlier phase records below are historical. The current status above supersedes earlier stop points.
+
+<!-- C checkpoint -->
 # CampusOne session handoff
 
-## Phase 3.2 complete
+## Phase 3.3B complete
 
-**Stop here. Phase 3.3 needs separate approval.** Work began on clean main at `28495fbc7fbaeb2ca733c06108b6a257b6325e7f`. Changes are local and unstaged. Keep the [Phase 2.6 baseline](baseline-post-stabilization/), [foundation](PHASE_3_1_REPORT.md), original JS sources and all protected resources intact.
+<!-- B -->
+**Checkpoint 11 complete** · MIGRATED AND VERIFIED. Shared layouts, navigation, overlays and all dashboards active. 38 active and eight inactive legacy scripts remain. [Report](PHASE_3_3B_REPORT.md) · [Evidence](PHASE_3_3B_VERIFICATION.json)
 
-[Service inventory and batch results](SERVICE_MIGRATION_STATUS.md) · [Report, changed files and commands](PHASE_3_2_REPORT.md) · [Verification](PHASE_3_2_VERIFICATION.json)
+Verification · All 101 prior cases passed (52 original suite cases, 35 browser checks, 14 stabilization cases), plus 178 utility comparisons, nine service groups, 18 shell checks, ten asynchronous update checks and 41 new component checks. Both Vite modes passed startup, restoration and role switching. Verified 85 role-route pairs in preview, including the nine administrator categories. The 43 typed services matched the earlier source and served hashes. 893 paired captures, 607 byte-identical. See report for differences and limits.
 
-46 of 112 sources verified through Vite including the three utilities and all 43 active services. 66 sources remain, including the inactive student seeder. The legacy shell and 52 controllers retain DOM ownership. No functional group has had its entire UI converted. All 101 regression and 178 utility checks passed. Keep the existing React and React DOM 19.3.1, Vite 8.4.6 and TypeScript 7.1.2 packages.
+Next · Stop. No Phase 3.3C authorization. Preserve all unstaged files on main.
+
+[Detailed inventory and history](UI_MIGRATION_STATUS.md) · Earlier checkpoints below are historical. Preserve unstaged work on main. No production access, deployment or work beyond 3.3B.
+
+
+## Phase 3.3A complete
+
+**Historical Phase 3.3A handoff, superseded by 3.3B.** The React shell, TypeScript hash router, login, session and workspace coordination are active through Vite. The original scripts remain intact. Of 52 view scripts, login alone has been converted. The 51 other scripts and the temporary navigation templates remain legacy.
+
+[UI checkpoints](UI_MIGRATION_STATUS.md) · [Report and reproduction](PHASE_3_3A_REPORT.md) · [Machine-readable evidence](PHASE_3_3A_VERIFICATION.json)
+
+Strict checking and all 117 outputs passed. All 101 existing regressions, 178 utility comparisons, nine service groups, 18 shell cases and ten asynchronous update checks passed. Compared 893 stabilized images, 14 supplemental loading pairs and three additional comparisons after resizing. All 85 route pairs and five roles verified. Live integrations and physical devices remain unverified. No production or Git mutations. Preserve uncommitted changes on main.
 
 Use the corrected vanilla working tree and [Phase 2.6 evidence](baseline-post-stabilization/) as the migration reference. Start with [stabilization report](STABILIZATION_REPORT.md). Do not restore the six original bugs. Preserve all three stabilization fixes and their tests. The report distinguishes remaining verification limits from reproduced failures. No further bug fixes or rule changes are authorized.
 
@@ -31,7 +54,7 @@ The project root is /home/sarthak0701/CampusOne. At Phase 2 start and handoff, m
 
 ## Current runtime and integration boundaries
 
-Vite substitutes the utility bundle and compiles the 43 service tags from src/services. The single index.html loads ordered globals. js/app.js manages the hash router, admin categories, student ERP/LMS state, staff layouts and cleanup. There are 106 main JavaScript files, 105 referenced by index, 44 services, 52 controllers, four stylesheets and eight assets. One reference HTML document remains separate. Five real portal roles are ADMIN, FACULTY, STUDENT, LAB_ASSISTANT and LIBRARIAN. HOD, alternate HOD, Principal and Dean are also leave assignments. Keep the original routes including first-login change, history state and navigation restrictions.
+Vite substitutes the utility bundle and compiles the 43 service tags from src/services. The single index.html loads ordered globals. The final js/app.js script URL now serves the React entry, layouts, navigation, dashboards, overlays and typed router. Vite omits login and the five original dashboard scripts. The preserved static source still manages these responsibilities when served without Vite. There are 106 main JavaScript files, 105 referenced by index, 44 services, 52 controllers, four stylesheets and eight assets. One reference HTML document remains separate. Five real portal roles are ADMIN, FACULTY, STUDENT, LAB_ASSISTANT and LIBRARIAN. HOD, alternate HOD, Principal and Dean are also leave assignments. Keep the original routes including first-login change, history state and navigation restrictions.
 
 Firebase 10.8.1 Compat configuration is in js/config.js. LocalUatBootstrap in js/config/localUatBootstrap.js overrides it only on localhost or 127.0.0.1 with ?uat=1, persisted in sessionStorage until ?uat=0. The normal default points to the existing Firebase project. **An ngrok URL does not activate UAT.** The user intends to test with existing Firestore and will manage any authorized domains. Configure only explicit Vite allowed hosts, keep CORS and host checks intact and use 5173 where available.
 
@@ -72,10 +95,6 @@ Each run uses fresh loopback Auth and Firestore emulators. The browser uses synt
 
 Reruns write to ignored tests/migration/node_modules/.runtime/results/ under post/, checks/, stabilize/ and suites.json. Collect into a fresh candidate path each time. The collector refuses to overwrite an existing directory. The comparison command node tests/migration/compare.cjs takes the candidate and previous reference directories and prints JSON. See the fix report for file mapping. Preserve all three delivered sets. Never replace evidence to make a comparison pass. Retain original VM assertions. Changes in time, data, animations and JPEG encoding need review.
 
-## Resuming after Phase 3.2
+## Phase 3.3B boundaries
 
-Wait for explicit approval. Review the working tree read-only and preserve uncommitted files. Use the root lockfile and the [Phase 3.2 test sequence](PHASE_3_2_REPORT.md). A plain root HTTP server exercises the original JavaScript. Only Vite dev and the compiled dist exercise the migrated layer. Keep emulator tests isolated and run them sequentially. Do not point automated tests at the default Firebase project.
-
-When authorized for shell work, trace js/app.js startup, router guards, forced password change and workspace/session cleanup before moving DOM ownership. Preserve the five controllers with direct SDK operations listed in the service inventory until their own conversion. Keep the utility bundle, synchronous service order, aliases, Compat bootstrap and typed window bindings while any classic callers remain. Temporary bridge retirement belongs to Phase 3.4.
-
-Preserve the existing exam result Promise behavior, quiz ownership warning, uninitialized leave balances and Phase 2.6 limitations. Account for the dashboard reads that may finish after an immediate logout. Live integrations are unverified. No backend changes, permission changes, Git mutations, deployment or additional phases are authorized.
+Use the [3.3B report](PHASE_3_3B_REPORT.md) and [UI checkpoint history](UI_MIGRATION_STATUS.md). Preserve the working tree and earlier reports. Navigation and dashboard elements are React-owned. LegacyViewHost and LegacyModalBody own only the descendants of their empty hosts. Maintain window.App, the UIService bridge and student profile sharing until their remaining callers migrate. Never test the ordinary URL against live services. Keep Phase 3.3C pending separate approval.

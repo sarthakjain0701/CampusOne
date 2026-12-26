@@ -5,6 +5,7 @@ interface DocumentFields { [field: string]: any }
 type Unsubscribe = () => void
 interface ServiceFailure { code?: string; message?: string }
 interface CompatUser {
+  updatePassword(password:string): Promise<void>
   uid: string
   email: string | null
   getIdToken(forceRefresh?: boolean): Promise<string>

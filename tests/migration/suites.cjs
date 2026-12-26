@@ -16,6 +16,6 @@ for (const file of ['phase_b_emulator_and_unit_tests','req5_quiz_emulator_and_un
   }
   results.push({path,exit:run.status,total,passed:passes.length,failed,blocked,skipped:0,passes});
 }
-const output=__dirname+'/node_modules/.runtime/results'+(process.env.CAMPUS_VITE?'/phase32':'');
+const output=__dirname+'/node_modules/.runtime/results'+(process.env.CAMPUS_VITE?'/phase33c':'');
 fs.mkdirSync(output,{recursive:true});
 fs.writeFileSync(output+'/suites.json',JSON.stringify(results,null,2)+'\n');

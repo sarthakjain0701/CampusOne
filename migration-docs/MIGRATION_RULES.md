@@ -1,5 +1,3895 @@
 # CampusOne migration rules
 
+## Phase 3.3C authorization
+
+The user authorized the complete ERP migration and verification on main. The latest resume request preserves earlier implementation, checkpoint and isolation requirements. Stop after 3.3C. The earlier phase-specific stopping points below are historical.
+
+```text
+# CAMPUSONE — PHASE 3.3C
+# COMPLETE ERP MODULE MIGRATION TO REACT + TYPESCRIPT
+
+Phase 3.3B has been successfully completed.
+
+PHASE 3.3C IS EXPLICITLY APPROVED IN ITS ENTIRETY.
+
+Continue the existing CampusOne ERP + LMS migration
+from vanilla JavaScript to React + TypeScript + Vite.
+
+This phase focuses on migrating individual ERP
+application modules, their interfaces, interactions,
+forms, workflows and view-level logic into genuine
+React TSX implementations.
+
+Preserving existing functionality, business logic,
+data integrity and visual appearance is mandatory.
+
+==================================================
+1. RESTORE PROJECT CONTEXT
+==================================================
+
+Read the following documentation as required:
+
+- migration-docs/SESSION_HANDOFF.md
+- migration-docs/MIGRATION_RULES.md
+- migration-docs/MIGRATION_STATUS.md
+- migration-docs/MIGRATION_PLAN.md
+- migration-docs/UI_MIGRATION_STATUS.md
+- migration-docs/SERVICE_MIGRATION_STATUS.md
+- migration-docs/STABILIZATION_REPORT.md
+- migration-docs/PHASE_3_3A_REPORT.md
+- migration-docs/PHASE_3_3B_REPORT.md
+- migration-docs/PHASE_3_3B_VERIFICATION.json
+
+Use the authoritative visual and functional baseline:
+
+migration-docs/baseline-post-stabilization/
+
+Inspect the existing working tree.
+
+Preserve all previously completed implementations,
+including any unstaged and uncommitted changes.
+
+Do not recreate existing infrastructure.
+Do not repeat complete architectural analysis.
+Do not reinstall dependencies unnecessarily.
+Do not repeat completed migration work.
+
+==================================================
+2. CURRENT VERIFIED APPLICATION STATE
+==================================================
+
+Previously completed implementations include:
+
+- React application root
+- React application shell
+- React login interface
+- TypeScript routing and route protection
+- Authentication and session management
+- Firebase integration
+- ERP/LMS workspace switching
+- 43 migrated active business services
+- 3 migrated shared utilities
+- Shared React layouts
+- Sidebar and navbar
+- Mobile navigation
+- Shared modals and confirmations
+- Toasts and notifications
+- All five role-specific dashboards
+- Student ERP and LMS dashboards
+- Dashboard charts
+- Legacy view compatibility infrastructure
+
+Phase 3.3B reported:
+
+- 101/101 existing regression checks
+- 178/178 utility equivalence checks
+- 9/9 service verification groups
+- 28/28 shell and asynchronous checks
+- 41/41 shared component checks
+- 85/85 role-route combinations
+- 893/893 baseline screenshots compared
+- 607 byte-identical screenshots
+- 7/7 identical login screenshots
+- TypeScript checking passed
+- Production build passed
+
+Remaining legacy view inventory:
+
+- 38 active legacy view scripts
+- 8 inactive legacy view scripts
+
+Treat these as previous verification results.
+
+Verify the current implementation independently.
+
+Preserve all previously migrated components and
+successful stabilization fixes.
+
+==================================================
+3. AUTHORIZED SCOPE
+==================================================
+
+Migrate individual existing ERP modules to genuine
+React and strict TypeScript implementations.
+
+The scope includes existing ERP functionality such as:
+
+- Student management
+- Faculty management
+- User administration
+- Academic management
+- Department management
+- Class management
+- Subject management
+- Academic session management
+- Academic promotion workflows
+- Attendance management
+- Attendance records and summaries
+- Timetable management
+- Faculty scheduling
+- Examination management
+- Examination eligibility
+- Results and grading
+- Faculty leave management
+- Leave approval workflows
+- Administrative workflows
+- Student records
+- Faculty records
+- ERP-specific profile interfaces
+- ERP-specific settings
+- ERP-specific notifications
+- ERP reports and analytics
+- Fees and financial modules where implemented
+- ERP imports and exports
+- All other existing ERP-specific screens
+
+This list is illustrative.
+
+Determine the actual module inventory from existing
+source files, routes and application behaviour.
+
+Do not invent functionality that does not exist.
+
+Do not create missing ERP modules.
+
+OUTSIDE THIS PHASE:
+
+- Individual LMS-specific modules
+- Course and learning resource interfaces
+- Assignment interfaces
+- Quiz interfaces
+- Library-specific modules
+- Remaining unrelated legacy screens
+- Database migration
+- Backend modernization
+- Application redesign
+- New feature development
+- Final removal of legacy infrastructure
+
+These belong to later authorized phases.
+
+If an implementation is shared between ERP and LMS,
+migrate only the portion necessary for this phase
+while preserving compatibility with remaining views.
+
+==================================================
+4. GIT AND FILE PROTECTION
+==================================================
+
+I am intentionally working on the existing main branch.
+
+Working on main is explicitly authorized.
+
+Perform an in-place migration within the existing
+project root.
+
+- Do not create another Git branch.
+- Do not switch branches.
+- Do not create a duplicate project.
+- Do not stage files.
+- Do not commit.
+- Do not push.
+- Do not reset or restore files.
+- Do not execute destructive Git commands.
+- Do not deploy anything.
+- Do not expose the application publicly.
+
+Read-only Git inspection is permitted.
+
+Inspect Git status and current commit before
+implementation.
+
+Preserve all previous unstaged changes.
+
+Do not overwrite unrelated user changes.
+
+Preserve:
+
+- Existing React components
+- Existing TypeScript services
+- Existing utility implementations
+- Existing CSS
+- Firebase configuration
+- Backend implementations
+- Testing infrastructure
+- Original baseline evidence
+- Migration documentation
+- Backup directories
+- Environment files
+
+Do not prematurely delete original ERP source files.
+
+==================================================
+5. ABSOLUTE PRESERVATION REQUIREMENTS
+==================================================
+
+This is exclusively a technology migration.
+
+DO NOT:
+
+- Redesign any application screen.
+- Introduce new ERP features.
+- Remove existing ERP functionality.
+- Modify business requirements.
+- Modify existing calculations.
+- Change existing validation rules.
+- Change academic policies.
+- Change attendance policies.
+- Change leave policies.
+- Change examination eligibility conditions.
+- Change financial calculations.
+- Change user permissions.
+- Change authorization behaviour.
+- Change existing workflows.
+- Replace actual data with mock data.
+- Introduce placeholder implementations.
+- Perform unrelated optimization.
+- Perform unrelated refactoring.
+- Fix unrelated legacy bugs.
+- Add unnecessary dependencies.
+- Change user-facing terminology.
+
+Preserve all previously stabilized functionality.
+
+Every modification must be directly justified by
+the migration requirements.
+
+==================================================
+6. STAGE A — ERP MODULE INVENTORY
+==================================================
+
+Inspect all remaining active and inactive legacy
+view scripts.
+
+Reconcile the current inventory with the reported:
+
+- 38 active legacy scripts
+- 8 inactive legacy scripts
+
+Classify each remaining implementation as:
+
+- ERP — Phase 3.3C
+- LMS — Phase 3.3D
+- Library — Phase 3.3D
+- Shared implementation
+- Previously migrated implementation
+- Inactive and preserved
+- Remaining integration — Phase 3.4
+
+Create:
+
+migration-docs/ERP_MIGRATION_STATUS.md
+
+For each ERP module, identify:
+
+- Original source file
+- Target React component
+- Existing route
+- Authorized user roles
+- Existing business services
+- Direct Firestore operations
+- Forms and validation logic
+- Tables and filtering behaviour
+- Existing calculations
+- Event handlers
+- Modal interactions
+- Export functionality
+- Real-time subscriptions
+- External integrations
+- Existing test coverage
+- Migration status
+- Runtime integration status
+- Verification status
+
+Determine an implementation sequence based on
+actual service and module dependencies.
+
+Do not spend excessive time repeating previous
+analysis.
+
+Continue directly into migration.
+
+==================================================
+7. MODULE-BY-MODULE IMPLEMENTATION METHOD
+==================================================
+
+Migrate one individual ERP module or closely related
+module group at a time.
+
+For every module:
+
+1. Inspect the complete original implementation.
+2. Identify all existing user workflows.
+3. Identify every interactive element.
+4. Identify role-specific behaviour.
+5. Identify all existing business logic.
+6. Identify services and Firestore operations.
+7. Identify asynchronous execution requirements.
+8. Identify all validation conditions.
+9. Identify all visual states.
+10. Convert markup into React TSX.
+11. Convert event handling into React handlers.
+12. Integrate existing TypeScript business services.
+13. Preserve existing data flow.
+14. Preserve initialization and cleanup behaviour.
+15. Connect the React implementation to its route.
+16. Verify the migrated implementation is active.
+17. Execute targeted regression tests.
+18. Perform visual comparison.
+19. Update migration documentation.
+20. Continue to the next module.
+
+Do not migrate all modules through one uncontrolled
+bulk conversion.
+
+Do not mark a module complete until its actual
+implementation is integrated.
+
+If a module cannot be completely verified, record
+its exact verification limitations.
+
+==================================================
+8. VISUAL AND CSS PRESERVATION
+==================================================
+
+Preserve the original application appearance with
+the highest achievable visual equivalence.
+
+Preserve existing:
+
+- Page layouts
+- Existing dashboard surroundings
+- Content positioning
+- CSS classes
+- Element IDs
+- DOM hierarchy where required
+- Colours
+- Typography
+- Font weights
+- Font sizes
+- Margins
+- Padding
+- Borders
+- Border radius
+- Shadows
+- Backgrounds
+- Icons
+- Images
+- Buttons
+- Tables
+- Forms
+- Cards
+- Modals
+- Tabs
+- Filters
+- Dropdowns
+- Search controls
+- Animations
+- Hover effects
+- Active states
+- Disabled states
+- Responsive breakpoints
+- Mobile behaviour
+- Tablet behaviour
+- Print layouts
+- Existing accessibility attributes
+
+Do not replace existing CSS.
+
+Do not introduce Tailwind CSS or another UI framework.
+
+Reuse the shared React components migrated during
+Phase 3.3B wherever their behaviour and appearance
+match the original implementation.
+
+Do not force different interfaces into a single
+generic design.
+
+Avoid unnecessary DOM wrapper elements.
+
+Do not change existing user-facing text, labels,
+messages or button names.
+
+==================================================
+9. STUDENT, FACULTY AND USER MANAGEMENT
+==================================================
+
+Migrate existing user management interfaces while
+preserving every original workflow.
+
+Where implemented, preserve:
+
+- Student registration
+- Faculty registration
+- User creation
+- User editing
+- User deletion
+- User activation and deactivation
+- Role assignment
+- Student enrollment identifiers
+- Faculty identifiers
+- Department assignment
+- Class assignment
+- Subject allocation
+- Search
+- Sorting
+- Filtering
+- Pagination
+- Bulk imports
+- Spreadsheet validation
+- Existing profile management
+- Existing password workflows
+- Existing confirmation dialogs
+
+Preserve user provisioning behaviour.
+
+Reuse existing TypeScript services.
+
+Do not introduce new account creation methods.
+
+Do not change existing account lifecycle rules.
+
+Do not change Firebase Authentication providers.
+
+Ensure repeated submissions do not introduce
+duplicate accounts or database records.
+
+Verify cancellation and validation behaviour.
+
+All account-creation testing must use isolated
+authentication environments.
+
+==================================================
+10. ACADEMIC MANAGEMENT
+==================================================
+
+Migrate academic management interfaces, including
+existing implementations for:
+
+- Departments
+- Classes
+- Subjects
+- Academic sessions
+- Semesters
+- Student-class relationships
+- Faculty-subject relationships
+- Academic assignments
+- Promotion workflows
+- Existing academic configuration
+
+Preserve all existing relationships, identifiers
+and persistence behaviour.
+
+Preserve all Phase 2.6 academic persistence fixes.
+
+Verify applicable operations using isolated test data:
+
+- Creating records
+- Editing records
+- Deleting records
+- Assigning existing records
+- Filtering academic data
+- Refreshing the application
+- Logging out and logging in again
+- Navigating away and returning
+
+Confirm that persistent data remains consistent.
+
+Do not reintroduce mock data fallbacks where real
+persistence was previously established.
+
+Preserve previously documented unrelated mock
+catalog behaviour.
+
+Do not enable previously disabled automatic academic
+promotion or background processes.
+
+==================================================
+11. ATTENDANCE MANAGEMENT
+==================================================
+
+Migrate existing attendance-related interfaces.
+
+Preserve all existing applicable functionality:
+
+- Student attendance views
+- Faculty attendance views
+- Attendance marking
+- Attendance editing
+- Attendance submission
+- Attendance history
+- Subject-wise attendance
+- Date-wise attendance
+- Attendance calculations
+- Attendance percentages
+- Attendance filtering
+- Attendance summaries
+- Attendance eligibility indicators
+- Existing QR-based attendance interactions
+- Existing reporting functionality
+
+Reuse the existing TypeScript attendance calculator
+and QR generator where applicable.
+
+Preserve exact calculation inputs and outputs.
+
+Do not change:
+
+- Attendance thresholds
+- Percentage formulas
+- Rounding rules
+- Present and absent definitions
+- Existing attendance categories
+- Date and timezone interpretation
+- Attendance submission restrictions
+- Existing permissions
+
+Preserve previously resolved student attendance
+access behaviour.
+
+Verify that repeated rendering or navigation cannot
+cause duplicate attendance submissions.
+
+Test applicable edge cases including:
+
+- No attendance records
+- Empty class lists
+- Existing attendance records
+- Repeated submission attempts
+- Existing permission restrictions
+- Date and subject changes
+
+Use isolated Firebase emulator data.
+
+==================================================
+12. TIMETABLE AND SCHEDULING
+==================================================
+
+Migrate existing timetable and scheduling interfaces.
+
+Preserve existing:
+
+- Timetable layouts
+- Weekly and daily views
+- Time slots
+- Subject assignments
+- Faculty assignments
+- Classroom assignments
+- Existing scheduling restrictions
+- Conflict detection
+- Timetable exceptions
+- Existing substitutions
+- Existing date and weekday calculations
+- Existing filters
+- Existing print functionality
+
+Do not modify scheduling algorithms.
+
+Do not change existing conflict detection rules.
+
+Do not change time formats or timezone handling.
+
+Verify applicable creation, editing, deletion,
+navigation and conflict scenarios using isolated data.
+
+==================================================
+13. EXAMINATIONS, RESULTS AND GRADING
+==================================================
+
+Migrate existing ERP examination and result interfaces.
+
+Distinguish ERP examination functionality from
+LMS-specific quiz functionality.
+
+Preserve existing:
+
+- Examination scheduling
+- Examination eligibility
+- Examination registration
+- Marks entry
+- Result publication
+- Grade calculation
+- Marks validation
+- Subject-wise results
+- Semester-wise results
+- Existing academic performance calculations
+- Existing examination deadlines
+- Existing result downloads
+- Existing report cards
+
+Do not change:
+
+- Marks distribution
+- Passing criteria
+- Grade boundaries
+- GPA or CGPA formulas
+- Weightage calculations
+- Eligibility conditions
+- Result visibility rules
+- Rounding and precision
+- Deadline enforcement
+
+Preserve existing authorization boundaries.
+
+The previous migration report documented pre-existing
+exam-result asynchronous handling limitations.
+
+Do not perform unrelated corrections to these issues.
+
+Ensure the migration does not introduce additional
+asynchronous failures or worsen existing behaviour.
+
+Document any differences accurately.
+
+==================================================
+14. FACULTY LEAVE MANAGEMENT
+==================================================
+
+Migrate existing leave management interfaces.
+
+Preserve existing:
+
+- Leave applications
+- Leave types
+- Leave balances
+- Eligibility conditions
+- Date selection
+- Leave duration calculations
+- Approval workflows
+- Rejection workflows
+- Cancellation workflows
+- Leave history
+- Existing status indicators
+- Existing notifications
+- Role-specific approval permissions
+
+Preserve Phase 2.6 missing-balance handling.
+
+Do not assign arbitrary leave balances.
+
+Do not modify leave entitlements or policies.
+
+Do not change approval responsibilities.
+
+Do not bypass authorization restrictions.
+
+Preserve the existing behaviour for newly provisioned
+faculty accounts.
+
+Verify relevant transitions and permissions using
+isolated emulator fixtures.
+
+Prevent duplicate leave applications and duplicate
+approval actions caused by React lifecycle changes.
+
+==================================================
+15. ADMINISTRATION AND FINANCIAL MODULES
+==================================================
+
+Migrate remaining existing ERP administrative
+interfaces.
+
+Where implemented, include:
+
+- Administrative settings
+- Existing institutional configuration
+- Academic administration
+- Fee management
+- Payment records
+- Outstanding balances
+- Existing receipts
+- Financial summaries
+- Existing administrative reports
+- Other ERP-specific management utilities
+
+Preserve exact existing:
+
+- Financial calculations
+- Currency formatting
+- Decimal precision
+- Discounts
+- Payment status
+- Outstanding balance calculations
+- Receipt identifiers
+- Existing transaction workflows
+- Existing authorization requirements
+
+Do not introduce new payment integrations.
+
+Do not execute live financial transactions.
+
+Do not perform live payment-provider operations.
+
+Use isolated test doubles for external financial
+integrations.
+
+If an ERP function does not exist in the original
+application, do not create it.
+
+==================================================
+16. FORMS AND INTERACTIVE CONTROLS
+==================================================
+
+Convert existing ERP form interactions into genuine
+React implementations.
+
+Preserve:
+
+- Form structure
+- Input types
+- Input names
+- Default values
+- Placeholder text
+- Required fields
+- Native validation
+- Custom validation
+- Existing validation messages
+- Conditional fields
+- Dependent dropdowns
+- Checkbox behaviour
+- Radio button behaviour
+- Date inputs
+- File inputs
+- Existing autocomplete behaviour
+- Form submission behaviour
+- Reset behaviour
+- Cancellation behaviour
+- Unsaved form state behaviour
+- Existing keyboard interactions
+- Focus behaviour
+- Existing disabled states
+
+Preserve the difference between:
+
+- Empty values
+- Null values
+- Undefined values
+- Numeric zero
+- Boolean false
+- String representations of numbers
+
+Do not introduce unintended type coercion.
+
+Prevent migration-related:
+
+- Duplicate form submissions
+- Accidental page reloads
+- Lost input values
+- Stale validation messages
+- Incorrect field resets
+- Controlled/uncontrolled input warnings
+- Submission of stale state
+- Duplicate database writes
+
+Preserve existing submission and error recovery
+workflows.
+
+==================================================
+17. TABLES, SEARCH AND FILTERING
+==================================================
+
+Migrate existing ERP tables into React TSX.
+
+Reuse existing shared React table infrastructure
+where appropriate.
+
+Preserve:
+
+- Column ordering
+- Column headings
+- Row ordering
+- Row formatting
+- Existing record identifiers
+- Sorting behaviour
+- Filtering behaviour
+- Search behaviour
+- Search normalization
+- Pagination
+- Page sizes
+- Existing pagination cursors
+- Record counts
+- Row selection
+- Bulk actions
+- Existing action buttons
+- Empty table states
+- Loading indicators
+- Horizontal scrolling
+- Mobile table behaviour
+- Sticky headers where implemented
+
+Use stable React keys based on existing identifiers
+where available.
+
+Do not use unstable rendering keys that cause form
+or table state loss.
+
+Preserve existing server-side and client-side
+filtering differences.
+
+Do not convert pagination strategies unnecessarily.
+
+Verify search, filter and pagination combinations.
+
+==================================================
+18. REPORTS, IMPORTS AND EXPORTS
+==================================================
+
+Migrate ERP-specific interfaces for existing:
+
+- PDF generation
+- Spreadsheet imports
+- Excel exports
+- CSV exports
+- Word document generation
+- Printing
+- Existing downloadable reports
+- Existing file selection
+- Existing import validation
+
+Reuse existing libraries and implementations where
+appropriate.
+
+Preserve:
+
+- Exported filenames
+- Column names
+- Column order
+- Data formatting
+- Existing report layouts
+- Existing headers and footers
+- Date formatting
+- Existing calculations
+- Existing validation errors
+- File size restrictions
+- Accepted file formats
+- Existing import templates
+
+Verify generated output contains correct data.
+
+Do not treat a successful download alone as
+successful report verification.
+
+Preserve all previously implemented report fixes.
+
+Do not introduce live external uploads during testing.
+
+If an integration belongs to Phase 3.4, preserve
+its current behaviour and document the remaining
+integration work.
+
+==================================================
+19. FIREBASE AND DATABASE OPERATION PRESERVATION
+==================================================
+
+Reuse the existing 43 migrated TypeScript services.
+
+Preserve Firebase 10.8.1 Compat integration.
+
+Some legacy ERP views may contain direct Firestore
+operations.
+
+Migrate those operations faithfully while preserving
+their existing behaviour.
+
+Preserve:
+
+- Collection names
+- Document IDs
+- Document paths
+- Field names
+- Existing data types
+- Query conditions
+- Query operators
+- Query ordering
+- Query limits
+- Pagination cursors
+- Transactions
+- Batch writes
+- Atomic operations
+- Server timestamps
+- Existing merge behaviour
+- Existing read conditions
+- Existing write conditions
+- Existing real-time subscriptions
+
+Do not introduce new database schemas.
+
+Do not change existing relationships.
+
+Do not introduce alternative databases.
+
+Do not change authorization behaviour.
+
+Prevent migration-related:
+
+- Duplicate Firestore queries
+- Duplicate snapshot listeners
+- Duplicate document creation
+- Duplicate updates
+- Duplicate transactional operations
+- Stale asynchronous callbacks
+- Unexpected repeated data fetching
+- Cross-account data leakage
+- Stale user data after logout
+
+Ensure listeners, subscriptions and asynchronous
+operations respect component lifecycles.
+
+Do not trigger database writes during rendering.
+
+Use explicit event handlers for user-initiated
+operations and preserve existing required background
+behaviour.
+
+==================================================
+20. GENUINE REACT IMPLEMENTATION
+==================================================
+
+Every successfully migrated ERP module must have
+a genuine React TSX implementation.
+
+Do not classify the following as completed migration:
+
+- Wrapping entire legacy views inside React.
+- Rendering existing HTML strings through innerHTML.
+- Using dangerouslySetInnerHTML for complete modules.
+- Loading original controllers unchanged inside
+  React components.
+- Simply renaming JavaScript files to TSX.
+- Creating TypeScript wrappers around unchanged
+  JavaScript implementations.
+- Leaving original inline event handlers active
+  inside migrated React markup.
+
+Use:
+
+- React functional components
+- Strict TypeScript
+- Typed props
+- Appropriate state management
+- Explicit React event handlers
+- Existing shared React components
+- Existing TypeScript business services
+- Appropriate lifecycle cleanup
+- Stable component identity
+- Accurate data interfaces
+
+Avoid:
+
+- Widespread any
+- @ts-ignore
+- @ts-nocheck
+- Unsafe type assertions
+- Disabling compiler checks
+- Unnecessary dependencies
+- Excessive abstractions
+- Unnecessary state management libraries
+- Duplicate business logic
+
+Do not disable React development safeguards to
+conceal lifecycle problems.
+
+The actual migrated implementation must be used
+by its application route.
+
+==================================================
+21. LEGACY VIEW COMPATIBILITY
+==================================================
+
+Preserve compatibility with remaining LMS, library
+and other legacy modules.
+
+Use the existing compatibility infrastructure from
+Phases 3.3A and 3.3B.
+
+For every migrated ERP route:
+
+- Activate its new React implementation.
+- Prevent duplicate legacy controller execution.
+- Preserve original navigation semantics.
+- Preserve shared service compatibility.
+- Preserve existing modal and toast behaviour.
+- Preserve required external invocation contracts.
+
+Do not remove global compatibility APIs still used
+by remaining legacy modules.
+
+Do not allow React and legacy code to compete for
+ownership of the same DOM subtree.
+
+Do not prematurely remove original source files.
+
+Document compatibility bridges and remaining
+dependencies for Phase 3.4.
+
+==================================================
+22. PRODUCTION AND BACKEND PROTECTION
+==================================================
+
+Do not modify:
+
+- Firebase configuration
+- Firestore security rules
+- Firestore indexes
+- Firebase Storage rules
+- Authentication providers
+- Cloud Functions
+- Cloudflare Worker implementations
+- Backend APIs
+- Existing production credentials
+- Environment configuration
+
+All automated testing must use isolated Firebase
+emulators or isolated test doubles.
+
+Confirm isolation before executing database workflows.
+
+Prevent production:
+
+- Authentication operations
+- Database reads and writes
+- Account creation
+- Account deletion
+- Academic record modification
+- Attendance submission
+- Examination submission
+- Financial transactions
+- Leave approvals
+- Push notifications
+- External Worker submissions
+- File uploads
+- Automatic database seeding
+
+Do not deploy anything.
+
+Do not start ngrok or public tunnels.
+
+Preserve existing manual ngrok compatibility.
+
+If a workflow cannot be safely isolated,
+mark it as unverified.
+
+Continue independent migration work.
+
+==================================================
+23. MODULE-LEVEL REGRESSION TESTING
+==================================================
+
+For every migrated ERP module, verify applicable:
+
+- Initial rendering
+- Existing role permissions
+- Direct URL navigation
+- Browser refresh
+- Browser back and forward navigation
+- Loading states
+- Empty states
+- Error states
+- Search
+- Filtering
+- Sorting
+- Pagination
+- Form validation
+- Record creation
+- Record editing
+- Record deletion
+- Confirmation dialogs
+- Cancellation
+- Repeated submissions
+- Database persistence
+- Permission failures
+- Data refresh
+- Modal functionality
+- Export functionality
+- Existing calculations
+- Listener cleanup
+- Repeated navigation
+
+Use deterministic isolated test fixtures.
+
+Verify actual stored data and operation counts
+where applicable.
+
+Do not rely solely on screenshots to demonstrate
+functional correctness.
+
+Add meaningful regression tests for migrated ERP
+workflows, especially data-changing operations.
+
+Verify that tests exercise the actual migrated
+React implementations.
+
+Do not weaken original assertions.
+
+Do not silently skip failing tests.
+
+Fix migration-introduced regressions before marking
+the affected module as verified.
+
+==================================================
+24. COMPLETE REGRESSION VERIFICATION
+==================================================
+
+Preserve all previous automated verification:
+
+- 101 existing regression checks
+- 178 utility equivalence checks
+- 9 service verification groups
+- 28 shell and asynchronous checks
+- 41 shared component checks
+
+Run targeted tests after individual modules.
+
+Do not execute every expensive test suite after
+every individual file modification.
+
+At meaningful integration checkpoints, verify:
+
+- Strict TypeScript checking
+- Production build
+- Relevant component tests
+- Relevant business service tests
+- Relevant React interaction tests
+
+Before completing Phase 3.3C:
+
+- Run npm run typecheck.
+- Run npm run build.
+- Verify npm run dev.
+- Verify npm run preview.
+- Execute all applicable existing regression suites.
+- Execute all newly introduced ERP tests.
+- Verify all five role dashboards.
+- Verify login and logout.
+- Verify session restoration.
+- Verify account switching.
+- Verify role-based route protection.
+- Verify student ERP/LMS switching.
+- Verify all 85 established role-route combinations
+  where safely executable.
+- Verify migrated ERP workflows.
+- Verify remaining legacy module compatibility.
+- Check browser console errors.
+- Check React warnings.
+- Check duplicate Firebase operations.
+- Check listener cleanup.
+- Check missing assets.
+- Check production output integrity.
+
+Report actual results accurately.
+
+==================================================
+25. VISUAL REGRESSION TESTING
+==================================================
+
+Use the existing post-stabilization visual baseline:
+
+migration-docs/baseline-post-stabilization/
+
+The previous Phase 3.3B comparison reported:
+
+- 893 screenshots compared
+- 607 byte-identical screenshots
+- 286 non-identical screenshots
+- No confirmed remaining visual regressions
+- Some individually unexplained pixel differences
+
+Preserve these historical findings.
+
+Use the previous Phase 3.3B evidence as an additional
+reference when investigating new differences.
+
+Do not automatically attribute existing differences
+to the current migration.
+
+Do not automatically dismiss new differences as
+pre-existing.
+
+For each migrated ERP module, compare applicable:
+
+- Original page layout
+- Table views
+- Form views
+- Modal states
+- Edit states
+- Existing filters
+- Empty states
+- Loading states
+- Validation messages
+- Responsive layouts
+- Print layouts
+
+Use the seven established viewport sizes where
+applicable.
+
+Use consistent browser settings and test fixtures.
+
+Account for legitimate variation involving:
+
+- Dates
+- Timestamps
+- Record ordering
+- Transition timing
+- Chart animations
+- Asynchronous data loading
+
+Wait for rendering and transitions to settle when
+performing static comparisons.
+
+Investigate meaningful visual differences.
+
+Do not introduce broad screenshot masks.
+Do not increase thresholds to conceal regressions.
+Do not overwrite original baselines.
+
+Perform targeted comparisons during migration.
+
+At final verification, execute the complete applicable
+893-screenshot comparison once.
+
+Store migrated verification evidence separately.
+
+Report:
+
+- Total screenshots compared
+- Byte-identical screenshots
+- Known dynamic differences
+- Newly introduced differences
+- Confirmed regressions
+- Corrected regressions
+- Remaining unexplained differences
+- Untested visual states
+
+==================================================
+26. CHECKPOINT AND INTERRUPTION RECOVERY
+==================================================
+
+CRITICAL REQUIREMENT:
+
+This migration may span multiple usage windows
+or conversations.
+
+Maintain persistent, module-level implementation
+checkpoints.
+
+Update the following documents regularly:
+
+- migration-docs/ERP_MIGRATION_STATUS.md
+- migration-docs/UI_MIGRATION_STATUS.md
+- migration-docs/MIGRATION_STATUS.md
+- migration-docs/SESSION_HANDOFF.md
+
+Create a persistent checkpoint:
+
+- After completing the ERP inventory.
+- After completing each individual ERP module.
+- After completing each substantial submodule.
+- After completing complex form migrations.
+- After completing major database integrations.
+- After completing meaningful verification batches.
+- Before undertaking another large implementation.
+
+Do not wait until an entire group of modules has
+been completed before saving progress.
+
+For complex modules, divide work into smaller
+implementation checkpoints.
+
+For each checkpoint, record:
+
+- Current module
+- Completed functionality
+- Original filenames
+- Migrated filenames
+- Files created
+- Files modified
+- Active runtime implementation
+- Completed verification
+- Pending verification
+- Partially migrated functionality
+- Existing compatibility requirements
+- Known discrepancies
+- Exact next implementation step
+
+Use accurate status categories:
+
+- NOT STARTED
+- IN PROGRESS
+- PARTIALLY MIGRATED
+- MIGRATED BUT UNVERIFIED
+- MIGRATED AND VERIFIED
+- BLOCKED
+- DEFERRED TO PHASE 3.3D
+- INACTIVE AND PRESERVED
+
+Ensure the application remains runnable at meaningful
+checkpoints wherever practical.
+
+Save implementation directly to project files.
+
+Do not depend on receiving an advance warning before
+usage exhaustion.
+
+Ensure a fresh Codex session can recover unfinished
+work from the working tree and documentation.
+
+These checkpoints are progress records, not
+mandatory stopping points.
+
+Continue autonomously after every checkpoint.
+
+==================================================
+27. CONTEXT AND USAGE EFFICIENCY
+==================================================
+
+Minimize unnecessary context consumption without
+compromising implementation correctness.
+
+Avoid:
+
+- Repeated architectural analysis
+- Repeated reading of unchanged documentation
+- Unnecessary project-wide searches
+- Excessive terminal output
+- Repeated dependency installation
+- Printing entire source files unnecessarily
+- Running the complete screenshot suite after
+  every module
+- Repeating successfully completed work
+- Excessive progress explanations
+- Duplicate documentation
+
+Use targeted implementation inspection.
+
+Use concise command output.
+
+Keep detailed results inside migration documentation.
+
+Preserve all original requirements during context
+compaction.
+
+If resuming from an interrupted session, inspect
+actual implementation before repeating work.
+
+==================================================
+28. FINAL MIGRATION COMPLETENESS AUDIT
+==================================================
+
+Before declaring Phase 3.3C complete:
+
+- Account for every original ERP view.
+- Confirm each migrated ERP route uses React.
+- Confirm migrated controllers are not executing
+  alongside original implementations.
+- Verify all existing business workflows.
+- Verify existing permissions.
+- Verify data persistence.
+- Verify the previous TypeScript services remain active.
+- Verify existing dashboards remain functional.
+- Verify previous application shell functionality.
+- Verify remaining LMS and library compatibility.
+- Confirm no protected backend resources were modified.
+- Confirm no unintended database changes occurred.
+- Confirm no unrelated features were introduced.
+- Identify remaining legacy dependencies.
+
+Reconcile the previous legacy inventory:
+
+- 38 active legacy scripts
+- 8 inactive legacy scripts
+
+Classify the updated inventory as:
+
+- Migrated ERP implementations
+- Remaining active LMS scripts
+- Remaining library scripts
+- Remaining shared legacy dependencies
+- Original files retained only for reference
+- Inactive preserved scripts
+- Partially migrated modules
+- Blocked implementations
+
+Do not estimate migration completeness from file
+counts alone.
+
+Do not claim successful migration based only on
+compilation, production builds or screenshot checks.
+
+==================================================
+29. FINAL DELIVERABLES
+==================================================
+
+Create:
+
+migration-docs/PHASE_3_3C_REPORT.md
+
+Create machine-readable verification evidence:
+
+migration-docs/PHASE_3_3C_VERIFICATION.json
+
+Include:
+
+- Total ERP modules discovered
+- Total ERP modules migrated
+- Total ERP modules verified
+- Partially migrated modules
+- Blocked ERP modules
+- Original-to-migrated file mappings
+- Remaining active legacy scripts
+- Remaining inactive legacy scripts
+- Remaining LMS and library modules
+- React component inventory
+- Form migration status
+- Existing database operation preservation
+- Data persistence verification
+- Role permission verification
+- Existing calculation verification
+- Import and export verification
+- TypeScript checking results
+- Production build results
+- Existing automated regression results
+- New ERP regression results
+- Role-route verification results
+- Visual comparison results
+- Remaining discrepancies
+- Known limitations
+- Unverified functionality
+- Compatibility mechanisms
+- Files created and modified
+- Readiness for Phase 3.3D
+
+Update all relevant tracking and handoff documents.
+
+Review Git diff and untracked files.
+
+Report any unexpected changes to protected files.
+
+Provide a concise completion summary in chat.
+
+==================================================
+30. EXECUTION AUTHORITY
+==================================================
+
+PHASE 3.3C IS FULLY AUTHORIZED.
+
+Begin actual implementation immediately after
+restoring necessary project context.
+
+Continue autonomously through all authorized
+ERP modules and internal checkpoints.
+
+Do not ask for approval after each file.
+
+Do not ask for approval after each module.
+
+Do not stop after completing the inventory.
+
+Do not stop after migrating a sample ERP module.
+
+Do not stop after completing student management.
+
+Do not stop after completing attendance management.
+
+Continue through the complete approved ERP scope.
+
+If one module is blocked, continue independent
+implementation work.
+
+Only request my intervention when:
+
+- Existing functionality must change.
+- An intentional visual change is required.
+- Existing business rules must change.
+- Backend modification is necessary.
+- Security-rule modification is necessary.
+- Database schema modification is necessary.
+- A destructive operation requires authorization.
+- A genuine technical decision cannot be resolved
+  from the existing implementation.
+
+Do not introduce additional migration phases.
+
+Do not begin Phase 3.3D.
+Do not begin Phase 3.4.
+Do not migrate unrelated LMS functionality.
+Do not perform final legacy cleanup.
+
+DO NOT COMMIT.
+DO NOT PUSH.
+DO NOT DEPLOY.
+
+STOP AFTER PHASE 3.3C.
+```
+
+## Phase 3.3B authorization
+
+Resume from the last unfinished checkpoint. Preserve all previous work and evidence. Stop after verification of 3.3B.
+
+```text
+# CAMPUSONE — PHASE 3.3B
+# SHARED REACT UI COMPONENTS AND DASHBOARD MIGRATION
+
+Phase 3.3A has been successfully completed.
+
+PHASE 3.3B IS EXPLICITLY APPROVED IN ITS ENTIRETY.
+
+Continue the existing CampusOne ERP + LMS migration
+from vanilla JavaScript to React + TypeScript + Vite.
+
+This phase focuses on genuine React conversion of
+shared UI components, application layouts, navigation
+interfaces and all role-specific dashboards.
+
+Functional and visual preservation remain the
+highest priorities.
+
+==================================================
+1. RESTORE EXISTING PROJECT CONTEXT
+==================================================
+
+Read the following documentation as required:
+
+- migration-docs/SESSION_HANDOFF.md
+- migration-docs/MIGRATION_RULES.md
+- migration-docs/MIGRATION_STATUS.md
+- migration-docs/MIGRATION_PLAN.md
+- migration-docs/UI_MIGRATION_STATUS.md
+- migration-docs/PHASE_3_2_REPORT.md
+- migration-docs/PHASE_3_3A_REPORT.md
+- migration-docs/PHASE_3_3A_VERIFICATION.json
+
+Use the authoritative visual and functional baseline:
+
+migration-docs/baseline-post-stabilization/
+
+Inspect the current working tree for existing
+implementations and uncommitted changes.
+
+Preserve every previously completed migration phase.
+
+Do not recreate the existing React foundation.
+Do not repeat completed architectural analysis.
+Do not reinstall dependencies unnecessarily.
+Do not repeat previously completed migration work.
+
+==================================================
+2. CURRENT VERIFIED APPLICATION STATE
+==================================================
+
+The following implementations have already been
+migrated during previous phases:
+
+- React application root
+- React application shell
+- React login interface
+- TypeScript hash-based routing
+- Protected route handling
+- Authentication and session integration
+- ERP/LMS workspace switching
+- Legacy view hosting infrastructure
+- 43 active TypeScript business services
+- 3 TypeScript shared utilities
+- Firebase integration
+
+Previous Phase 3.3A verification results:
+
+- 101/101 regression checks
+- 178/178 utility equivalence checks
+- 9/9 service verification groups
+- 28/28 shell and asynchronous checks
+- 85/85 role-route combinations
+- 893/893 baseline screenshots compared
+- 7/7 login screenshots identical
+- TypeScript checking passed
+- Production build passed
+
+51 legacy view scripts remain intentionally
+preserved according to the previous report.
+
+Treat these as historical verification results.
+
+Verify the actual current implementation and
+preserve all previously successful functionality.
+
+==================================================
+3. AUTHORIZED PHASE 3.3B SCOPE
+==================================================
+
+Migrate the following existing implementations
+into genuine React + TypeScript components:
+
+- Shared application layouts
+- Sidebar
+- Navigation bar
+- Mobile navigation
+- Navigation menus
+- Dashboard-specific layouts
+- All five role-specific dashboards
+- Student ERP dashboard
+- Student LMS dashboard
+- Shared dashboard cards
+- Statistics and summary widgets
+- Dashboard charts
+- Shared notification interfaces
+- Shared modal infrastructure
+- Shared confirmation dialogs
+- Shared toast infrastructure
+- Existing reusable table components
+- Shared loading indicators
+- Shared empty states
+- Shared reusable controls
+- Existing shared UI components discovered
+  during source inspection
+
+Only migrate components and functionality that
+actually exist in the current application.
+
+Do not introduce new UI components solely because
+they appear in this illustrative scope.
+
+OUTSIDE THE CURRENT SCOPE:
+
+- Individual ERP module content
+- Individual LMS module content
+- Complete migration of all remaining views
+- Backend modernization
+- Database migration
+- Application redesign
+- New feature development
+- Final legacy cleanup
+
+Individual module contents belong to Phase 3.3C
+and Phase 3.3D.
+
+==================================================
+4. GIT AND PROJECT PROTECTION
+==================================================
+
+I am intentionally working on the existing main branch.
+
+Working on main is explicitly authorized.
+
+Perform an in-place migration within the current
+project directory.
+
+- Do not create another Git branch.
+- Do not switch branches.
+- Do not create a duplicate application.
+- Do not stage files.
+- Do not commit.
+- Do not push.
+- Do not reset or restore files.
+- Do not perform destructive Git operations.
+- Do not deploy.
+- Do not expose the application publicly.
+
+Read-only Git inspection is permitted.
+
+Inspect Git status before implementation.
+
+Preserve all previous modified and untracked files.
+
+Pay particular attention to preserving uncommitted
+changes from Phase 3.1, Phase 3.2 and Phase 3.3A.
+
+Preserve:
+
+- Existing React implementations
+- Existing TypeScript services
+- Existing utilities
+- Original application assets
+- Existing CSS files
+- Backend implementations
+- Firebase configuration
+- Migration documentation
+- Existing automated tests
+- Original baseline evidence
+- Backup directories
+- Environment files
+
+Do not prematurely delete original source files.
+
+==================================================
+5. ABSOLUTE VISUAL PRESERVATION
+==================================================
+
+The existing website design must remain unchanged.
+
+This phase must reproduce the existing visual
+interface using React components.
+
+DO NOT:
+
+- Redesign the application.
+- Improve the existing visual design.
+- Modernize the visual appearance.
+- Introduce new colours.
+- Replace fonts.
+- Change font sizes or weights.
+- Change margins or padding.
+- Change component dimensions.
+- Modify existing responsive breakpoints.
+- Change dashboard layouts.
+- Redesign sidebar or navbar.
+- Change icons.
+- Change branding.
+- Change animations or transitions.
+- Replace existing CSS.
+- Introduce Tailwind CSS.
+- Introduce Material UI, Shadcn or Bootstrap.
+- Introduce any new UI framework.
+- Rewrite existing CSS for convenience.
+- Change user-facing text.
+- Introduce unrelated accessibility or design changes.
+
+Preserve existing:
+
+- DOM hierarchy where required
+- CSS class names
+- Element IDs
+- CSS selectors
+- CSS variables
+- CSS loading order
+- Inline styling behaviour
+- Fonts
+- Icons
+- Images
+- Backgrounds
+- Gradients
+- Shadows
+- Borders
+- Hover effects
+- Focus behaviour
+- Active states
+- Scroll behaviour
+- Dropdown positioning
+- Modal positioning
+- Z-index behaviour
+- Mobile layouts
+- Tablet layouts
+- Dark and light themes where implemented
+- Existing accessibility attributes
+
+Avoid unnecessary React wrapper elements.
+
+Use React Fragments where appropriate.
+
+Existing stylesheets should remain unchanged wherever
+technically possible.
+
+If an unavoidable CSS modification is required,
+document its exact reason and verify that it does
+not introduce visual changes.
+
+==================================================
+6. STAGE A — SHARED UI AND DASHBOARD INVENTORY
+==================================================
+
+Inspect the existing implementation of:
+
+- Application layouts
+- Navigation interfaces
+- Sidebar and navbar rendering
+- Existing dashboard controllers
+- Existing shared UI utilities
+- Dashboard data sources
+- Chart integrations
+- Modal implementations
+- Notification components
+- Responsive navigation behaviour
+- Legacy view compatibility boundaries
+
+Identify every role-specific dashboard using actual
+application routes and source files.
+
+Do not assume dashboard names or role structures.
+
+Create or update the existing:
+
+migration-docs/UI_MIGRATION_STATUS.md
+
+For each component, record:
+
+- Original implementation
+- Existing source filename
+- Target React component
+- Existing callers
+- Existing event handlers
+- Existing CSS dependencies
+- Existing service dependencies
+- Existing data subscriptions
+- Existing lifecycle behaviour
+- Migration status
+- Runtime integration status
+- Verification status
+
+Determine the safest implementation order.
+
+Do not perform unnecessary full-project analysis.
+
+Continue directly into implementation.
+
+==================================================
+7. STAGE B — SHARED REACT LAYOUTS
+==================================================
+
+Migrate the existing shared application layout
+implementations to React TSX.
+
+Reuse the React application shell established
+during Phase 3.3A.
+
+Preserve:
+
+- Existing page structure
+- Header positioning
+- Sidebar positioning
+- Main content positioning
+- Dashboard content containers
+- Navigation boundaries
+- Content scrolling behaviour
+- Fixed and sticky positioning
+- Responsive layout behaviour
+- Content width and height calculations
+- Existing mobile layout transitions
+- Existing layout-specific CSS selectors
+
+Create reusable layout components where existing
+implementations genuinely share structure.
+
+Do not force unrelated role layouts into a single
+generic design.
+
+Preserve role-specific layout differences.
+
+React must own the migrated layout elements.
+
+Remaining legacy module views must continue rendering
+inside isolated legacy content containers.
+
+Do not allow React and legacy JavaScript to compete
+for ownership of the same DOM subtree.
+
+==================================================
+8. STAGE C — SIDEBAR MIGRATION
+==================================================
+
+Convert the complete existing sidebar implementation
+into genuine React + TypeScript components.
+
+Preserve all existing:
+
+- Sidebar dimensions
+- Logo and branding
+- Menu items
+- Menu ordering
+- Menu categories
+- Nested navigation
+- Collapsible sections
+- Expand and collapse behaviour
+- Active route highlighting
+- Selected menu indicators
+- Icons
+- Notification badges
+- Role-specific visibility
+- Workspace-specific visibility
+- Existing permission-based visibility
+- Hover effects
+- Tooltips
+- Scrolling behaviour
+- Mobile drawer behaviour
+- Existing animation timing
+- Existing collapsed-state persistence
+- User information
+- Logout controls
+
+Use the TypeScript routing and authorization logic
+already established during Phase 3.3A.
+
+Do not create a competing navigation system.
+
+Do not duplicate route authorization logic.
+
+Preserve every existing menu destination.
+
+Ensure active navigation state remains synchronized
+during:
+
+- Direct URL navigation
+- Page refresh
+- Browser back navigation
+- Browser forward navigation
+- Workspace switching
+- Role-specific redirects
+- Login
+- Logout
+
+Verify all five application roles.
+
+==================================================
+9. STAGE D — NAVBAR AND MOBILE NAVIGATION
+==================================================
+
+Convert the existing navbar and associated navigation
+controls into React TSX.
+
+Preserve all applicable existing functionality:
+
+- Page titles
+- Breadcrumbs
+- Search controls
+- Profile information
+- Profile dropdowns
+- Account controls
+- Notifications
+- Notification counts
+- Workspace switching
+- Theme controls
+- Mobile hamburger menu
+- Sidebar toggles
+- Logout actions
+- Existing shortcut buttons
+
+Preserve the exact existing UI and interaction
+behaviour.
+
+Maintain:
+
+- Outside-click behaviour
+- Escape-key behaviour
+- Focus handling
+- Dropdown placement
+- Active states
+- Existing keyboard interactions
+- Touch interaction behaviour
+- Mobile overlays
+- Body scroll locking
+- Overlay cleanup
+- Menu closing after navigation
+
+Avoid duplicate global event listeners.
+
+Avoid competing document click handlers between
+React and legacy implementations.
+
+Ensure that opening and closing menus repeatedly
+does not create stale event handlers.
+
+==================================================
+10. STAGE E — SHARED REACT COMPONENTS
+==================================================
+
+Identify genuinely shared or repeated UI patterns.
+
+Migrate appropriate existing UI implementations into
+reusable React components.
+
+Examples where already implemented:
+
+- Dashboard cards
+- Statistics cards
+- Summary widgets
+- Status badges
+- Buttons
+- Shared dropdowns
+- Shared tables
+- Shared pagination controls
+- Loading indicators
+- Empty states
+- Error states
+- Confirmation dialogs
+- Modal containers
+- Toast messages
+- Shared notification interfaces
+- Shared form controls
+
+Use strictly typed component props.
+
+Preserve existing:
+
+- Component appearance
+- DOM structure
+- Existing CSS classes
+- Existing IDs where required
+- Interaction behaviour
+- Disabled states
+- Loading states
+- Error messages
+- Existing validation behaviour
+- Existing formatting
+- Native browser behaviour
+
+Do not introduce a new design system.
+
+Do not create generic abstractions unnecessarily.
+
+Do not force visually or functionally different
+components into one implementation.
+
+Do not migrate every module-specific table, form
+or modal during this phase.
+
+Module-specific implementations belong to
+Phase 3.3C and Phase 3.3D.
+
+==================================================
+11. STAGE F — MODALS, TOASTS AND NOTIFICATIONS
+==================================================
+
+Migrate existing shared modal and notification
+infrastructure into React-compatible implementations.
+
+Preserve:
+
+- Existing modal invocation behaviour
+- Modal sizes
+- Modal content positioning
+- Confirmation callbacks
+- Cancellation callbacks
+- Return values
+- Promise resolution behaviour
+- Backdrop behaviour
+- Keyboard controls
+- Focus restoration
+- Existing closing animations
+- Toast positioning
+- Toast ordering
+- Toast duration
+- Notification display
+- Notification unread counts
+- Existing read receipt behaviour
+
+Preserve compatibility with legacy JavaScript views
+that still invoke shared modal and toast functions.
+
+Provide minimal typed compatibility bridges where
+required.
+
+Do not break existing global invocation contracts.
+
+Avoid duplicate modal roots.
+
+Avoid duplicate notifications.
+
+Avoid duplicate read receipts or unintended
+Firestore writes.
+
+Ensure timers, callbacks, event listeners and
+temporary DOM elements are cleaned up correctly.
+
+Do not rewrite notification business services.
+
+==================================================
+12. STAGE G — ROLE-SPECIFIC DASHBOARD MIGRATION
+==================================================
+
+Migrate every existing role-specific dashboard into
+genuine React + TypeScript components.
+
+Identify all dashboards from the actual route and
+controller inventory.
+
+Include both student ERP and LMS dashboard variants
+where implemented.
+
+Migrate one dashboard or logically related dashboard
+group at a time.
+
+For every dashboard:
+
+1. Inspect the complete original implementation.
+2. Identify all existing business services.
+3. Identify all Firestore operations.
+4. Identify all dashboard calculations.
+5. Identify interactive controls.
+6. Identify event handlers and initialization logic.
+7. Identify existing charts and widgets.
+8. Identify role-specific conditions.
+9. Convert markup to React TSX.
+10. Convert dashboard-specific event handling.
+11. Integrate existing TypeScript services.
+12. Preserve asynchronous execution behaviour.
+13. Verify dashboard functionality.
+14. Compare against the original visual baseline.
+15. Update migration documentation.
+
+Preserve all existing dashboard elements including:
+
+- Summary cards
+- Statistical counters
+- Charts
+- Quick actions
+- Navigation shortcuts
+- Recent activity
+- Attendance summaries
+- Academic information
+- Timetable summaries
+- Assignment summaries
+- Examination summaries
+- Leave summaries
+- Announcements
+- Notification panels
+- Role-specific widgets
+- Existing data visualizations
+
+Only migrate elements that actually exist.
+
+Do not introduce new dashboard functionality.
+
+Do not redesign dashboards.
+
+Do not change existing widget order.
+
+Do not change calculations or aggregation behaviour.
+
+Do not replace real data with placeholder values.
+
+Do not remove existing mock datasets where they
+remain part of documented application behaviour.
+
+==================================================
+13. DASHBOARD DATA AND BUSINESS LOGIC
+==================================================
+
+Reuse the 43 migrated TypeScript business services.
+
+Preserve existing:
+
+- Service method calls
+- Data-fetching conditions
+- Query execution timing
+- Loading behaviour
+- Refresh behaviour
+- Real-time subscription behaviour
+- Record ordering
+- Filtering
+- Sorting
+- Date formatting
+- Timezone handling
+- Numeric formatting
+- Percentage calculations
+- Rounding behaviour
+- Missing data handling
+- Error handling
+- Existing fallback behaviour
+
+Do not rewrite service implementations unless a
+minimal integration correction is technically required.
+
+If dashboards contain direct Firestore operations,
+migrate those operations faithfully while preserving
+their exact existing semantics.
+
+Do not introduce new database queries.
+
+Do not change document paths, query filters,
+pagination, limits, ordering or data models.
+
+Do not introduce additional database operations
+because of React rerendering.
+
+Prevent:
+
+- Duplicate data requests
+- Duplicate snapshot listeners
+- Duplicate writes
+- Infinite rendering loops
+- Stale asynchronous responses
+- Stale dashboard information after logout
+- Previous user's data appearing after account changes
+- State updates after unmount
+- Incorrect dashboard initialization order
+
+Preserve existing refresh and subscription behaviour.
+
+Do not introduce a new caching architecture.
+
+==================================================
+14. STAGE H — DASHBOARD CHART MIGRATION
+==================================================
+
+Preserve existing chart libraries and versions.
+
+Do not replace Chart.js or another existing charting
+library unnecessarily.
+
+Integrate existing charts into React components
+using appropriate refs and lifecycle management.
+
+Preserve:
+
+- Chart types
+- Chart dimensions
+- Existing datasets
+- Dataset ordering
+- Labels
+- Colours
+- Legends
+- Axis configuration
+- Tooltips
+- Animation behaviour
+- Responsive behaviour
+- Existing calculations
+- Chart loading and empty states
+- Existing interaction callbacks
+
+Ensure chart instances are correctly initialized,
+updated and destroyed.
+
+Prevent:
+
+- Duplicate chart instances
+- Canvas reuse errors
+- Duplicate event listeners
+- Memory leaks
+- Unexpected chart resets
+- Unnecessary chart recreation
+- Incorrect chart dimensions after navigation
+
+Verify charts after repeated navigation, role changes,
+workspace switching and viewport resizing.
+
+Do not introduce new charting dependencies.
+
+==================================================
+15. LEGACY VIEW COMPATIBILITY
+==================================================
+
+Individual ERP and LMS module views remain legacy
+implementations until their authorized phases.
+
+Preserve the legacy hosting infrastructure established
+during Phase 3.3A.
+
+Ensure compatibility between:
+
+- React application shell
+- React layouts
+- React navigation components
+- React dashboards
+- React shared UI components
+- Remaining legacy view controllers
+- Existing TypeScript business services
+
+React should own migrated application layouts
+and dashboard content.
+
+Legacy implementations should only own explicitly
+isolated legacy view containers.
+
+Do not allow existing legacy code to overwrite
+React-managed DOM elements.
+
+Preserve compatibility with existing:
+
+- Global functions
+- Navigation callbacks
+- Modal invocation APIs
+- Toast invocation APIs
+- Existing view lifecycle methods
+- Existing service references
+- DOM queries required by legacy modules
+
+Prevent React rerenders from unnecessarily destroying
+mounted legacy views or resetting their form state.
+
+Verify that existing legacy modules continue working
+after migration of the surrounding UI.
+
+When a dashboard is successfully migrated, ensure
+its original legacy controller is no longer executing
+alongside the migrated implementation.
+
+Do not delete original source files prematurely.
+
+Document every temporary compatibility mechanism
+and its intended removal phase.
+
+==================================================
+16. GENUINE REACT MIGRATION REQUIREMENTS
+==================================================
+
+All migrated UI must use genuine React TSX.
+
+Do not classify the following as successful migration:
+
+- Wrapping legacy HTML strings inside React.
+- Rendering entire dashboards through innerHTML.
+- Using dangerouslySetInnerHTML for migrated layouts
+  or dashboard content.
+- Loading original dashboard controllers unchanged
+  inside newly created React components.
+- Renaming JavaScript files to TSX.
+- Creating React wrappers that delegate complete
+  rendering to legacy JavaScript.
+- Retaining inline JavaScript event attributes in
+  newly migrated React components.
+
+Temporary legacy rendering is permitted exclusively
+inside designated legacy compatibility boundaries.
+
+Use:
+
+- React functional components
+- Typed component props
+- Appropriate React state
+- Existing TypeScript services
+- Appropriate hooks
+- Explicit event handlers
+- Proper lifecycle cleanup
+- Stable keys and component identity
+- Typed callback contracts
+
+Avoid:
+
+- Widespread any
+- @ts-ignore
+- @ts-nocheck
+- Unsafe type assertions
+- Disabling strict TypeScript
+- Unnecessary dependencies
+- Unnecessary state management libraries
+- Excessive component abstraction
+- Duplicate global state
+- Unnecessary useEffect dependencies
+
+Do not disable React development safeguards to
+conceal lifecycle problems.
+
+==================================================
+17. BACKEND AND DATABASE PROTECTION
+==================================================
+
+Preserve Firebase 10.8.1 Compat integration.
+
+Preserve existing Firebase configuration.
+
+Do not modify:
+
+- Firestore schemas
+- Firestore security rules
+- Firestore indexes
+- Firebase Storage rules
+- Authentication providers
+- Firebase Hosting configuration
+- Existing backend APIs
+- Cloud Functions
+- Cloudflare Worker implementation
+- Environment variables
+- Production credentials
+
+Do not introduce PostgreSQL, Supabase, Prisma
+or another database technology.
+
+Do not perform production testing.
+
+All automated database verification must use
+isolated Firebase emulators or isolated test doubles.
+
+Confirm safe isolation before executing workflows.
+
+Prevent live operations involving:
+
+- Production authentication
+- Production database reads and writes
+- Account provisioning
+- External Worker submissions
+- Push notifications
+- Firebase Storage
+- Automated background operations
+- Database seeders
+
+Do not start ngrok or public tunnels.
+
+If safe testing is unavailable, mark the relevant
+integration as unverified.
+
+Continue independent implementation work.
+
+==================================================
+18. REGRESSION TESTING
+==================================================
+
+Use the existing testing infrastructure:
+
+tests/migration/
+
+Preserve all previously established verification:
+
+- 101 existing regression checks
+- 178 utility equivalence checks
+- 9 service verification groups
+- 28 shell and asynchronous checks
+
+Execute all applicable existing tests.
+
+Do not weaken or remove test assertions.
+
+Add targeted regression tests for newly migrated
+React components and dashboard interactions.
+
+Verify:
+
+APPLICATION SHELL
+
+- Existing React root initialization
+- Login and logout
+- Session restoration
+- Role-based navigation
+- Protected routes
+- ERP/LMS switching
+
+SIDEBAR AND NAVIGATION
+
+- Menu visibility
+- Active menu highlighting
+- Sidebar collapse and expansion
+- Dropdown interactions
+- Mobile drawer interactions
+- Direct route navigation
+- Browser back and forward
+- Refresh behaviour
+- Existing role restrictions
+
+DASHBOARDS
+
+- All five application roles
+- Student ERP dashboard
+- Student LMS dashboard
+- Correct dashboard data
+- Dashboard calculations
+- Quick actions
+- Dashboard navigation
+- Existing charts
+- Loading states
+- Error states
+- Empty states
+- Existing refresh behaviour
+- Existing real-time updates
+
+SHARED COMPONENTS
+
+- Modal opening and closing
+- Confirmation and cancellation
+- Toast invocation
+- Notification display
+- Shared table interactions
+- Keyboard navigation
+- Existing form behaviour
+
+LEGACY COMPATIBILITY
+
+- Representative remaining ERP modules
+- Representative remaining LMS modules
+- Repeated dashboard-to-module navigation
+- Legacy form state preservation
+- Existing global callback compatibility
+- Listener cleanup
+
+TECHNICAL VERIFICATION
+
+- npm run typecheck
+- npm run build
+- npm run dev
+- npm run preview
+- Browser console errors
+- React warnings
+- Duplicate event handlers
+- Duplicate Firebase requests
+- Chart lifecycle errors
+- Memory leaks
+- Missing assets
+- Broken routes
+
+Verify all 85 previously established role-route
+combinations where safely executable.
+
+Run targeted verification after individual batches.
+
+Run complete applicable regression verification
+before declaring Phase 3.3B complete.
+
+Fix migration-introduced regressions.
+
+Do not fix unrelated existing issues.
+
+==================================================
+19. VISUAL REGRESSION TESTING
+==================================================
+
+Visual equivalence is a critical acceptance criterion
+for Phase 3.3B.
+
+Use the existing stabilized reference:
+
+migration-docs/baseline-post-stabilization/
+
+Compare original and migrated screenshots across
+all seven established viewport sizes.
+
+Prioritize:
+
+- All role dashboards
+- Student ERP dashboard
+- Student LMS dashboard
+- Shared application layouts
+- Sidebar expanded state
+- Sidebar collapsed state
+- Navbar
+- Mobile navigation
+- Dropdowns
+- Modals
+- Notifications
+- Dashboard charts
+- Dashboard cards
+- Representative legacy module layouts
+
+Use targeted screenshot comparisons throughout
+individual implementation batches.
+
+At final verification, perform the complete applicable
+893-screenshot baseline comparison because the migrated
+shared layouts may affect every application route.
+
+Do not regenerate the original baseline.
+
+Store migrated screenshots and comparison evidence
+separately.
+
+Use consistent test fixtures, browser settings,
+viewport sizes and application states.
+
+Account for known dynamic differences involving:
+
+- Dates and times
+- Changing record order
+- Transition timing
+- Chart animations
+- Asynchronous data arrival
+
+Wait for relevant transitions and rendering to
+settle before comparing static states.
+
+Investigate meaningful differences.
+
+Do not hide visual regressions through:
+
+- Broad screenshot masking
+- Excessive comparison thresholds
+- Removing failing comparisons
+- Replacing original reference screenshots
+
+Do not treat every screenshot comparison as an
+automatic verification pass.
+
+Report separately:
+
+- Screenshots compared
+- Identical screenshots
+- Dynamic differences
+- Confirmed visual regressions
+- Corrected regressions
+- Remaining unexplained discrepancies
+- Untested states
+
+==================================================
+20. PRESERVE PREVIOUS STABILIZATION WORK
+==================================================
+
+Preserve all previously verified fixes from
+Phase 2.5 and Phase 2.6.
+
+Preserve the existing behaviour of:
+
+- Student attendance access
+- Student quiz access
+- Quiz submission history
+- Quiz submission privacy
+- Leave balance handling
+- Academic record persistence
+- Existing report generation
+- Previously corrected rendering issues
+
+Preserve documented existing limitations.
+
+The previous report identified existing concerns
+involving asynchronous exam-result handling and
+pending dashboard reads during immediate logout.
+
+Do not perform unrelated fixes for these issues.
+
+Ensure the React migration does not introduce
+additional occurrences or worsen existing behaviour.
+
+Document newly discovered unrelated issues separately.
+
+Do not create additional stabilization phases.
+
+==================================================
+21. CHECKPOINT AND INTERRUPTION RECOVERY
+==================================================
+
+This phase may span multiple usage windows.
+
+Work in incremental, manageable implementation batches.
+
+Maintain frequent persistent checkpoints.
+
+Update the following after every meaningful batch:
+
+- migration-docs/MIGRATION_STATUS.md
+- migration-docs/UI_MIGRATION_STATUS.md
+- migration-docs/SESSION_HANDOFF.md
+
+Use the following internal checkpoint structure:
+
+CHECKPOINT 1
+Shared UI and dashboard dependency inventory.
+
+CHECKPOINT 2
+Shared React application layouts.
+
+CHECKPOINT 3
+Sidebar and navigation interfaces.
+
+CHECKPOINT 4
+Navbar and mobile navigation.
+
+CHECKPOINT 5
+Shared reusable components.
+
+CHECKPOINT 6
+Modal, toast and notification infrastructure.
+
+CHECKPOINT 7
+First role-specific dashboard migration.
+
+CHECKPOINT 8
+Remaining dashboards, with a separate persistent
+checkpoint after each dashboard.
+
+CHECKPOINT 9
+Dashboard charts and lifecycle verification.
+
+CHECKPOINT 10
+Legacy module compatibility verification.
+
+CHECKPOINT 11
+Complete regression and visual verification.
+
+Adjust implementation order where actual dependencies
+require it.
+
+These checkpoints are progress records, not mandatory
+stopping points.
+
+After each checkpoint, record:
+
+- Completed implementations
+- Created files
+- Modified files
+- Migrated components
+- Migrated dashboards
+- Remaining legacy controllers
+- Active runtime implementations
+- Compatibility bridges
+- Tests executed
+- Verification results
+- Pending verification
+- Known discrepancies
+- Partially completed work
+- Exact next implementation steps
+
+Use accurate status categories:
+
+- NOT STARTED
+- IN PROGRESS
+- MIGRATED BUT UNVERIFIED
+- MIGRATED AND VERIFIED
+- PARTIALLY MIGRATED
+- BLOCKED
+- LEGACY AND INTENTIONALLY PRESERVED
+
+Ensure the application remains runnable at meaningful
+checkpoints wherever practical.
+
+Save actual implementation changes directly to files.
+
+Do not rely on receiving advance warning before
+usage exhaustion.
+
+Ensure that a fresh Codex session can resume safely
+using the working tree and migration documentation.
+
+If interrupted during a checkpoint, the next session
+must be able to identify unfinished implementation.
+
+==================================================
+22. CONTEXT AND USAGE EFFICIENCY
+==================================================
+
+Minimize unnecessary context consumption without
+compromising migration quality.
+
+Avoid:
+
+- Repeated project-wide analysis
+- Repeated reading of unchanged documentation
+- Excessive terminal output
+- Printing entire source files unnecessarily
+- Repeated dependency installation
+- Repeated full screenshot generation
+- Repeating completed verification unnecessarily
+- Excessive progress explanations
+- Duplicate documentation
+
+Use targeted source inspection and concise test
+output wherever practical.
+
+Do not sacrifice correctness to reduce usage.
+
+Keep progress messages concise.
+
+Keep detailed implementation evidence inside
+migration documentation.
+
+If conversation context is compacted, preserve
+all previous requirements and continue the active
+migration.
+
+Do not restart completed work.
+
+==================================================
+23. FINAL COMPLETENESS AUDIT
+==================================================
+
+Before completing Phase 3.3B, verify:
+
+- React owns all successfully migrated layouts.
+- React owns migrated sidebar and navbar components.
+- All five role dashboards are accounted for.
+- Both student workspace dashboards are accounted for.
+- Migrated dashboards use actual React TSX.
+- Existing TypeScript business services remain active.
+- No duplicate dashboard implementation is executing.
+- Existing dashboard data remains equivalent.
+- Existing navigation remains functional.
+- Remaining legacy modules continue to function.
+- Existing role permissions remain unchanged.
+- Existing CSS remains preserved.
+- Previous migration phases remain functional.
+- No unrelated features were introduced.
+- No backend or database modifications occurred.
+
+Reconcile the original 51 remaining legacy view
+scripts against the current implementation.
+
+Report separately:
+
+- Newly migrated views
+- Original files retained only for reference
+- Remaining active legacy views
+- Inactive legacy views
+- Partially migrated views
+- Blocked implementations
+
+Do not calculate migration completion using file
+counts alone.
+
+Do not claim completion based solely on successful
+compilation or production builds.
+
+==================================================
+24. FINAL DELIVERABLES
+==================================================
+
+Create:
+
+migration-docs/PHASE_3_3B_REPORT.md
+
+Create machine-readable verification evidence:
+
+migration-docs/PHASE_3_3B_VERIFICATION.json
+
+Include:
+
+- Shared layout migration status
+- Sidebar migration status
+- Navbar migration status
+- Mobile navigation migration status
+- Shared component inventory
+- Dashboard migration status by role
+- Student workspace dashboard status
+- Chart migration status
+- Shared modal migration status
+- Notification interface status
+- Original-to-migrated file mappings
+- Remaining legacy view scripts
+- Temporary compatibility mechanisms
+- TypeScript verification results
+- Production build results
+- Existing regression results
+- New React component test results
+- Role-route verification results
+- Screenshot comparison results
+- Identified visual differences
+- Remaining limitations
+- Unverified integrations
+- Files created and modified
+- Readiness for Phase 3.3C
+
+Update all relevant tracking and handoff documents.
+
+Review Git diff and untracked files.
+
+Report any unexpected changes to protected files.
+
+Provide a concise final completion summary.
+
+==================================================
+25. EXECUTION AUTHORITY
+==================================================
+
+PHASE 3.3B IS FULLY AUTHORIZED.
+
+Start implementation immediately after restoring
+the required context.
+
+Continue autonomously through all approved stages
+and checkpoints.
+
+Do not ask for approval after every component.
+
+Do not ask for approval after every dashboard.
+
+Do not stop after completing layouts.
+Do not stop after completing sidebar migration.
+Do not stop after migrating one dashboard.
+Do not stop after creating shared components.
+
+Continue until the complete authorized scope has
+been implemented and verified, or a genuine blocker
+prevents further progress.
+
+If a particular component is blocked, continue
+independent migration work.
+
+Only request my intervention when:
+
+- Existing functionality must change.
+- An intentional visual change becomes necessary.
+- Protected backend resources require modification.
+- Database or security-rule changes are required.
+- A destructive operation requires authorization.
+- A genuine technical decision cannot be resolved
+  from the existing implementation.
+
+Do not expand the scope.
+
+Do not begin Phase 3.3C.
+Do not begin Phase 3.3D.
+Do not perform final legacy cleanup.
+
+DO NOT COMMIT.
+DO NOT PUSH.
+DO NOT DEPLOY.
+
+STOP AFTER PHASE 3.3B.
+```
+
+## Phase 3.3A authorization
+
+The scope below supersedes earlier stopping points. The resume request directs completion of interrupted verification on the existing working tree, preserving all prior work and restrictions. Stop after 3.3A. No Git mutations, public tunnel, deployment, cleanup or Phase 3.3B.
+
+```text
+# CAMPUSONE — PHASE 3.3A
+# REACT APPLICATION SHELL, LOGIN AND ROUTING MIGRATION
+
+Phase 3.1 and Phase 3.2 have been completed.
+
+PHASE 3.3A IS EXPLICITLY APPROVED.
+
+Continue the existing CampusOne ERP + LMS migration
+from vanilla JavaScript to React + TypeScript + Vite.
+
+This phase begins the actual React UI migration.
+
+Preserving existing visual appearance, functionality
+and application behaviour is the highest priority.
+
+==================================================
+1. RESTORE MIGRATION CONTEXT
+==================================================
+
+Read the following documentation as required:
+
+- migration-docs/SESSION_HANDOFF.md
+- migration-docs/MIGRATION_RULES.md
+- migration-docs/MIGRATION_STATUS.md
+- migration-docs/MIGRATION_PLAN.md
+- migration-docs/PHASE_3_1_REPORT.md
+- migration-docs/PHASE_3_2_REPORT.md
+- migration-docs/SERVICE_MIGRATION_STATUS.md
+
+Use the authoritative application baseline:
+
+migration-docs/baseline-post-stabilization/
+
+Inspect the current working tree.
+
+Preserve every existing implementation from previous
+phases, including all uncommitted changes.
+
+Do not repeat previous architectural analysis.
+Do not recreate existing project infrastructure.
+Do not reinstall dependencies unnecessarily.
+
+==================================================
+2. CURRENT VERIFIED FOUNDATION
+==================================================
+
+Phase 3.1 and Phase 3.2 reported:
+
+- React 19.3.1
+- React DOM 19.3.1
+- TypeScript 7.1.2
+- Vite 8.4.6
+- Strict TypeScript configuration
+- 3 migrated shared utilities
+- 43/43 active business services migrated
+- Firebase integration migrated
+- Authentication services migrated
+- Session management migrated
+- 101/101 regression checks passed
+- 178/178 utility equivalence checks passed
+- 9/9 service equivalence batches passed
+- 5/5 role dashboards verified
+- Production build passed
+- TypeScript checking passed
+
+The established visual baseline includes:
+
+- 893 screenshots
+- 85 role-route combinations
+- 7 viewport sizes
+- 5 application roles
+
+Preserve all previously verified implementations.
+
+Do not rewrite migrated services unnecessarily.
+
+==================================================
+3. PHASE 3.3 MIGRATION ROADMAP
+==================================================
+
+PHASE 3.3A — CURRENT TASK
+
+- React application root
+- Application bootstrap
+- Login UI
+- Authentication-driven rendering
+- Routing implementation
+- Navigation logic
+- Protected route handling
+- ERP/LMS workspace switching
+- Legacy view compatibility
+
+PHASE 3.3B — FUTURE TASK
+
+- Shared React UI components
+- Sidebar and navbar implementations
+- Shared layouts
+- Modals and reusable components
+- Role-specific dashboards
+
+PHASE 3.3C — FUTURE TASK
+
+- Individual ERP modules
+- Academic management
+- Attendance
+- Examinations
+- Administration
+- Other ERP functionality
+
+PHASE 3.3D — FUTURE TASK
+
+- LMS modules
+- Remaining application views
+- Remaining view-level interactions
+- UI migration completeness verification
+
+ONLY PHASE 3.3A IS AUTHORIZED.
+
+Do not begin Phase 3.3B, 3.3C or 3.3D.
+
+==================================================
+4. GIT AND PROJECT PROTECTION
+==================================================
+
+I am intentionally working on the existing main branch.
+
+Working on main is explicitly authorized.
+
+- Do not create another branch.
+- Do not switch branches.
+- Do not create a duplicate application.
+- Do not stage files.
+- Do not commit.
+- Do not push.
+- Do not reset, restore or clean files.
+- Do not perform Git state-changing operations.
+- Do not deploy anything.
+
+Read-only Git inspection is permitted.
+
+Inspect Git status before implementation.
+
+Preserve all existing modified and untracked files
+from previous migration phases.
+
+Preserve:
+
+- Previous TypeScript implementations
+- Existing migration documentation
+- Baseline screenshots
+- Testing infrastructure
+- Existing backup directories
+- Original assets
+- Backend files
+- Firebase configuration
+- Environment files
+
+Do not prematurely delete original application files.
+
+==================================================
+5. ABSOLUTE UI PRESERVATION
+==================================================
+
+The migrated application must visually reproduce
+the existing application as accurately as possible.
+
+DO NOT:
+
+- Redesign any interface.
+- Improve or modernize the visual appearance.
+- Introduce new components with different styling.
+- Change existing colours.
+- Change typography.
+- Change margins or padding.
+- Change spacing.
+- Change animations.
+- Change transitions.
+- Change responsive breakpoints.
+- Change existing icons.
+- Change existing branding.
+- Change user-facing text.
+- Modify existing CSS unnecessarily.
+- Replace existing CSS with Tailwind.
+- Introduce another UI framework.
+
+Preserve existing:
+
+- DOM hierarchy wherever required for compatibility
+- CSS class names
+- Element IDs
+- CSS selectors
+- CSS variables
+- CSS loading order
+- Existing stylesheets
+- Fonts and assets
+- Existing mobile behaviour
+- Hover and focus behaviour
+- Scroll behaviour
+- Loading and empty states
+- Accessibility attributes
+
+Avoid unnecessary wrapper elements that could
+introduce layout differences.
+
+React conversion must not cause intentional visual
+changes.
+
+==================================================
+6. STAGE A — APPLICATION SHELL ANALYSIS
+==================================================
+
+Inspect the existing application initialization,
+especially js/app.js and related dependencies.
+
+Identify:
+
+- Application entry point
+- Application root element
+- Startup sequence
+- Initialization dependencies
+- Authentication observers
+- Session restoration
+- Existing router
+- Hash change handlers
+- Route authorization
+- Role-based navigation
+- Dashboard layout initialization
+- Existing view rendering lifecycle
+- Existing afterRender implementations
+- Global event handlers
+- Listener registration and cleanup
+- ERP/LMS workspace switching
+- Browser storage dependencies
+
+Distinguish responsibilities belonging to:
+
+- Migrated TypeScript services
+- Application shell
+- Authentication UI
+- Navigation and routing
+- Legacy view controllers
+- Future shared React components
+
+Create a concise migration checklist.
+
+Do not repeat complete repository analysis.
+
+Continue immediately into implementation.
+
+==================================================
+7. STAGE B — REACT APPLICATION ROOT
+==================================================
+
+Implement the genuine React application entry point
+using React, TypeScript and TSX.
+
+Establish an appropriate structure using the existing
+Phase 3.1 architecture.
+
+Possible components include:
+
+- App.tsx
+- ApplicationShell.tsx
+- AuthBoundary.tsx
+- LoginView.tsx
+- RouteController.tsx
+- WorkspaceController.tsx
+- LegacyViewHost.tsx
+
+Adapt filenames and structure to actual dependencies.
+
+Avoid unnecessary abstractions.
+
+Requirements:
+
+- Initialize React correctly.
+- Preserve the existing application root ID.
+- Preserve initial application loading behaviour.
+- Preserve initialization dependency order.
+- Preserve existing Firebase initialization.
+- Preserve existing session restoration.
+- Preserve current startup error behaviour.
+- Preserve original loading indicators.
+
+React must become the active application shell.
+
+Do not initialize competing application roots.
+
+Do not allow legacy code and React to independently
+control the same DOM subtree.
+
+Ensure existing global scripts do not initialize
+the application a second time.
+
+Avoid duplicate event listeners and side effects.
+
+Do not disable React development safeguards merely
+to hide lifecycle problems.
+
+==================================================
+8. STAGE C — LOGIN UI MIGRATION
+==================================================
+
+Convert the existing login interface into genuine
+React TSX components.
+
+Preserve the exact existing:
+
+- Login page layout
+- Branding
+- Logos
+- Background
+- Input fields
+- Form structure
+- Password visibility controls
+- Buttons
+- Icons
+- Validation messages
+- Loading states
+- Error messages
+- Existing login options
+- Existing password workflows
+- Keyboard submission behaviour
+- Mobile responsiveness
+
+Migrate existing login interactions to React event
+handlers and state management.
+
+Reuse the authentication services migrated during
+Phase 3.2.
+
+Do not rewrite authentication business logic.
+
+Do not introduce additional authentication providers.
+
+Do not change:
+
+- Authentication credentials handling
+- Login validation rules
+- Login persistence
+- Password reset behaviour
+- Forced password change behaviour
+- Permission handling
+- Existing redirects
+- Existing session expiration behaviour
+
+Prevent duplicate login submissions.
+
+Prevent duplicate authentication observers.
+
+Preserve existing browser autofill behaviour.
+
+Verify login, logout and session restoration for
+all existing roles using isolated testing.
+
+Do not perform production authentication tests.
+
+==================================================
+9. STAGE D — AUTHENTICATION-DRIVEN RENDERING
+==================================================
+
+Integrate the existing migrated authentication and
+session services with the React application shell.
+
+Correctly handle existing application states:
+
+- Initial loading
+- Authentication restoration
+- Unauthenticated state
+- Authenticated state
+- Role identification
+- Forced password changes
+- Session expiration
+- Account switching
+- Logout
+- Authentication errors
+
+Preserve existing behaviour and state transitions.
+
+Do not expose protected content before authentication
+and authorization checks have completed.
+
+Avoid:
+
+- Unexpected login page flashes
+- Incorrect dashboard flashes
+- Stale account information
+- Previous user data appearing after account switching
+- Duplicate authentication requests
+- Authentication redirect loops
+- Duplicate session restoration
+- State updates from obsolete authentication callbacks
+
+Use proper effect cleanup and subscription ownership.
+
+Preserve existing LocalStorage and SessionStorage
+keys and values.
+
+==================================================
+10. STAGE E — ROUTING MIGRATION
+==================================================
+
+Migrate the existing custom hash-based routing
+implementation into TypeScript and React-compatible
+application logic.
+
+Preserve all existing route semantics.
+
+Do not replace the current routing system with a new
+architecture unless technically necessary.
+
+Do not introduce React Router unnecessarily.
+
+Preserve:
+
+- Existing URL hashes
+- Existing route names
+- Existing query parameters
+- Existing deep links
+- Direct URL access
+- Browser refresh behaviour
+- Browser back button
+- Browser forward button
+- Bookmarked URLs
+- Existing route redirects
+- Protected routes
+- Existing unauthorized access behaviour
+- Existing invalid route behaviour
+- Role-specific default routes
+- Existing workspace routes
+
+Maintain compatibility with all 85 previously
+identified role-route combinations.
+
+Do not change the meaning of existing URLs.
+
+Do not convert hash-based URLs into path-based URLs.
+
+Prevent:
+
+- Duplicate route handling
+- Infinite navigation loops
+- Missing hash change events
+- Unexpected dashboard redirects
+- Duplicate view initialization
+- Duplicate navigation history entries
+
+Ensure existing legacy views can continue initiating
+navigation using their current public interfaces.
+
+==================================================
+11. STAGE F — ROLE-BASED NAVIGATION
+==================================================
+
+Migrate navigation coordination into the React
+application shell.
+
+Preserve all five existing application roles.
+
+Maintain existing:
+
+- Navigation permissions
+- Route permissions
+- Menu item visibility
+- Default landing pages
+- Navigation categories
+- Active menu states
+- Role-specific navigation options
+- Existing redirect conditions
+- Protected route decisions
+
+Preserve existing sidebar and navbar markup through
+the temporary compatibility mechanism where needed.
+
+Full sidebar and navbar component migration belongs
+to Phase 3.3B.
+
+Do not redesign navigation.
+
+Do not change access permissions.
+
+Do not grant additional privileges.
+
+Do not remove existing authorization checks.
+
+Do not duplicate existing authorization business
+logic unnecessarily.
+
+Reuse the existing migrated TypeScript services.
+
+==================================================
+12. STAGE G — ERP AND LMS WORKSPACE SWITCHING
+==================================================
+
+Migrate student workspace switching into React-
+compatible application state and routing logic.
+
+Preserve:
+
+- Existing ERP workspace
+- Existing LMS workspace
+- Workspace switch controls
+- Existing workspace-specific navigation
+- Default workspace behaviour
+- Workspace persistence
+- Existing route transitions
+- Active menu state
+- Existing redirect behaviour
+- Browser refresh behaviour
+- Session restoration
+- Workspace-specific permissions
+
+Verify:
+
+- ERP to LMS switching
+- LMS to ERP switching
+- Repeated workspace switching
+- Refresh within ERP
+- Refresh within LMS
+- Direct workspace URL access
+- Back and forward navigation
+- Logout and subsequent login
+
+Prevent stale workspace data and duplicate listeners.
+
+Do not migrate individual ERP or LMS module contents
+during this phase.
+
+==================================================
+13. STAGE H — LEGACY VIEW COMPATIBILITY
+==================================================
+
+The existing 52 view controllers will remain legacy
+implementations until later authorized phases.
+
+Implement a minimal, clearly isolated compatibility
+mechanism allowing the new React shell to host
+existing legacy views.
+
+React must own the application shell.
+
+Legacy implementations may temporarily own explicitly
+isolated view containers.
+
+Preserve existing:
+
+- render() behaviour
+- afterRender() behaviour
+- Initialization order
+- DOM element availability
+- Event handlers
+- Existing global method access
+- View-specific state
+- Existing service access
+- Chart initialization
+- Existing form interactions
+- Listener registration
+- Existing cleanup behaviour
+
+Ensure legacy rendering occurs only inside designated
+containers.
+
+Legacy views must not overwrite the React root.
+
+Prevent:
+
+- React and legacy DOM ownership conflicts
+- Duplicate DOM IDs
+- Duplicate rendering
+- Duplicate afterRender execution
+- Stale event handlers
+- Stale Firestore listeners
+- Memory leaks
+- Duplicate chart instances
+- Unexpected view state resets
+- Stale asynchronous callbacks affecting new views
+
+Preserve required synchronous execution semantics.
+
+Temporary legacy HTML rendering is permitted only
+inside explicitly isolated legacy view hosts.
+
+Do not use dangerouslySetInnerHTML to implement
+the newly migrated React application shell or login.
+
+Do not classify hosted legacy views as React-migrated.
+
+Document every temporary compatibility mechanism
+and its planned removal phase.
+
+==================================================
+14. FIREBASE AND BACKEND PROTECTION
+==================================================
+
+Preserve the existing Firebase 10.8.1 Compat SDK.
+
+Preserve all 43 migrated business services.
+
+Do not change:
+
+- Firebase configuration
+- Firebase initialization semantics
+- Firestore queries
+- Collection names
+- Document structures
+- Database schemas
+- Firestore security rules
+- Firestore indexes
+- Firebase Storage rules
+- Cloud Functions
+- Cloudflare Worker
+- Backend APIs
+- Environment configuration
+- Existing external integration contracts
+
+Do not introduce PostgreSQL or another database.
+
+Do not modify production data.
+
+Do not modify authentication providers.
+
+Avoid introducing additional database reads or
+writes through React rendering and effect lifecycles.
+
+All automated testing must use isolated Firebase
+emulators or isolated test doubles.
+
+Prevent live external operations, including:
+
+- Production account creation
+- Production login attempts
+- Production Firestore operations
+- Live Worker submissions
+- Live notifications
+- Unintended Storage operations
+- Automatic database seeding
+
+If safe isolation is unavailable, mark the affected
+verification as unverified.
+
+Do not start ngrok or public tunnels.
+
+==================================================
+15. REACT AND TYPESCRIPT QUALITY
+==================================================
+
+Use genuine React implementations.
+
+Follow the existing strict TypeScript configuration.
+
+Use:
+
+- Functional components
+- Typed component props
+- Appropriate React state
+- Appropriate hooks
+- Explicit event handlers
+- Proper effect cleanup
+- Existing TypeScript services
+- Typed routing and workspace definitions
+
+Avoid:
+
+- Widespread any
+- @ts-ignore
+- @ts-nocheck
+- Unsafe type assertions
+- Unnecessary state management libraries
+- Unnecessary routing libraries
+- Unnecessary dependencies
+- Global state duplication
+- Excessive component abstraction
+- Full-page legacy HTML wrappers disguised as React
+
+Do not migrate or rewrite unrelated service logic.
+
+Do not disable existing TypeScript checks.
+
+==================================================
+16. TESTING AND REGRESSION VERIFICATION
+==================================================
+
+Use the existing testing infrastructure:
+
+tests/migration/
+
+Use the stabilized visual baseline:
+
+migration-docs/baseline-post-stabilization/
+
+Preserve existing verification coverage:
+
+- 101 regression checks
+- 178 utility equivalence checks
+- 9 service equivalence batches
+
+Do not remove or weaken existing assertions.
+
+Add targeted React shell and navigation regression
+tests where appropriate.
+
+Verify:
+
+APPLICATION STARTUP
+
+- Development server startup
+- Production preview startup
+- React root initialization
+- Firebase initialization
+- Initial loading behaviour
+- Existing authenticated session restoration
+
+AUTHENTICATION
+
+- Login page rendering
+- Valid login
+- Invalid login
+- Login validation
+- Logout
+- Session restoration
+- Account switching
+- Forced password flows where available
+
+ROUTING
+
+- All five role dashboards
+- Existing protected routes
+- Unauthorized access handling
+- Direct URL navigation
+- Browser refresh
+- Back and forward navigation
+- Invalid routes
+- Existing role-specific redirects
+- All 85 role-route combinations where safely testable
+
+WORKSPACE
+
+- ERP and LMS switching
+- Repeated switching
+- Workspace persistence
+- Workspace navigation history
+
+LEGACY COMPATIBILITY
+
+- Legacy view initialization
+- Existing form interactions
+- Existing event handlers
+- Existing modals and notifications
+- Existing charts and tables
+- Listener registration and cleanup
+- Repeated navigation
+
+TECHNICAL CHECKS
+
+- npm run typecheck
+- npm run build
+- npm run dev
+- npm run preview
+- Browser console errors
+- React warnings
+- Missing assets
+- Failed network requests
+- Duplicate Firebase operations
+- Duplicate event handlers
+- Unexpected rendering loops
+
+Run targeted tests after each implementation stage.
+
+Run the complete applicable regression suite before
+declaring Phase 3.3A complete.
+
+Fix migration-introduced regressions.
+
+Do not fix unrelated pre-existing issues.
+
+==================================================
+17. VISUAL REGRESSION TESTING
+==================================================
+
+UI preservation is particularly important in this phase.
+
+Compare original and migrated screenshots for:
+
+- Login page
+- Initial loading states
+- All five role dashboards
+- Navigation states
+- Protected route transitions
+- Student ERP workspace
+- Student LMS workspace
+- Representative legacy views
+- Mobile application shell
+- Tablet application shell
+
+Use the existing seven viewport sizes where applicable.
+
+Preserve existing screenshot conditions and test data.
+
+Use targeted visual comparisons during implementation.
+
+Do not repeatedly regenerate all 893 screenshots
+during every checkpoint.
+
+Investigate meaningful visual differences.
+
+Do not hide regressions using broad screenshot masks,
+overly permissive thresholds or replacement baselines.
+
+Do not overwrite original baseline screenshots.
+
+Store new verification evidence separately.
+
+Clearly report:
+
+- Screenshots compared
+- Visual differences identified
+- Differences corrected
+- Remaining discrepancies
+- Untested states
+
+==================================================
+18. USAGE LIMIT AND CHECKPOINT MANAGEMENT
+==================================================
+
+IMPORTANT: The current available usage allowance
+may be limited.
+
+This task may be interrupted before completion.
+
+Work efficiently without sacrificing correctness.
+
+Avoid:
+
+- Repeating previous analysis
+- Excessive terminal output
+- Unnecessary source file reading
+- Repeated dependency installation
+- Repeated full screenshot generation
+- Verbose explanations
+- Unnecessary documentation duplication
+
+Create and maintain:
+
+migration-docs/UI_MIGRATION_STATUS.md
+
+Track the following checkpoints:
+
+CHECKPOINT 1
+- Application shell dependency mapping
+
+CHECKPOINT 2
+- React root and bootstrap
+
+CHECKPOINT 3
+- Login UI and authentication-driven rendering
+
+CHECKPOINT 4
+- Routing and protected navigation
+
+CHECKPOINT 5
+- ERP/LMS workspace switching
+
+CHECKPOINT 6
+- Legacy view compatibility integration
+
+CHECKPOINT 7
+- Regression and visual verification
+
+Adjust implementation order where dependencies
+require it.
+
+After every meaningful implementation checkpoint,
+update:
+
+- migration-docs/MIGRATION_STATUS.md
+- migration-docs/SESSION_HANDOFF.md
+- migration-docs/UI_MIGRATION_STATUS.md
+
+Record:
+
+- Completed implementation
+- Files created
+- Files modified
+- Current active implementation
+- Temporary compatibility mechanisms
+- Completed verification
+- Pending verification
+- Partially completed work
+- Remaining problems
+- Exact next implementation steps
+
+Prefer small, coherent implementation batches that
+leave the application runnable whenever practical.
+
+Save actual implementation changes directly to files.
+
+Do not depend on receiving an advance warning before
+usage exhaustion.
+
+Ensure a fresh session can recover the migration
+progress using documentation and the working tree.
+
+Do not mark incomplete work as complete.
+
+Continue autonomously while authorized work remains.
+
+==================================================
+19. FINAL COMPLETION REPORT
+==================================================
+
+Create:
+
+migration-docs/PHASE_3_3A_REPORT.md
+
+Create machine-readable verification evidence where
+practical:
+
+migration-docs/PHASE_3_3A_VERIFICATION.json
+
+Include:
+
+- React application shell status
+- React root integration status
+- Login UI migration status
+- Authentication integration status
+- Routing migration status
+- Protected route verification
+- Role-based navigation verification
+- ERP/LMS switching verification
+- Legacy view compatibility status
+- Remaining legacy view controllers
+- Temporary compatibility mechanisms
+- TypeScript checking results
+- Production build results
+- Existing regression test results
+- New regression test results
+- Visual comparison results
+- Files created and modified
+- Existing limitations
+- Unverified functionality
+- Readiness for Phase 3.3B
+
+Review Git diff and untracked files.
+
+Verify that previous TypeScript implementations,
+backend files, Firebase configuration, security
+rules and existing CSS remain preserved.
+
+Provide a concise final summary.
+
+Do not claim successful migration based solely
+on compilation or passing builds.
+
+==================================================
+20. EXECUTION AUTHORITY
+==================================================
+
+PHASE 3.3A IS FULLY AUTHORIZED.
+
+Begin implementation immediately after restoring
+necessary project context.
+
+Do not ask for approval after individual checkpoints.
+
+Do not stop after creating the React root.
+Do not stop after converting the login interface.
+Do not stop after routing implementation.
+
+Continue until the complete authorized scope has
+been implemented and verified, or a genuine blocker
+prevents further progress.
+
+If one task is blocked, continue independent work.
+
+Do not expand the authorized scope.
+
+Do not migrate individual dashboards.
+Do not migrate individual ERP or LMS modules.
+Do not begin Phase 3.3B.
+Do not perform final legacy cleanup.
+
+DO NOT COMMIT.
+DO NOT PUSH.
+DO NOT DEPLOY.
+
+STOP AFTER PHASE 3.3A.
+```
+
 ## Phase 3.2 authorization
 
 This authorization ends with Phase 3.2. Prior stopping points are historical.

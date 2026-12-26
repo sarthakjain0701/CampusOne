@@ -25,7 +25,7 @@ async function measure({page,role,routes,log,flush}){
     await page.evaluate(id=>App.navigateTo(id),id);
     await delay(420);
     if(id==='reports'){
-      await page.locator('[onclick*="generateReport"]').first().click();
+      await page.locator('[onclick*="generateReport"],[data-action="ReportsView.generateReport"]').first().click();
       await delay(220);
     }
     for(const [width,height] of [[360,800],[390,844],[768,1024],[1024,768]]){
@@ -104,7 +104,7 @@ async function reports(page,test,capture){
     }))));
     App.navigateTo('reports');
   });
-  const generate=()=>page.click('[onclick="ReportsView.generateReport()"]');
+  const generate=()=>page.click('[onclick="ReportsView.generateReport()"],[data-action="ReportsView.generateReport"]');
   await test('report validation',async()=>{
     await generate();
     await page.getByText(/Please select at least a Section/).waitFor();
@@ -124,7 +124,7 @@ async function reports(page,test,capture){
       await page.locator('.toast').first().waitFor({state:'detached',timeout:5000});
       await capture(low?'reports-low':'reports-group');
       const pending=page.waitForEvent('download');
-      await page.click('[onclick="ReportsView.exportCSV()"]');
+      await page.click('[onclick="ReportsView.exportCSV()"],[data-action="ReportsView.exportCSV"]');
       const download=await pending;
       assert.match(download.suggestedFilename(),/^PAMS_Report_.*\.csv$/);
       const chunks=[];
@@ -198,7 +198,7 @@ async function targeted({page,role,routes,log,seed,capture,flush}){
     await test('subject add and refresh',async()=>{
       await page.evaluate(()=>App.navigateTo('subjects'));
       await page.getByText('Demo Subject',{exact:true}).waitFor();
-      await page.click('[onclick*="SubjectsView.openAddModal"]');
+      await page.click('[data-action="SubjectsView.openAddModal"],[onclick*="SubjectsView.openAddModal"]');
       await page.fill('#m-sub-code','TEST25');
       await page.fill('#m-sub-name','Regression subject');
       await page.selectOption('#m-sub-dept','Computer Science');
@@ -222,7 +222,7 @@ async function targeted({page,role,routes,log,seed,capture,flush}){
     await page.locator('.status-badge.present').waitFor();
     assert.equal(await page.locator('#view-container tbody tr').count(),1);
     assert.match(await page.innerText('#view-container tbody'),/DEMO001/);
-    assert.equal(await page.locator('#view-container button[onclick*="MarkAttendanceView"]').count(),0);
+    assert.equal(await page.locator('#view-container button[onclick*="MarkAttendanceView"],#view-container button[data-action*="MarkAttendanceView"]').count(),0);
     assert.deepEqual(await page.evaluate(()=>MarkAttendanceView.existingRecords.map(r=>r.id)),['own']);
     await capture('attendance-own');
     for(const [day,expected] of [[2,['uid']],[3,['legacy']],[4,[]]]){

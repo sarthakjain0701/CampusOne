@@ -10,9 +10,9 @@ const vite=process.env.CAMPUS_VITE;
 assert.ok(!vite || ['dev','preview'].includes(vite));
 const phase25=process.env.PHASE25;
 const regression=require('./phase25.cjs');
-assert.ok(!phase25 || ['before','measure','checks','post','stabilize','foundation'].includes(phase25));
+assert.ok(!phase25 || ['before','measure','checks','post','stabilize','foundation','shell','updates','settled','components','erp','collapsed'].includes(phase25));
 const post=phase25==='post';
-const out = process.env.TEST_RESULTS+(vite?'/phase32/vite-'+vite:'')+(phase25?'/'+phase25:'');
+const out = process.env.TEST_RESULTS+(vite?'/phase33c/vite-'+vite:['settled','collapsed'].includes(phase25)?'/phase33c/original':'')+(phase25?'/'+phase25:'')+(phase25==='erp'?'/'+(process.env.ERP_GROUP||'catalog'):'');
 fs.mkdirSync(out,{recursive:true});
 assert.equal(process.env.TEST_RESULTS, __dirname+'/node_modules/.runtime/results');
 const origin = 'http://127.0.0.1:52749';
@@ -31,13 +31,14 @@ const publicFiles = new Set(['index.html','js/config.js',...fs.readFileSync('ind
 if(vite){
   for(const key of publicFiles)if(key.startsWith('js/utils/'))publicFiles.delete(key);
   publicFiles.add('js/utils/campusone.js');
+  publicFiles.delete('js/views/loginView.js');
 }
 for (const dir of ['images','logo']) for(const file of fs.readdirSync('assets/'+dir)) publicFiles.add('assets/'+dir+'/'+file);
 async function seed(path,data) {
   function field(v){
     if(Array.isArray(v))return {arrayValue:{values:v.map(field)}};
     if(typeof v==='object')return {mapValue:{fields:Object.fromEntries(Object.entries(v).map(([key,val])=>[key,field(val)]))}};
-    return typeof v==='number'?{integerValue:String(v)}:typeof v==='boolean'?{booleanValue:v}:{stringValue:v};
+    return typeof v==='number'?(Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v}):typeof v==='boolean'?{booleanValue:v}:{stringValue:v};
   }
   const fields=field(data).mapValue.fields;
   const r = await fetch('http://127.0.0.1:8080/v1/projects/demo-campusone/databases/(default)/documents/'+path,{
@@ -51,7 +52,7 @@ async function fixtures(){
       method:'POST',redirect:'error',headers:{'content-type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});
     assert.ok(r.ok,'Local Auth signup HTTP '+r.status);
     const uid=(await r.json()).localId;
-    const profile={uid,email,name:'Demo '+role.replace('_',' '),role,status:'ACTIVE',mustChangePassword:false};
+    const profile={uid,email,name:'Demo '+role.replace('_',' '),role,status:'ACTIVE',mustChangePassword:phase25==='shell' && role==='ADMIN'};
     await seed('users/'+uid,{...profile,role:role.toLowerCase(),status:'active'});
     const col=role==='ADMIN'?'admins':role==='STUDENT'?'authorizedUsers':'faculties';
     await seed(col+'/'+email,{...profile,semester:2,section:'A',department:'CSE',classId:'CLS001',programme:'B.Tech',
@@ -77,7 +78,7 @@ async function exercise(browser,role) {
   const page=await context.newPage();
   // Repeat the dashboard comparison on the reference Thursday. The normal
   // clock remains the default for authentication and deadline regressions.
-  if(vite && phase25==='foundation' && process.env.CAMPUS_BASELINE_DATE==='1'){
+  if(((vite && (phase25==='foundation'||post)) || ['components','erp','collapsed'].includes(phase25)) && (process.env.CAMPUS_BASELINE_DATE==='1'||phase25==='collapsed')){
     log.visualTime='2026-12-24T20:00:00+05:30';
     await page.clock.install({time:new Date(log.visualTime)});
   }
@@ -102,6 +103,8 @@ async function exercise(browser,role) {
           return await route.fulfill({body:bytes,contentType,headers:{'access-control-allow-origin':'*'}});
         }
       }
+      if(phase25==='erp' && process.env.ERP_GROUP==='leave' && url.origin==='http://127.0.0.1:8787' &&
+        ['/api/leave/submit','/api/leave/decision'].includes(url.pathname) && req.method()==='POST')return await route.continue()
       if(url.origin==='http://127.0.0.1:9099' && url.pathname.startsWith('/identitytoolkit.googleapis.com/') ||
          url.origin==='http://127.0.0.1:8080' && decodeURIComponent(req.url()).includes('projects/demo-campusone/databases/(default)') ||
          url.origin==='http://127.0.0.1:8787' && url.pathname==='/api/time' && req.method()==='GET') return await route.continue();
@@ -125,7 +128,7 @@ async function exercise(browser,role) {
       (log.typedServices??={})[path]=digest(body);
     }catch{event('service response mismatch',path)}
   });
-  page.on('dialog',async d=>{event('dialog',d.type());await d.dismiss()});
+  if(phase25!=='shell')page.on('dialog',async d=>{event('dialog',d.type());await d.dismiss()});
   const dir=out+'/'+role.toLowerCase();
   fs.mkdirSync(dir,{recursive:true});
   async function capture(name, matrix=screens){
@@ -148,7 +151,7 @@ async function exercise(browser,role) {
         await delay(200);
       }
       if(phase25){
-        if(width===1024 || width===390)await delay(260);
+        if(vite || width===1024 || width===390)await delay(300);
         const issues=await page.evaluate(regression.inspectWidth);
         if(issues.length)((log.widths??={})[name]??={})[width]=issues;
       }
@@ -173,15 +176,38 @@ async function exercise(browser,role) {
     await page.keyboard.press('Escape');
   }
   try{
+    if(phase25==='shell') {
+      await page.addInitScript(()=>{
+        document.addEventListener('DOMContentLoaded',()=>{
+          window.startupChildren=document.querySelector('#app').childElementCount;
+          window.transitions=[];
+          new MutationObserver(()=>{
+            const state=document.getElementById('login-form')?'login':window.App?._renderedView;
+            if(state && window.transitions.at(-1)!==state)window.transitions.push(state);
+          }).observe(document.getElementById('app'),{childList:true,subtree:true});
+        },{once:true});
+      });
+    }
     await page.goto(base,{waitUntil:'domcontentloaded'});
     await page.waitForSelector('#login-email');
     log.checks.uat=await page.evaluate(()=>window.PAMS_CONFIG.LOCAL_UAT_MODE && firebase.app().options.projectId==='demo-campusone' && firebase.apps.length===1 && !PAMS_CONFIG.FCM_VAPID_PUBLIC_KEY && !FirebaseService.storage);
     assert.equal(log.checks.uat,true);
+    if(phase25==='shell'){
+      assert.ok(vite);
+      step='shell';
+      await require('./shell33a.cjs')({page,role,account,password,log,flush,starts:()=>starts});
+      return;
+    }
     if((!phase25 || post) && role==='ADMIN' && !extras && !detail) await capture('login');
+    if(phase25==='components'){
+      assert.ok(vite)
+      await require('./components33b.cjs').hold(page,role)
+    }
     await page.fill('#login-email',account(role));
     await page.fill('#login-password',password);
     await page.click('#btn-login-submit');
     await page.waitForSelector('#view-container',{timeout:10000});
+    if(phase25==='components')await require('./components33b.cjs').pending(page,role,log,seed)
     await page.waitForTimeout(3500);
     log.checks.signedIn=await page.evaluate(()=>authService.getCurrentRole());
     assert.equal(log.checks.signedIn,role);
@@ -195,6 +221,60 @@ async function exercise(browser,role) {
     if(phase25==='before' || phase25==='measure'){
       await regression.measure({page,role,routes:routes.filter(id=>!id.startsWith('admin-category/') && (phase25==='measure' || !loopRisks.includes(id))),log,flush});
       return;
+    }
+    if(phase25==='components'){
+      step='components'
+      await require('./components33b.cjs').check({page,role,log,seed,capture})
+      return
+    }
+    if(phase25==='erp')return await require('./erp33c.cjs')({page,role,log,capture,seed})
+    if(phase25==='collapsed'){
+      assert.equal(role,'FACULTY')
+      await page.evaluate(()=>App.toggleSidebar())
+      await delay(650)
+      await capture('collapsed',[[1440,900]])
+      return
+    }
+    if(phase25==='settled'){
+      // Additional comparisons after the existing 200ms transitions complete.
+      // Do not alter the timing or output directories of the primary sweep.
+      const resize=async (name,from,width,height)=>{
+        await page.setViewportSize({width:from,height:800})
+        await delay(450)
+        await page.setViewportSize({width,height})
+        await delay(650)
+        await capture(name,[[width,height]])
+      }
+      if(role==='ADMIN'){
+        await resize('dashboard',1920,1366,768)
+        await page.evaluate(()=>App.navigateTo('attendance-history'))
+        await page.waitForSelector('.filter-group select')
+        await resize('attendance-history',1024,768,1024)
+        await page.evaluate(()=>App.navigateTo('admin-category/system-administration'))
+        await page.waitForSelector('.admin-category-view')
+        await resize('admin-category-system-administration',1024,768,1024)
+        await page.evaluate(()=>App.navigateTo('reports'))
+        await page.waitForTimeout(900)
+        await page.locator('[onclick*="generateReport"],[data-action="ReportsView.generateReport"]').first().click()
+        await page.waitForTimeout(3800)
+        await resize('reports-generated',1920,1366,768)
+      }else{
+        const [uid,period]=await page.evaluate(()=>[firebase.auth().currentUser.uid,PAMS_CONFIG.ACADEMIC_YEAR||'2026-27'])
+        await seed('leaveBalances/'+uid+'_'+period,{facultyUid:uid,periodKey:period,categories:{CL:{remaining:3,entitlement:5,used:2}}})
+        await page.evaluate(()=>App.navigateTo('leave-management'))
+        await page.getByRole('button',{name:'Leave Balance',exact:true}).click()
+        await page.getByText('3 / 5',{exact:true}).waitFor()
+        await resize('balance-current',360,1440,900)
+      }
+      assert.deepEqual(Object.keys(log.events).filter(e=>!e.includes('net::ERR_ABORTED')),[])
+      assert.ok(!log.widths)
+      return
+    }
+    if(phase25==='updates'){
+      assert.ok(vite)
+      step='updates'
+      await require('./updates33a.cjs')({page,role,log,seed})
+      return
     }
     if(phase25==='foundation'){
       assert.ok(vite);
@@ -224,7 +304,7 @@ async function exercise(browser,role) {
           setTimeout(()=>{observer.disconnect();resolve(count)},750);
         }));
         if(route==='departments' && !post){
-          await page.evaluate(()=>document.querySelector('[onclick*="DepartmentsView.openAddModal"]').click());
+          await page.evaluate(()=>document.querySelector('[data-action="DepartmentsView.openAddModal"],[onclick*="DepartmentsView.openAddModal"]').click());
           await page.locator('#add-dept-form').waitFor({state:'visible'});
           await capture('departments-openAddModal');
           await page.locator('.btn-close-modal').click();
@@ -251,7 +331,7 @@ async function exercise(browser,role) {
             await page.waitForTimeout(800);
             await capture('timetable-weekly');
           }
-          await click('[onclick*="'+action+'"]',route+'-'+action.split('.')[1],'#global-modal-backdrop.active');
+          await click('[data-action="'+action+'"],[onclick*="'+action+'"]',route+'-'+action.split('.')[1],'#global-modal-backdrop.active');
         }
         step='loading';
         const cdp=await context.newCDPSession(page);
@@ -316,14 +396,14 @@ async function exercise(browser,role) {
         assert.equal(await page.evaluate(()=>location.hash),'#/'+route);
         await capture(name);
         if(route===routes[0]){
-          await click('[onclick*="toggleNotificationDropdown"]','notifications-menu','#pams-notif-dropdown');
+          await click('button[aria-label^="Notifications ("]','notifications-menu','#pams-notif-dropdown');
           if(['ADMIN','STUDENT'].includes(role)){
             const prefix=role==='ADMIN'?'admin':'stu';
             await click('#'+prefix+'-profile-btn','profile-menu','#'+prefix+'-profile-dropdown');
           }
           if(role==='STUDENT'){
             await page.setViewportSize({width:390,height:844});
-            await page.locator('button[onclick*="toggleSidebar"]').first().click();
+            await page.locator('button[aria-controls="sidebar"]').first().click();
             await capture('mobile-sidebar',[[390,844],[360,800]]);
             // capture() resets desktop width. Close the drawer at its mobile breakpoint.
             if(post)await page.setViewportSize({width:390,height:844});
@@ -359,14 +439,14 @@ async function exercise(browser,role) {
             departments:['DepartmentsView.openAddModal'],subjects:['SubjectsView.openAddModal'],classes:['ClassesView.openAddModal'],
             'library-books':['LibraryBooksView.openAddBookModal'],'exam-form-management':['ExamFormManagementView.openCreatePeriodModal'],
             timetable:['TimetableView.openAddExceptionModal'],'digital-learning':['DigitalLearningView.openUploadModal']};
-          for(const action of modals[route]||[]) await click('[onclick*="'+action+'"]',name+'-'+action.split('.')[1],route==='library-books'?'#pams-add-book-modal':'#global-modal-backdrop.active');
+          for(const action of modals[route]||[]) await click('[data-action="'+action+'"],[onclick*="'+action+'"]',name+'-'+action.split('.')[1],route==='library-books'?'#pams-add-book-modal':'#global-modal-backdrop.active');
           if(post && role==='ADMIN' && route==='timetable'){
             await page.locator('#tab-btn-weekly').press('Enter');
             await delay(800);
             await capture('timetable-weekly');
-            await click('[onclick*="TimetableView.openAddMasterModal"]','timetable-openAddMasterModal','#global-modal-backdrop.active');
+            await click('[onclick*="TimetableView.openAddMasterModal"],[data-action="TimetableView.openAddMasterModal"]','timetable-openAddMasterModal','#global-modal-backdrop.active');
           }
-          if(route==='reports') await click('[onclick*="generateReport"]','reports-generated');
+          if(route==='reports') await click('[onclick*="generateReport"],[data-action="ReportsView.generateReport"]','reports-generated');
         }
       } catch(e) {log.unavailable.push(name+' '+safe(e.message.split('\n')[0]));}
       flush();
@@ -382,7 +462,7 @@ async function exercise(browser,role) {
     log.checks.logout=await page.evaluate(()=>[!!document.querySelector('#login-email'),!localStorage.getItem('pas_session_user'),!firebase.auth().currentUser]);
     console.log(role,log.visits.length,'states',log.unavailable.length,'misses');
   } catch(e) {
-    event('harness',e.message.split('\n')[0]); console.log(role,'failed',Object.keys(log.events).slice(-4));process.exitCode=1;
+    event('harness',e.message.split('\n')[0]); console.log(role,'failed',Object.keys(log.events).slice(-4),safe(e.stack?.split('\n').find(l=>l.includes('.cjs:'))));process.exitCode=1;
   } finally {flush();await context.close();}
 }
 async function run(){
@@ -408,15 +488,15 @@ async function run(){
     browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,
       args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']});
     safety.browser=browser.version();
-    const queue=phase25==='stabilize'?['STUDENT','FACULTY','ADMIN']:detail?['ADMIN']:roles.filter(r=>!supplement || r!=='LAB_ASSISTANT');
-    if(post && process.env.CAPTURE_ROLE){
+    const queue=phase25==='erp'?(process.env.ERP_GROUP==='review'?roles.slice():process.env.ERP_GROUP==='visual'?(process.env.CAPTURE_ROLE==='ADMIN'?['ADMIN']:roles.slice()):process.env.ERP_GROUP==='navigation'?['ADMIN','LAB_ASSISTANT','STUDENT','FACULTY']:process.env.ERP_GROUP==='parity'?['ADMIN','FACULTY','STUDENT']:process.env.ERP_GROUP==='marks'?['ADMIN','STUDENT','FACULTY']:process.env.ERP_GROUP==='exam'?['STUDENT']:process.env.ERP_GROUP==='lab'?['LAB_ASSISTANT','ADMIN']:process.env.ERP_GROUP==='leave'?['FACULTY','ADMIN']:['ADMIN']):phase25==='collapsed'?['FACULTY']:phase25==='settled'?['ADMIN','FACULTY']:phase25==='updates'?['ADMIN','STUDENT','LIBRARIAN']:phase25==='shell'?['ADMIN','STUDENT']:phase25==='stabilize'?['STUDENT','FACULTY','ADMIN']:detail?['ADMIN']:roles.filter(r=>!supplement || r!=='LAB_ASSISTANT');
+    if((post || phase25==='foundation' || phase25==='components') && process.env.CAPTURE_ROLE){
       assert.ok(queue.includes(process.env.CAPTURE_ROLE));
       queue.splice(0,queue.length,process.env.CAPTURE_ROLE);
     }
     // Stabilization cases change roster and academic fixtures between roles.
-    const workers=phase25==='stabilize' || vite?[1]:post?[1,2,3]:[1,2];
-    await Promise.all(workers.map(async()=>{while(queue.length && (!process.exitCode || ["checks","stabilize"].includes(phase25)))await exercise(browser,queue.shift())}));
-    if(post && process.env.CAPTURE_ROLE){
+    const workers=phase25==='erp'?(vite&&['visual','navigation'].includes(process.env.ERP_GROUP)?[1,2,3]:[1]):post && !detail?[1,2,3]:phase25==='stabilize' || vite?[1]:[1,2];
+    await Promise.all(workers.map(async()=>{while(queue.length && (!process.exitCode || ["checks","stabilize","components"].includes(phase25)))await exercise(browser,queue.shift())}));
+    if((post || phase25==='foundation' || phase25==='components') && process.env.CAPTURE_ROLE){
       const all=JSON.parse(fs.readFileSync(out+'/browser.json','utf8'));
       assert.deepEqual({...safety,assets:{...all.assets,...safety.assets}},all);
     }

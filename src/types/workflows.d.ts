@@ -42,7 +42,7 @@ interface CampusNotification {
   relatedModule?: string; priority?: string; createdAt?: string; conditionActive?: boolean
   forceOverwrite?: boolean
 }
-interface LeaveAttachment {contentType: string; fileName: string; sizeBytes: number; storagePath: string}
+interface LeaveAttachment {contentType: string; fileName: string; sizeBytes: number; storagePath?: string}
 interface LeaveRequest {
   applicationId?: string; leaveType: string; fromDate: string; toDate: string
   dayMode?: string; periodKey?: string; department?: string; reason: string

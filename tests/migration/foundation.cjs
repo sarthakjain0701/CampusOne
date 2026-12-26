@@ -4,11 +4,11 @@ module.exports = async function({page,role,capture,log,starts}){
   const dashboard=role==='LIBRARIAN'?'library-dashboard':'dashboard';
   const matrix=[[1440,900],[390,844]];
   const checkStartup=async count=>{
-    assert.equal(starts(),count);
+    assert.equal(starts(),count,'Expected '+count+' bootstraps, saw '+starts());
     const services=await page.evaluate(()=>Array.from(document.scripts,s=>s.getAttribute('src'))
       .filter(path=>path?.startsWith('js/services/')));
-    assert.equal(services.length,43);
-    assert.equal(new Set(services).size,43);
+    assert.equal(services.length,43,'Expected 43 service tags, saw '+services.length);
+    assert.equal(new Set(services).size,43,'Duplicate tags');
     assert.deepEqual(services.slice().sort(),Object.keys(log.typedServices).sort());
     const startup=await page.evaluate(()=>{
       const scripts=Array.from(document.scripts,s=>s.getAttribute('src')).filter(Boolean);

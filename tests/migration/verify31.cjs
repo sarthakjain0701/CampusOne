@@ -5,7 +5,7 @@ const {createHash} = require('node:crypto');
 const {jpegjs} = require((process.env.PLAYWRIGHT_PATH || process.env.HOME+'/.cache/ms-playwright-go/1.57.0/package')+'/lib/utilsBundle.js');
 const reference='migration-docs/baseline-post-stabilization';
 const services=process.argv.includes('--services');
-const runtime=__dirname+'/node_modules/.runtime/results'+(services?'/phase32':'');
+const runtime=__dirname+'/node_modules/.runtime/results'+(services?(process.argv.includes('--phase33c')?'/phase33c':process.argv.includes('--phase33a')?'/phase33a':'/phase33b'):'');
 const read=name=>JSON.parse(fs.readFileSync(name,'utf8'));
 const sha=data=>createHash('sha256').update(data).digest('hex');
 const suites=read(runtime+'/suites.json');
