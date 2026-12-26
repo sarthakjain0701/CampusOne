@@ -1,3 +1,14 @@
+## Phase 3.3D · MIGRATED AND VERIFIED
+
+Stop here on main at 0177eaa. Keep all unstaged work, original sources, protected services, CSS and evidence. No Phase 3.4 implementation, Git mutation or deployment authorized.
+
+All eight remaining active scripts now have React replacements across ten route IDs. The 85 role-route checks found zero active legacy view renderers. Eight inactive scripts remain loaded. Compatibility work is deferred. The static entry remains the original reference.
+
+All 101 previous regression checks passed. 543 of 893 reference captures matched byte for byte. Review the [report](PHASE_3_3D_REPORT.md) for differences and coverage limits. See [verification](PHASE_3_3D_VERIFICATION.json), [module ledger](REMAINING_VIEWS_MIGRATION_STATUS.md) and [compatibility inventory](COMPATIBILITY_INVENTORY.md).
+
+Earlier checkpoints below are historical.
+
+<!-- D checkpoint -->
 ## Phase 3.3C completed · 26 December 2026
 
 Stay on main at f2ba7f0d. Preserve the unstaged work and all original evidence. Stop here. Phase 3.3D has not started and requires separate approval. No staging, commit, push or deployment.

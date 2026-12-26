@@ -14,16 +14,7 @@ declare global {
     AttendanceAssignmentsView: View
     DashboardAdmin: import('../dashboards/AdminDashboard').AdminData
     DashboardStudent: import('../dashboards/StudentDashboard').StudentData
-    DigitalLearningLabAssistantView: View
-    DigitalLearningView: View & {downloadResource(id:string):void; openResourceModal(id:string):void; activeTab?: string; lmsSection?: string; subjects?: Course[]; allResources?: Resource[]}
-    LibraryBooksView: View
-    LibraryCirculationView: View
-    LibraryFinesView: View
-    LibraryMembersView: View
-    LibraryReportsView: View
-    LibraryReservationsView: View
-    LibrarySettingsView: View
-    LibraryView: View
-    QuizView: View & {resetSessionState(): void}
+    DigitalLearningView: {downloadResource(id:string):void; openResourceModal(id:string):void; activeTab?: string; lmsSection?: string; subjects?: Course[]; allResources?: Resource[]}
+    QuizView: {resetSessionState():void; readonly state:object; loadData():Promise<void>}
   }
 }

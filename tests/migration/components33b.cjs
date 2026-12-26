@@ -199,7 +199,7 @@ exports.check=async ({page,role,log,seed,capture})=>{
       await visible(page.locator('#sidebar [href="#/digital-learning"][aria-current="page"]').filter({hasText:'Assignments'}))
       await page.evaluate(()=>App.openStudentLmsSection('dashboard'))
       await wait(home)
-      pass('LMS action to legacy learning controller and return')
+      pass('LMS action to learning page and return')
     }
   }else{
     const nav=page.locator('#sidebar .nav-item')

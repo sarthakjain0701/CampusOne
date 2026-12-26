@@ -29,7 +29,7 @@ for (const role of ['Admin', 'LabAssistant', 'Librarian', 'Faculty', 'Student'])
   if (html.split(tag).length !== 2) throw Error('Review dashboard tag ' + role)
   html = html.replace(tag, '')
 }
-for (const view of ['departmentsView','classesView','assignmentsView','studentsView','facultyView','bulkImportModal','adminManagementView','profileView','changePasswordView','markAttendanceView','attendanceHistoryView','facultyLeaveView','leaveApprovalView','adminLeaveView','laboratoryView','labProblemReportView','myLabReportsView','adminLabReportsView','notificationsView','settingsView','digitalIdView','holidayCalendarView','hallTicketView','examFormView','examFormManagementView','examResultsView','midTermMarksView','reportsView','timetableView','subjectsView']) {
+for (const view of ['departmentsView','classesView','assignmentsView','studentsView','facultyView','bulkImportModal','adminManagementView','profileView','changePasswordView','markAttendanceView','attendanceHistoryView','facultyLeaveView','leaveApprovalView','adminLeaveView','laboratoryView','labProblemReportView','myLabReportsView','adminLabReportsView','notificationsView','settingsView','digitalIdView','holidayCalendarView','hallTicketView','examFormView','examFormManagementView','examResultsView','midTermMarksView','reportsView','timetableView','subjectsView','digitalLearningView','digitalLearningLabAssistantView','quizView','libraryView','libraryBooksView','libraryCirculationView','libraryPlaceholderViews','librarian/librarySettingsView']) {
   const tag = `<script src="js/views/${view}.js"></script>`
   if (html.split(tag).length !== 2) throw Error('Review ERP tag ' + view)
   html = html.replace(tag, '')

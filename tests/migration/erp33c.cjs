@@ -820,14 +820,14 @@ async function timetableDownloads(page,log){
     const bytes=Buffer.concat(chunks)
     assert.equal(bytes.subarray(0,magic.length).toString(),magic)
     assert.ok(bytes.length>1000)
-    const path=process.env.TEST_RESULTS+'/phase33c/timetable'+suffix
+    const path=process.env.TEST_RESULTS+'/phase33d/timetable'+suffix
     require('fs').writeFileSync(path,bytes)
     if(kind==='Word'){
       const xml=require('child_process').execFileSync('unzip',['-p',path,'word/document.xml'],{encoding:'utf8'})
       for(const label of ['WEEKLY CLASS TIMETABLE','MASTER33','DEMO101','Demo Subject','2025-26'])assert.ok(xml.includes(label),label)
     }else{
       assert.ok(bytes.includes(Buffer.from('/Subtype /Image')))
-      require('child_process').execFileSync('pdftoppm',['-singlefile','-scale-to','1024','-png',path,process.env.TEST_RESULTS+'/phase33c/timetable'])
+      require('child_process').execFileSync('pdftoppm',['-singlefile','-scale-to','1024','-png',path,process.env.TEST_RESULTS+'/phase33d/timetable'])
     }
     log.erp.push({kind,bytes:bytes.length,sha256:require('crypto').createHash('sha256').update(bytes).digest('hex')})
   }

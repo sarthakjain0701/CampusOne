@@ -1,4 +1,4 @@
-import { isErpRoute } from '../erp/routes'
+import {prepareLearning, resetLearning} from '../modules/DigitalLearningView'
 import { retireDashboards } from '../dashboards/RouteContent'
 import { flushSync } from 'react-dom'
 
@@ -139,6 +139,10 @@ export class Router {
     this.stopNotifications = undefined
     if (this.session) {
       if (this.studentWorkspaceState) this.clearStudentWorkspaceState()
+      else {
+        window.QuizView?.resetSessionState()
+        resetLearning()
+      }
       retireDashboards()
     }
     this.session = null
@@ -470,64 +474,15 @@ export class Router {
   }
 
   getViewHtml() {
-    const user = this.session!;
-
-    // SETTINGS ACCESS DENIED — Non-Admin blocked from System Settings
-    if (this.currentView === '__access_denied_settings__') {
-      return `
-        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:5rem 2rem; text-align:center;">
-          <div style="width:72px; height:72px; border-radius:50%; background:#FEE2E2; display:flex; align-items:center; justify-content:center; margin-bottom:1.5rem; box-shadow:0 4px 12px rgba(239,68,68,0.2);">
-            <i data-lucide="shield-alert" style="width:36px; height:36px; color:#DC2626;"></i>
-          </div>
-          <h1 style="font-size:1.8rem; font-weight:800; color:#991B1B; margin:0 0 0.75rem 0;">Access Denied</h1>
-          <p style="color:#475569; font-size:1rem; max-width:440px; margin:0 auto 0.5rem auto; line-height:1.6;">
-            You are not authorized to access <strong>System Settings</strong>.
-          </p>
-          <p style="color:#64748B; font-size:0.875rem; max-width:440px; margin:0 auto 2rem auto; line-height:1.6;">
-            System Settings are restricted to <strong>Admin</strong> users only.
-          </p>
-          <button class="btn-primary" onclick="App.navigateTo('dashboard')" style="font-weight:700;">
-            <i data-lucide="arrow-left"></i> Return to Dashboard
-          </button>
-        </div>
-      `;
+    if (this.currentView==='digital-learning' && this.session?.role!=='LAB_ASSISTANT') {
+      prepareLearning(this.viewParams)
     }
-
-    // A null payload selects the React page inside the existing guard.
-    if (this.currentView === 'dashboard' || this.currentView === 'library-dashboard' ||
-        this.currentView.startsWith('admin-category/') || isErpRoute(this.currentView)) {
-      return null
+    // Reserved, unreachable from active navigation. Preserve the legacy
+    // entry and host until the compatibility audit is separately approved.
+    if (this.currentView==='attendance-assignments' && window.AttendanceAssignmentsView) {
+      return window.AttendanceAssignmentsView.render(this.viewParams)
     }
-
-    const views: Record<string, {render(params:Params): string | Promise<string>}> = {
-      'attendance-assignments': window.AttendanceAssignmentsView,
-      'digital-learning': (user && user.role === 'LAB_ASSISTANT') ? window.DigitalLearningLabAssistantView : window.DigitalLearningView,
-      'quizzes': window.QuizView,
-      'library': window.LibraryView,
-
-      // Library modules
-      'library-books': window.LibraryBooksView,
-      'library-circulation': window.LibraryCirculationView,
-      'library-members': window.LibraryMembersView,
-      'library-reservations': window.LibraryReservationsView,
-      'library-fines': window.LibraryFinesView,
-      'library-reports': window.LibraryReportsView,
-      'library-settings': window.LibrarySettingsView,
-
-    };
-
-    const targetView = views[this.currentView];
-    if (targetView) {
-      return targetView.render(this.viewParams);
-    }
-    return `
-      <div style="text-align:center; padding:4rem 2rem;">
-        <div style="font-size:4rem; color:var(--color-text-light); margin-bottom:1rem;">🔍</div>
-        <h2 style="font-size:1.5rem; font-weight:700; color:var(--color-navy-dark); margin-bottom:0.5rem;">Page Not Found</h2>
-        <p style="color:var(--color-text-muted); margin-bottom:1.5rem;">The page you're looking for doesn't exist or has been moved.</p>
-        <button class="btn-primary" onclick="App.navigateTo('dashboard')"><i data-lucide="home"></i> Return to Dashboard</button>
-      </div>
-    `;
+    return null
   }
 
   postRenderView() {
@@ -562,33 +517,8 @@ export class Router {
       'departments', 'classes', 'subjects', 'laboratory'
     ].includes(this.currentView)) return;
 
-    const user = authService.getCurrentUser();
-    if (this.currentView === 'library' && window.LibraryView && window.LibraryView.afterRender) {
-      window.LibraryView.afterRender();
-    } else if (this.currentView === 'library-books' && window.LibraryBooksView && window.LibraryBooksView.afterRender) {
-      window.LibraryBooksView.afterRender();
-    } else if (this.currentView === 'library-circulation' && window.LibraryCirculationView && window.LibraryCirculationView.afterRender) {
-      window.LibraryCirculationView.afterRender();
-    } else if (this.currentView === 'library-members' && window.LibraryMembersView && window.LibraryMembersView.afterRender) {
-      window.LibraryMembersView.afterRender();
-    } else if (this.currentView === 'library-reservations' && window.LibraryReservationsView && window.LibraryReservationsView.afterRender) {
-      window.LibraryReservationsView.afterRender();
-    } else if (this.currentView === 'library-fines' && window.LibraryFinesView && window.LibraryFinesView.afterRender) {
-      window.LibraryFinesView.afterRender();
-    } else if (this.currentView === 'library-reports' && window.LibraryReportsView && window.LibraryReportsView.afterRender) {
-      window.LibraryReportsView.afterRender();
-    } else if (this.currentView === 'library-settings' && window.LibrarySettingsView && window.LibrarySettingsView.afterRender) {
-      window.LibrarySettingsView.afterRender();
-    } else if (this.currentView === 'attendance-assignments' && window.AttendanceAssignmentsView && window.AttendanceAssignmentsView.afterRender) {
+    if (this.currentView === 'attendance-assignments' && window.AttendanceAssignmentsView && window.AttendanceAssignmentsView.afterRender) {
       window.AttendanceAssignmentsView.afterRender();
-    } else if (this.currentView === 'digital-learning') {
-      if (user && user.role === 'LAB_ASSISTANT' && window.DigitalLearningLabAssistantView && window.DigitalLearningLabAssistantView.afterRender) {
-        window.DigitalLearningLabAssistantView.afterRender();
-      } else if (window.DigitalLearningView && window.DigitalLearningView.afterRender) {
-        window.DigitalLearningView.afterRender();
-      }
-    } else if (this.currentView === 'quizzes' && window.QuizView && window.QuizView.afterRender) {
-      window.QuizView.afterRender();
     }
   }
 
@@ -704,7 +634,8 @@ export class Router {
 
     if (!restored) {
       window.QuizView?.resetSessionState();
-    if (window.DashboardStudent && window.DashboardStudent.resetSessionState) {
+      resetLearning()
+      if (window.DashboardStudent && window.DashboardStudent.resetSessionState) {
         window.DashboardStudent.resetSessionState();
       }
       restored = {
@@ -937,6 +868,7 @@ export class Router {
     this._attendancePushedFromLms = false;
     this.studentSubmenus = { attendance: false, examination: true, lmsResources: true };
     window.QuizView?.resetSessionState();
+    resetLearning()
     if (window.DashboardStudent && window.DashboardStudent.resetSessionState) {
       window.DashboardStudent.resetSessionState();
     }

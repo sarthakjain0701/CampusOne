@@ -1,3 +1,14 @@
+import {SettingsDenied,PageNotFound} from '../modules/RouteMessages'
+import { LearningPage } from '../modules/LearningPage'
+import { QuizView } from '../modules/QuizView'
+import { LibrarySettingsView } from '../modules/LibrarySettingsView'
+import { LibraryReportsView } from '../modules/LibraryPlaceholderViews'
+import { LibraryReservationsView } from '../modules/LibraryPlaceholderViews'
+import { LibraryFinesView } from '../modules/LibraryPlaceholderViews'
+import { LibraryMembersView } from '../modules/LibraryPlaceholderViews'
+import { LibraryCirculationView } from '../modules/LibraryCirculationView'
+import { LibraryBooksView } from '../modules/LibraryBooksView'
+import { LibraryView } from '../modules/LibraryView'
 import { AdminDashboard, AdminData } from './AdminDashboard'
 import { LabAssistantDashboard, LabAssistantData } from './LabAssistantDashboard'
 import { LibrarianDashboard, LibrarianData } from './LibrarianDashboard'
@@ -70,6 +81,31 @@ function Dashboard({screen}: {screen:Screen}) {
   }
 }
 
+const remainingPages = {
+  '__access_denied_settings__': SettingsDenied,
+  'digital-learning': LearningPage,
+  'quizzes': QuizView,
+  'library': LibraryView,
+  'library-books': LibraryBooksView,
+  'library-circulation': LibraryCirculationView,
+  'library-members': LibraryMembersView,
+  'library-fines': LibraryFinesView,
+  'library-reservations': LibraryReservationsView,
+  'library-reports': LibraryReportsView,
+  'library-settings': LibrarySettingsView,
+} satisfies Record<string,React.ComponentType<{screen:Screen}>>
+
+function isRemaining(route:string):route is keyof typeof remainingPages {
+  return Object.hasOwn(remainingPages,route)
+}
+
+function pageFor(route:string) {
+  if(isErpRoute(route))return pages[route]
+  if(isRemaining(route))return remainingPages[route]
+  if(route==='dashboard'||route==='library-dashboard'||route.startsWith('admin-category/'))return Dashboard
+  return PageNotFound
+}
+
 export function RouteContent({screen,className}: {screen:Screen; className:string}) {
   const {content} = screen
   const committed = useRef<Screen['content'] | null>(null)
@@ -80,6 +116,6 @@ export function RouteContent({screen,className}: {screen:Screen; className:strin
     }
   },[content])
   if (content.html !== null) return <LegacyViewHost className={className} content={content} />
-  const Page = isErpRoute(screen.route) ? pages[screen.route] : Dashboard
+  const Page = pageFor(screen.route)
   return <main className={className} id="view-container"><Page key={screen.user.uid} screen={screen} /></main>
 }

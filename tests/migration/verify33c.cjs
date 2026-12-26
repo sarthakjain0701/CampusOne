@@ -6,7 +6,8 @@ const fs=require('node:fs')
 const {execFileSync}=require('node:child_process')
 const sha=path=>require('node:crypto').createHash('sha256').update(fs.readFileSync(path)).digest('hex')
 const read=path=>JSON.parse(fs.readFileSync(path,'utf8'))
-const root=__dirname+'/node_modules/.runtime/results/phase33c'
+const complete=process.argv.includes('--phase33d')
+const root=__dirname+'/node_modules/.runtime/results/'+(complete?'phase33d':'phase33c')
 const preview=root+'/vite-preview'
 const prior=read('migration-docs/PHASE_3_3B_VERIFICATION.json')
 const modules=[...fs.readFileSync('migration-docs/ERP_MIGRATION_STATUS.md','utf8').matchAll(/^(js\/views\/\w+\.js) → (src\/erp\/\w+\.tsx) · (.+?) · (.+)$/gm)].map(([,source,component,route,roles])=>({source,component,route,roles:roles.split(', ')}))
@@ -94,10 +95,10 @@ if(require.main===module){
   result.settled=run('tests/migration/compare.cjs',preview+'/settled',root+'/original/settled')
   assert.equal(result.settled.paired,5)
   assert.deepEqual(result.settled.added,[])
-  Object.assign(result,run('tests/migration/verify33b.cjs','--phase33c'))
-  assert.equal(result.views.activeLegacy.length,8)
+  Object.assign(result,run('tests/migration/verify33b.cjs',complete?'--phase33d':'--phase33c'))
+  assert.equal(result.views.activeLegacy.length,complete?0:8)
   assert.deepEqual(result.views.inactiveLegacy,prior.views.inactiveLegacy)
-  const old=new Map(prior.images.map(i=>[i.file,i]))
+  const old=new Map((complete?read('migration-docs/PHASE_3_3C_VERIFICATION.json'):prior).images.map(i=>[i.file,i]))
   const counts={unchangedSinceB:0,nowExact:0,previouslyExact:0,changedBoth:0}
   for(const img of result.images){
     const prev=old.get(img.file)
@@ -105,8 +106,15 @@ if(require.main===module){
     img.phase33bPercent=prev.percentOver16
     counts[img.sha256===prev.sha256?'unchangedSinceB':img.identical?'nowExact':prev.identical?'previouslyExact':'changedBoth']++
   }
-  result.visual.phase33bComparison=counts
-  result.build={typecheck:true,frontendOutputs:82,utilities:178,entrySha256:sha('dist/index.html')}
+  if(complete){
+    const {unchangedSinceB,...others}=counts
+    result.visual.phase33cComparison={unchangedSinceC:unchangedSinceB,...others}
+    for(const img of result.images){
+      img.phase33cPercent=img.phase33bPercent
+      delete img.phase33bPercent
+    }
+  }else result.visual.phase33bComparison=counts
+  result.build={typecheck:true,frontendOutputs:complete?74:82,utilities:178,entrySha256:sha('dist/index.html')}
   result.inventory={discovered:modules.length,migrated:migrated.length,verified:modules.length,
     routes:reached.length,forms:modules.reduce((n,m)=>n+m.forms,0),sharedDialog:'BulkImportModal',
     lms:result.views.activeLegacy.filter(f=>!/library/i.test(f)),

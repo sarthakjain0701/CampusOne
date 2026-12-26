@@ -1,3 +1,14 @@
+## Phase 3.3D · MIGRATED AND VERIFIED
+
+Stop here on main at 0177eaa. Keep all unstaged work, original sources, protected services, CSS and evidence. No Phase 3.4 implementation, Git mutation or deployment authorized.
+
+All eight remaining active scripts now have React replacements across ten route IDs. The 85 role-route checks found zero active legacy view renderers. Eight inactive scripts remain loaded. Compatibility work is deferred. The static entry remains the original reference.
+
+All 101 previous regression checks passed. 543 of 893 reference captures matched byte for byte. Review the [report](PHASE_3_3D_REPORT.md) for differences and coverage limits. See [verification](PHASE_3_3D_VERIFICATION.json), [module ledger](REMAINING_VIEWS_MIGRATION_STATUS.md) and [compatibility inventory](COMPATIBILITY_INVENTORY.md).
+
+Earlier checkpoints below are historical.
+
+<!-- D checkpoint -->
 ## Phase 3.3C completed · 26 December 2026
 
 Stay on main at f2ba7f0d. Preserve the unstaged work and all original evidence. Stop here. Phase 3.3D has not started and requires separate approval. No staging, commit, push or deployment.
@@ -44,7 +55,7 @@ Strict checking and all 117 outputs passed. All 101 existing regressions, 178 ut
 - [x] Phase 3.3A shell, login, routing and legacy hosts verified.
 - [x] Phase 3.3B shared components, sidebars, navbars, layouts and dashboards.
 - [x] Phase 3.3C ERP controllers and shared import dialog.
-- [ ] Phase 3.3D LMS and remaining controllers after approval.
+- [x] Phase 3.3D LMS, library, remaining active controllers and compatibility inventory.
 - [ ] Phase 3.4 remaining integrations, compatibility removal and audit after approval.
 - [ ] Phase 4 cross-module, browser, emulator, typecheck, build, preview and visual comparison.
 - [ ] Phase 5 audit, verified cleanup and final 25-item delivery. No Git mutations, tunnel, database migration or deployment.
@@ -74,8 +85,8 @@ Checked services, dashboards, login and utilities run through Vite and retain th
 
 ### Entry, configuration, shared helpers and dataset
 
-- [ ] `index.html` → `index.html + src/main.tsx` (IN PROGRESS overall, 3.3C scope verified)
-- [ ] `js/app.js` → `src/ApplicationShell.tsx + src/routing/router.ts + src/compatibility/LegacyViewHost.tsx` (IN PROGRESS overall, 3.3C scope verified)
+- [ ] `index.html` → `index.html + src/main.tsx` (IN PROGRESS overall, 3.3D scope verified)
+- [ ] `js/app.js` → `src/ApplicationShell.tsx + src/routing/router.ts + src/compatibility/LegacyViewHost.tsx` (IN PROGRESS overall, 3.3D scope verified)
 - [ ] `js/components/logoComponent.js` → `src/components/LogoComponent.tsx`
 - [ ] `js/components/qrScannerModal.js` → `src/components/QrScannerModal.tsx`
 - [ ] `js/config/localUatBootstrap.js` → `src/config/localUatBootstrap.ts`
@@ -151,8 +162,8 @@ Checked services, dashboards, login and utilities run through Vite and retain th
 - [x] `js/views/dashboardStudent.js` → `src/dashboards/StudentDashboard.tsx`
 - [x] `js/views/departmentsView.js` → `src/erp/DepartmentsView.tsx`
 - [x] `js/views/digitalIdView.js` → `src/erp/DigitalIdView.tsx`
-- [ ] `js/views/digitalLearningLabAssistantView.js` → `src/views/DigitalLearningLabAssistantView.tsx`
-- [ ] `js/views/digitalLearningView.js` → `src/views/DigitalLearningView.tsx`
+- [x] `js/views/digitalLearningLabAssistantView.js` → `src/modules/DigitalLearningLabAssistantView.tsx`
+- [x] `js/views/digitalLearningView.js` → `src/modules/DigitalLearningView.tsx`
 - [x] `js/views/examFormManagementView.js` → `src/erp/ExamFormManagementView.tsx`
 - [x] `js/views/examFormView.js` → `src/erp/ExamFormView.tsx`
 - [x] `js/views/examResultsView.js` → `src/erp/ExamResultsView.tsx`
@@ -170,18 +181,18 @@ Checked services, dashboards, login and utilities run through Vite and retain th
 - [ ] `js/views/librarian/libraryMembersView.js` → `src/views/librarian/LibraryMembersView.tsx`
 - [ ] `js/views/librarian/libraryReportsView.js` → `src/views/librarian/LibraryReportsView.tsx`
 - [ ] `js/views/librarian/libraryReservationsView.js` → `src/views/librarian/LibraryReservationsView.tsx`
-- [ ] `js/views/librarian/librarySettingsView.js` → `src/views/librarian/LibrarySettingsView.tsx`
-- [ ] `js/views/libraryBooksView.js` → `src/views/LibraryBooksView.tsx`
-- [ ] `js/views/libraryCirculationView.js` → `src/views/LibraryCirculationView.tsx`
-- [ ] `js/views/libraryPlaceholderViews.js` → `src/views/LibraryPlaceholderViews.tsx`
-- [ ] `js/views/libraryView.js` → `src/views/LibraryView.tsx`
+- [x] `js/views/librarian/librarySettingsView.js` → `src/modules/LibrarySettingsView.tsx`
+- [x] `js/views/libraryBooksView.js` → `src/modules/LibraryBooksView.tsx`
+- [x] `js/views/libraryCirculationView.js` → `src/modules/LibraryCirculationView.tsx`
+- [x] `js/views/libraryPlaceholderViews.js` → `src/modules/LibraryPlaceholderViews.tsx`
+- [x] `js/views/libraryView.js` → `src/modules/LibraryView.tsx`
 - [x] `js/views/loginView.js` → `src/LoginView.tsx`
 - [x] `js/views/markAttendanceView.js` → `src/erp/MarkAttendanceView.tsx`
 - [x] `js/views/midTermMarksView.js` → `src/erp/MidTermMarksView.tsx`
 - [x] `js/views/myLabReportsView.js` → `src/erp/MyLabReportsView.tsx`
 - [x] `js/views/notificationsView.js` → `src/erp/NotificationsView.tsx`
 - [x] `js/views/profileView.js` → `src/erp/ProfileView.tsx`
-- [ ] `js/views/quizView.js` → `src/views/QuizView.tsx`
+- [x] `js/views/quizView.js` → `src/modules/QuizView.tsx`
 - [x] `js/views/reportsView.js` → `src/erp/ReportsView.tsx`
 - [x] `js/views/settingsView.js` → `src/erp/SettingsView.tsx`
 - [x] `js/views/studentsView.js` → `src/erp/StudentsView.tsx`
@@ -217,4 +228,4 @@ Keep the original five tests/*.mjs scripts. Adapt the VM input loader only when 
 - Deprecated attendance assignments, library placeholders, generic search and disconnected implementations remain outside this work.
 - Secondary Auth, Storage, remote Worker submissions, push, Calendar, live deadlines and data-dependent states remain outside the full browser baseline.
 - Baseline uses synthetic data. Mobile screenshots are resized Chromium viewports. Full manual testing, ngrok and deployment belong to the user.
-- See the [foundation verification](PHASE_3_1_REPORT.md). Stop after 3.3C pending Phase 3.3D approval, then follow SESSION_HANDOFF.md.
+- See the [foundation verification](PHASE_3_1_REPORT.md). Stop after 3.3D pending Phase 3.4 approval, then follow SESSION_HANDOFF.md.

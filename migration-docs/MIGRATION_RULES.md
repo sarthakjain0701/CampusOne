@@ -1,5 +1,1620 @@
 # CampusOne migration rules
 
+## Phase 3.3D authorization
+
+```text
+# CAMPUSONE — PHASE 3.3D
+# LMS, LIBRARY AND REMAINING ACTIVE VIEW MIGRATION
+
+Phase 3.3C has been successfully completed.
+
+PHASE 3.3D IS EXPLICITLY APPROVED IN ITS ENTIRETY.
+
+Continue the existing CampusOne ERP + LMS technology
+migration from vanilla JavaScript to React,
+TypeScript and Vite.
+
+This is the final individual view migration phase
+before integration and compatibility cleanup.
+
+The primary objective is to migrate every remaining
+active legacy application view into genuine React
+TSX implementations.
+
+Preserve all existing functionality, business logic,
+visual appearance and database behaviour.
+
+==================================================
+1. RESTORE PROJECT CONTEXT
+==================================================
+
+Read the following documentation as required:
+
+- migration-docs/SESSION_HANDOFF.md
+- migration-docs/MIGRATION_RULES.md
+- migration-docs/MIGRATION_STATUS.md
+- migration-docs/MIGRATION_PLAN.md
+- migration-docs/UI_MIGRATION_STATUS.md
+- migration-docs/SERVICE_MIGRATION_STATUS.md
+- migration-docs/ERP_MIGRATION_STATUS.md
+- migration-docs/STABILIZATION_REPORT.md
+- migration-docs/PHASE_3_3B_REPORT.md
+- migration-docs/PHASE_3_3C_REPORT.md
+- migration-docs/PHASE_3_3C_VERIFICATION.json
+
+Use the authoritative reference baseline:
+
+migration-docs/baseline-post-stabilization/
+
+Inspect the current working tree.
+
+Preserve every previously completed migration phase
+and all existing user changes.
+
+Do not repeat complete architectural analysis.
+Do not recreate existing infrastructure.
+Do not reinstall dependencies unnecessarily.
+Do not repeat previously completed migration work.
+
+==================================================
+2. CURRENT APPLICATION STATE
+==================================================
+
+Previous phases have successfully migrated:
+
+- React application root
+- Application shell
+- Login interface
+- Authentication and session integration
+- Hash-based routing
+- Role-based route protection
+- ERP/LMS workspace switching
+- Firebase integration
+- 43 active business services
+- 3 shared utilities
+- Shared React layouts
+- Sidebar and navbar
+- Mobile navigation
+- Shared modals and notifications
+- All five role-specific dashboards
+- Student ERP and LMS dashboards
+- Dashboard charts
+- 30 ERP implementations
+- 29 ERP routes
+- Shared ERP import dialog
+
+Phase 3.3C reported:
+
+- 30/30 ERP implementations verified
+- 101/101 regression checks
+- 178/178 utility comparisons
+- 9/9 service verification groups
+- 28/28 shell and asynchronous checks
+- 41/41 shared component checks
+- 85/85 role-route combinations
+- 893/893 screenshots compared
+- 556 byte-identical screenshots
+- 129 visual states matching baseline metadata
+- TypeScript checking passed
+- Production build passed
+
+Remaining legacy inventory:
+
+- 8 active legacy view scripts
+- 8 inactive legacy view scripts
+
+Treat these as historical verification results.
+
+Verify actual current implementation independently.
+
+==================================================
+3. AUTHORIZED SCOPE
+==================================================
+
+Migrate all remaining active legacy view
+implementations.
+
+This includes existing functionality such as:
+
+- LMS interfaces
+- Course management
+- Learning resources
+- Study materials
+- Assignments
+- Assignment submissions
+- Quiz management
+- Quiz attempts
+- Quiz submission history
+- LMS assessments
+- Library management
+- Librarian interfaces
+- Book and catalog management
+- Book circulation
+- Existing LMS and library reports
+- Remaining active role-specific screens
+- Remaining application views not migrated during
+  previous phases
+
+This list is illustrative.
+
+Determine the actual scope using the current source
+inventory, route definitions and runtime evidence.
+
+Do not assume all listed modules exist.
+
+Do not introduce missing features.
+
+The target is zero remaining active legacy view
+controllers after successful migration, where
+technically achievable within the approved scope.
+
+Inactive legacy scripts must remain inactive.
+
+Do not delete inactive scripts.
+
+Do not undertake final compatibility infrastructure
+removal during this phase.
+
+That belongs to Phase 3.4.
+
+==================================================
+4. GIT AND PROJECT PROTECTION
+==================================================
+
+I am intentionally working on the existing main branch.
+
+Working on main is explicitly authorized.
+
+Perform an in-place migration within the existing
+project directory.
+
+- Do not create another branch.
+- Do not switch branches.
+- Do not create another project.
+- Do not stage files.
+- Do not commit.
+- Do not push.
+- Do not reset files.
+- Do not restore files through Git.
+- Do not execute destructive Git operations.
+- Do not deploy anything.
+
+Read-only Git inspection is allowed.
+
+Inspect current Git status and current commit.
+
+Preserve all existing committed and uncommitted work.
+
+Preserve:
+
+- Previous React implementations
+- Previous TypeScript implementations
+- Existing assets
+- Existing CSS
+- Backend implementations
+- Firebase configuration
+- Environment files
+- Backup directories
+- Testing infrastructure
+- Migration documentation
+- Baseline evidence
+
+Do not prematurely delete original source files.
+
+==================================================
+5. ABSOLUTE PRESERVATION RULES
+==================================================
+
+This is exclusively a technology migration.
+
+DO NOT:
+
+- Redesign the application.
+- Modernize the visual appearance.
+- Change existing layouts.
+- Modify business requirements.
+- Add new features.
+- Remove existing features.
+- Change calculations.
+- Change existing validation behaviour.
+- Change academic policies.
+- Change assignment deadlines.
+- Change quiz deadlines.
+- Change grading behaviour.
+- Change library policies.
+- Change user permissions.
+- Modify authentication behaviour.
+- Modify authorization behaviour.
+- Modify database structures.
+- Replace existing persistent data with mock data.
+- Introduce placeholder implementations.
+- Perform unrelated refactoring.
+- Perform unnecessary optimization.
+- Fix unrelated existing bugs.
+- Introduce unnecessary dependencies.
+
+Preserve all Phase 2.5 and Phase 2.6 stabilization
+fixes.
+
+Every application modification must be directly
+justified by Phase 3.3D migration requirements.
+
+==================================================
+6. STAGE A — REMAINING VIEW INVENTORY
+==================================================
+
+Inspect all remaining active and inactive legacy
+view implementations.
+
+Reconcile the reported inventory:
+
+- 8 active legacy view scripts
+- 8 inactive legacy view scripts
+
+Create:
+
+migration-docs/REMAINING_VIEWS_MIGRATION_STATUS.md
+
+For each remaining implementation, identify:
+
+- Original source filename
+- Existing routes
+- Existing authorized roles
+- Existing workspace
+- Existing service dependencies
+- Existing direct Firestore operations
+- Existing external integrations
+- Existing global dependencies
+- Existing event handlers
+- Existing forms and validation
+- Existing lifecycle behaviour
+- Existing listener ownership
+- Target React implementation
+- Migration status
+- Runtime integration status
+- Verification status
+
+Cross-check script inclusion, dynamic loading,
+route registration and actual runtime usage.
+
+Do not rely exclusively on filename counts.
+
+Identify any active view that previous inventories
+may have missed.
+
+Classify each implementation as:
+
+- Active LMS implementation
+- Active library implementation
+- Active remaining application view
+- Shared implementation
+- Previously migrated
+- Inactive and intentionally preserved
+- Integration-only dependency
+- Blocked
+
+Determine the safest dependency-aware migration order.
+
+Continue directly into implementation.
+
+==================================================
+7. MODULE-BY-MODULE MIGRATION
+==================================================
+
+Migrate one active view or closely related module
+group at a time.
+
+For each implementation:
+
+1. Inspect the complete original implementation.
+2. Identify every existing workflow.
+3. Identify every interactive element.
+4. Identify role-specific functionality.
+5. Identify all relevant business services.
+6. Identify direct database operations.
+7. Identify asynchronous execution requirements.
+8. Identify existing validation rules.
+9. Identify existing visual states.
+10. Convert markup into React TSX.
+11. Convert interactions into React handlers.
+12. Integrate existing TypeScript business services.
+13. Preserve existing data flow.
+14. Preserve initialization and cleanup behaviour.
+15. Connect the migrated implementation to its route.
+16. Verify the React implementation is active.
+17. Prevent duplicate legacy controller execution.
+18. Run targeted regression tests.
+19. Compare original and migrated screenshots.
+20. Save a persistent migration checkpoint.
+
+Do not perform uncontrolled bulk conversion.
+
+Do not mark an implementation complete merely
+because a React component file exists.
+
+Verify actual route integration and runtime usage.
+
+==================================================
+8. VISUAL AND CSS PRESERVATION
+==================================================
+
+Preserve the exact existing website appearance.
+
+Preserve:
+
+- Existing layouts
+- Existing CSS classes
+- Existing element IDs where required
+- Existing DOM hierarchy where required
+- Colours
+- Typography
+- Font sizes
+- Font weights
+- Margins
+- Padding
+- Borders
+- Border radius
+- Shadows
+- Icons
+- Images
+- Cards
+- Forms
+- Buttons
+- Tables
+- Tabs
+- Modals
+- Dropdowns
+- Filters
+- Search controls
+- Animations
+- Transitions
+- Hover effects
+- Active states
+- Disabled states
+- Loading states
+- Error states
+- Empty states
+- Mobile responsiveness
+- Tablet responsiveness
+- Print layouts
+- Existing accessibility attributes
+
+Preserve existing stylesheet files.
+
+Do not introduce Tailwind CSS or another UI framework.
+
+Reuse existing shared React components where the
+appearance and behaviour are equivalent.
+
+Avoid unnecessary React wrapper elements.
+
+Do not change labels, terminology, instructions,
+button names or existing user-facing messages.
+
+Do not introduce unrelated design improvements.
+
+==================================================
+9. LMS AND COURSE INTERFACES
+==================================================
+
+Migrate existing LMS interfaces and course-related
+views.
+
+Where implemented, preserve:
+
+- Course lists
+- Enrolled courses
+- Assigned courses
+- Subject lists
+- Course details
+- Course categories
+- Learning resource listings
+- Existing course filters
+- Existing course navigation
+- Faculty resource management
+- Student resource access
+- Existing academic session selection
+- Existing semester selection
+- Existing subject selection
+- Course progress indicators
+- Existing resource visibility conditions
+
+Preserve the existing relationship between academic
+ERP data and LMS functionality.
+
+Reuse existing TypeScript services.
+
+Do not change:
+
+- Course enrollment rules
+- Subject allocation rules
+- Faculty assignment rules
+- Student eligibility
+- Resource access permissions
+- Existing course identifiers
+- Existing department relationships
+- Existing academic relationships
+
+Verify applicable workflows for all authorized roles.
+
+Verify direct navigation, refresh, workspace switching
+and repeated navigation.
+
+Do not create course functionality that does not
+already exist.
+
+==================================================
+10. LEARNING RESOURCES AND FILE MANAGEMENT
+==================================================
+
+Migrate existing learning material interfaces.
+
+Preserve existing:
+
+- Resource creation
+- Resource editing
+- Resource deletion
+- Study material uploads
+- File selection
+- Resource downloads
+- Resource links
+- Resource metadata
+- Existing resource categories
+- Existing file previews
+- Existing visibility controls
+- Existing resource filters
+- Existing download behaviour
+
+Preserve:
+
+- Accepted file formats
+- File size restrictions
+- File naming behaviour
+- Storage paths
+- Existing metadata fields
+- Existing access permissions
+- Existing upload progress behaviour
+- Existing error handling
+- Existing resource ordering
+
+Do not replace the current file storage provider.
+
+Do not modify Firebase Storage rules.
+
+Do not introduce a new upload architecture.
+
+Prevent migration-related duplicate uploads,
+duplicate resource records and duplicate deletions.
+
+Use isolated test doubles or a configured local
+Storage emulator for automated upload verification.
+
+Do not perform live uploads or deletions.
+
+Mark unavailable live integration verification
+as unverified.
+
+==================================================
+11. ASSIGNMENT MANAGEMENT
+==================================================
+
+Migrate existing assignment interfaces and workflows.
+
+Where implemented, preserve:
+
+- Assignment creation
+- Assignment editing
+- Assignment deletion
+- Assignment publication
+- Assignment descriptions
+- Assignment attachments
+- Assignment deadlines
+- Student submissions
+- Submission history
+- Submission status
+- Resubmission policies
+- Faculty submission review
+- Existing grading functionality
+- Existing feedback
+- Existing download functionality
+
+Preserve exact existing:
+
+- Submission eligibility
+- Deadline calculations
+- Date and time interpretation
+- Timezone handling
+- Late submission behaviour
+- Existing file restrictions
+- Marks validation
+- Maximum marks
+- Submission identifiers
+- Submission timestamps
+- Existing role permissions
+
+Do not introduce new grading policies.
+
+Do not change submission deadlines.
+
+Do not change submission attempt limits.
+
+Ensure React rendering does not trigger assignment
+creation or submission automatically.
+
+Prevent duplicate submissions caused by repeated
+clicks or component lifecycle changes.
+
+Verify applicable workflows using isolated fixtures.
+
+==================================================
+12. QUIZ MANAGEMENT AND ASSESSMENTS
+==================================================
+
+Treat quiz and assessment migration as a particularly
+sensitive functional migration.
+
+Preserve existing:
+
+- Quiz creation
+- Quiz editing
+- Quiz publication
+- Quiz visibility
+- Question lists
+- Question types
+- Answer options
+- Question ordering
+- Marks allocation
+- Existing negative marking behaviour
+- Existing attempt restrictions
+- Existing quiz eligibility
+- Quiz availability windows
+- Quiz deadlines
+- Student quiz attempts
+- Answer selection
+- Existing timer behaviour
+- Existing automatic submission behaviour
+- Manual submission
+- Submission confirmation
+- Submission history
+- Result visibility
+- Existing faculty review functionality
+
+Only preserve functionality actually implemented.
+
+Do not introduce new quiz features.
+
+Do not modify question evaluation algorithms.
+
+Do not change answer evaluation rules.
+
+Do not change backend or Worker responsibility
+for quiz submission and grading.
+
+Do not expose protected answer keys in:
+
+- React component props
+- Browser-rendered markup
+- Client state
+- Browser storage
+- Console logs
+- Test artifacts
+- Generated reports
+
+Preserve the current answer-key protection
+architecture.
+
+Preserve student submission privacy and existing
+authorization boundaries.
+
+Verify using isolated fixtures that:
+
+- Eligible students can access their quizzes.
+- Ineligible students retain existing restrictions.
+- Students can access their own submission history
+  according to the existing rules.
+- Students cannot access another student's protected
+  submissions.
+- Faculty access remains consistent with existing
+  authorization.
+- Existing deadlines remain enforced.
+- Existing grading visibility remains unchanged.
+
+Do not bypass restrictions for testing convenience.
+
+==================================================
+13. QUIZ TIMER AND ASYNCHRONOUS BEHAVIOUR
+==================================================
+
+If the current implementation contains quiz timers
+or timed assessments, preserve their exact semantics.
+
+Inspect existing behaviour before implementation.
+
+Preserve:
+
+- Timer initialization
+- Existing timer source of truth
+- Remaining-time calculation
+- Deadline interpretation
+- Existing refresh behaviour
+- Existing navigation behaviour
+- Existing automatic submission conditions
+- Existing timeout behaviour
+- Existing answer persistence
+- Existing manual submission behaviour
+
+Prevent migration-related:
+
+- Timer restart on React rerender
+- Multiple simultaneous timers
+- Incorrect countdown speed
+- Duplicate automatic submissions
+- Duplicate manual submissions
+- Stale timers after navigation
+- Incorrect submission payloads
+- Lost answers during rerender
+- State updates after component unmount
+- New deadline bypasses
+
+Use controlled clocks and isolated test fixtures
+for timer verification where practical.
+
+Do not alter server-side deadline enforcement.
+
+Do not change existing assessment rules.
+
+Do not modify production timestamps or records.
+
+==================================================
+14. PRESERVE PREVIOUS QUIZ STABILIZATION
+==================================================
+
+Phase 2.6 previously resolved student quiz access
+and submission history issues.
+
+Preserve those fixes explicitly.
+
+Preserve existing Firestore query constraints,
+authorization behaviour and submission ownership.
+
+The previous reports documented an existing
+security-rule limitation involving missing and
+inaccessible quiz submissions.
+
+Do not weaken Firestore security rules.
+
+Do not introduce additional access permissions.
+
+Do not conceal genuine authorization errors by
+silently treating them as missing records.
+
+Preserve the existing documented behaviour.
+
+Previously documented rendering-loop problems
+must not be reintroduced during React migration.
+
+Verify repeated navigation and listener cleanup.
+
+==================================================
+15. LIBRARY AND LIBRARIAN INTERFACES
+==================================================
+
+Migrate all existing active library-related
+interfaces into React and strict TypeScript.
+
+Where implemented, preserve:
+
+- Library dashboard integrations
+- Book catalog
+- Book search
+- Book filtering
+- Book categories
+- Book details
+- Existing book identifiers
+- Book creation
+- Book editing
+- Book deletion
+- Student library records
+- Faculty library records
+- Library membership
+- Book issue workflows
+- Book return workflows
+- Book renewal workflows
+- Reservation workflows
+- Due dates
+- Overdue records
+- Fine calculations
+- Existing library reports
+- Library notifications
+- Existing barcode or QR interactions
+
+Do not invent missing functionality.
+
+Preserve all existing:
+
+- Library policies
+- Issue limits
+- Renewal limits
+- Loan duration
+- Due date calculations
+- Fine calculations
+- Fine rounding behaviour
+- Availability status
+- Inventory quantities
+- Borrower relationships
+- Existing authorization conditions
+- Existing transaction boundaries
+
+Do not modify library business services
+unnecessarily.
+
+Preserve existing atomic operations and Firestore
+transaction behaviour.
+
+Prevent migration-related:
+
+- Duplicate book issues
+- Duplicate returns
+- Duplicate inventory updates
+- Incorrect availability counts
+- Incorrect borrower assignments
+- Duplicate fines
+- Lost transaction updates
+
+Verify applicable workflows using isolated local
+emulator fixtures.
+
+Do not modify production library records.
+
+==================================================
+16. REMAINING ACTIVE APPLICATION VIEWS
+==================================================
+
+Inspect every remaining active legacy view that
+does not fall directly under LMS or library.
+
+If it is part of the currently functioning
+application, migrate it into React and TypeScript
+within this phase.
+
+Preserve:
+
+- Existing public interfaces
+- Existing route semantics
+- Existing role-specific behaviour
+- Existing data access
+- Existing interactions
+- Existing visual appearance
+- Existing navigation
+- Existing initialization sequence
+- Existing cleanup behaviour
+
+Do not migrate unrelated backend implementations.
+
+Do not activate previously inactive features.
+
+Do not interpret an inactive or archived script
+as an instruction to enable its functionality.
+
+If an implementation cannot be safely migrated,
+document its exact dependencies and blocker.
+
+Continue with other independent views.
+
+==================================================
+17. FORMS, TABLES AND INTERACTIONS
+==================================================
+
+Convert existing interactions into React-compatible
+event handlers and state management.
+
+Preserve:
+
+- Form structure
+- Input names
+- Input types
+- Default values
+- Required fields
+- Native validation
+- Existing custom validation
+- Validation messages
+- Conditional fields
+- Dependent dropdowns
+- File inputs
+- Date inputs
+- Search functionality
+- Filtering
+- Pagination
+- Sorting
+- Record selection
+- Bulk actions
+- Confirmation dialogs
+- Submission workflows
+- Existing keyboard behaviour
+- Existing input composition behaviour
+- Existing unsaved form state behaviour
+
+Reuse shared React implementations from Phase 3.3B
+where appropriate.
+
+Prevent:
+
+- Duplicate submissions
+- Unintended page reloads
+- Lost form values
+- Unexpected field resets
+- Duplicate database operations
+- Stale validation state
+- React controlled/uncontrolled warnings
+- Unnecessary component remounting
+
+Preserve existing data representations, including
+differences between zero, empty strings, false,
+null and undefined.
+
+==================================================
+18. GENUINE REACT AND TYPESCRIPT MIGRATION
+==================================================
+
+Every migrated application view must use genuine
+React TSX implementations.
+
+Do not classify the following as complete migration:
+
+- Wrapping legacy JavaScript controllers inside React.
+- Rendering complete original views through innerHTML.
+- Rendering complete legacy HTML strings using
+  dangerouslySetInnerHTML.
+- Renaming JavaScript files to TSX.
+- Leaving original inline JavaScript event attributes
+  in newly migrated React markup.
+- Delegating full rendering to original controllers.
+- Creating TypeScript interfaces without migrating
+  the actual implementation.
+
+Use:
+
+- React functional components
+- Strict TypeScript
+- Typed component props
+- Existing React application shell
+- Existing React shared components
+- Existing TypeScript business services
+- Appropriate hooks
+- Explicit event handlers
+- Stable component identities
+- Proper effect cleanup
+- Accurate data interfaces
+- Typed asynchronous operations
+
+Avoid:
+
+- Widespread any
+- @ts-ignore
+- @ts-nocheck
+- Unsafe type assertions
+- Disabling TypeScript checks
+- New unnecessary dependencies
+- Excessive abstractions
+- Duplicate business logic
+- Competing implementations
+- Unnecessary global state
+
+Do not disable React development safeguards to
+hide lifecycle problems.
+
+Previously established temporary compatibility
+bridges may remain where genuinely needed until
+Phase 3.4.
+
+==================================================
+19. DATABASE OPERATION PRESERVATION
+==================================================
+
+Reuse the existing migrated TypeScript services.
+
+Preserve Firebase 10.8.1 Compat integration.
+
+Faithfully migrate any remaining direct Firestore
+operations embedded in active legacy views.
+
+Preserve exact existing:
+
+- Collection names
+- Document paths
+- Document IDs
+- Field names
+- Existing data types
+- Query conditions
+- Query filters
+- Query ordering
+- Query limits
+- Pagination cursors
+- Batch writes
+- Transactions
+- Atomic operations
+- Timestamp behaviour
+- Server timestamps
+- Merge behaviour
+- Update semantics
+- Document references
+- Existing authorization constraints
+- Subscription behaviour
+
+Do not introduce new database structures.
+
+Do not change existing database relationships.
+
+Do not introduce PostgreSQL, Prisma, Supabase
+or another database system.
+
+Prevent migration-related:
+
+- Duplicate database queries
+- Duplicate data writes
+- Duplicate snapshot subscriptions
+- Duplicate document creation
+- Duplicate transactions
+- Unnecessary repeated fetching
+- Infinite rendering loops
+- Stale asynchronous callbacks
+- Cross-account data exposure
+- Stale state after logout
+
+Ensure listener cleanup during navigation and
+component unmounting.
+
+Never initiate unintended database writes from
+React rendering.
+
+==================================================
+20. BACKEND AND PRODUCTION PROTECTION
+==================================================
+
+Do not modify:
+
+- Firebase project configuration
+- Firestore security rules
+- Firestore indexes
+- Firebase Storage rules
+- Authentication providers
+- Cloud Functions
+- Cloudflare Worker implementation
+- Backend APIs
+- Environment files
+- Production credentials
+
+All automated verification must use isolated
+Firebase emulators, isolated fixtures or test doubles.
+
+Verify isolation before executing workflows.
+
+Prevent live:
+
+- Authentication operations
+- Firestore operations
+- Database writes
+- File uploads
+- File deletions
+- Worker submissions
+- Quiz submissions
+- Assignment submissions
+- Library transactions
+- Account provisioning
+- Notifications
+- External service operations
+
+Do not deploy anything.
+
+Do not start ngrok or another public tunnel.
+
+Preserve existing ngrok compatibility.
+
+If a workflow cannot be safely isolated, mark
+the affected verification as unverified.
+
+Continue remaining independent migration work.
+
+==================================================
+21. MODULE-LEVEL REGRESSION TESTING
+==================================================
+
+For each migrated view, verify applicable:
+
+- Initial rendering
+- All authorized role interfaces
+- Existing permission restrictions
+- Direct URL navigation
+- Browser refresh
+- Browser back and forward navigation
+- Workspace switching
+- Search
+- Filtering
+- Sorting
+- Pagination
+- Existing form validation
+- Modal opening and closing
+- Record creation
+- Record editing
+- Record deletion
+- Cancellation behaviour
+- Submission behaviour
+- Existing calculations
+- Database persistence
+- Repeated submissions
+- Loading states
+- Empty states
+- Error states
+- Permission failures
+- File interactions
+- Existing exports
+- Repeated navigation
+- Listener registration and cleanup
+- Logout and account switching
+
+Use deterministic isolated fixtures.
+
+Verify actual stored data and database operation
+counts where applicable.
+
+Add meaningful regression tests for newly migrated
+LMS and library workflows.
+
+Ensure tests exercise the actual migrated React
+implementations.
+
+Do not weaken original test assertions.
+
+Do not silently skip failed tests.
+
+Fix migration-introduced regressions before declaring
+the affected implementation verified.
+
+==================================================
+22. COMPLETE REGRESSION VERIFICATION
+==================================================
+
+Preserve all previously established automated tests:
+
+- 101 regression checks
+- 178 utility equivalence checks
+- 9 service verification groups
+- 28 shell and asynchronous checks
+- 41 shared component checks
+- All Phase 3.3C ERP regression tests
+
+Discover the actual complete existing test inventory.
+
+Execute targeted tests after individual modules.
+
+Do not repeatedly execute expensive full regression
+suites after every file modification.
+
+Before completing Phase 3.3D:
+
+- Run npm run typecheck.
+- Run npm run build.
+- Verify npm run dev.
+- Verify npm run preview.
+- Execute applicable previous regression suites.
+- Execute all new LMS regression tests.
+- Execute all new library regression tests.
+- Verify all five dashboards.
+- Verify all 30 previously migrated ERP implementations
+  through their applicable regression coverage.
+- Verify login and logout.
+- Verify session restoration.
+- Verify account switching.
+- Verify ERP/LMS switching.
+- Verify protected routes.
+- Verify all 85 established role-route combinations.
+- Verify migrated LMS workflows.
+- Verify migrated library workflows.
+- Check React warnings.
+- Check browser console errors.
+- Check missing assets.
+- Check duplicate Firebase operations.
+- Check listener cleanup.
+- Check production build resource integrity.
+
+Report unavailable tests separately.
+
+Do not count skipped tests as passing.
+
+==================================================
+23. VISUAL REGRESSION TESTING
+==================================================
+
+Use the existing original visual reference:
+
+migration-docs/baseline-post-stabilization/
+
+The Phase 3.3C verification reported:
+
+- 893 screenshots compared
+- 556 byte-identical screenshots
+- 129 states matching baseline metadata
+- Some remaining pixel differences
+
+Preserve these historical results.
+
+Use previous Phase 3.3C verification evidence as
+an additional comparison reference.
+
+Do not assume every previously identified visual
+difference has been resolved.
+
+For every migrated view, compare applicable:
+
+- Original page layout
+- LMS course interfaces
+- Resource listings
+- Assignment interfaces
+- Quiz attempt screens
+- Quiz history
+- Timer displays
+- Result displays
+- Library catalog
+- Library transaction interfaces
+- Tables
+- Forms
+- Modals
+- Loading states
+- Empty states
+- Validation messages
+- Existing responsive layouts
+
+Use all seven established viewport sizes where
+applicable.
+
+Preserve consistent browser settings, fixtures
+and screenshot conditions.
+
+Account for legitimate dynamic differences involving:
+
+- Dates
+- Timestamps
+- Countdown timers
+- Record ordering
+- Transition timing
+- Asynchronous loading
+- Dynamic content
+
+Wait for relevant transitions to settle before
+comparing static interface states.
+
+Use controlled test clocks where appropriate.
+
+Investigate meaningful differences.
+
+Do not hide differences through broad masking,
+excessive thresholds or replacing reference images.
+
+Do not overwrite original baseline screenshots.
+
+Perform targeted comparisons during implementation.
+
+At final verification, perform the complete applicable
+893-screenshot comparison once.
+
+Store new verification evidence separately.
+
+Report:
+
+- Total screenshots compared
+- Byte-identical screenshots
+- Known dynamic differences
+- Newly introduced differences
+- Confirmed regressions
+- Corrected regressions
+- Remaining unexplained differences
+- Untested states
+
+Matching screenshot metadata alone must not be
+treated as proof of visual equivalence.
+
+==================================================
+24. ACTIVE LEGACY VIEW ELIMINATION AUDIT
+==================================================
+
+This is a major acceptance criterion of Phase 3.3D.
+
+After migrating all identified active interfaces,
+perform a comprehensive runtime inventory.
+
+Inspect:
+
+- Application entry points
+- Route registration
+- Dynamic script loading
+- Static script references
+- Legacy view registries
+- Global view objects
+- Existing render() calls
+- Existing afterRender() calls
+- Legacy view host usage
+- Dynamic HTML rendering
+- Existing inline event handlers
+- Runtime loaded JavaScript assets
+- Production build output
+
+Determine whether any active application screen
+still depends on legacy view rendering.
+
+Verify every migrated route renders through an actual
+React TSX implementation.
+
+Classify remaining JavaScript implementations as:
+
+- Inactive legacy source
+- Original source retained for reference
+- Temporary compatibility infrastructure
+- Existing third-party library
+- Service worker
+- Backend implementation
+- Testing utility
+- Required integration
+- Remaining active legacy view
+- Blocked migration
+
+The desired result is zero active legacy view
+controllers.
+
+Do not artificially achieve this by:
+
+- Disabling existing routes
+- Removing existing features
+- Renaming legacy files
+- Hiding legacy scripts from the inventory
+- Wrapping full legacy views in React
+- Excluding failing routes from verification
+
+If any active legacy view remains, identify its
+exact implementation, scope and blocker.
+
+Do not falsely declare complete frontend migration.
+
+Do not perform final compatibility cleanup yet.
+
+==================================================
+25. PRESERVE EXISTING LIMITATIONS
+==================================================
+
+Previous phases reported existing limitations:
+
+- Exam-result creation service failure
+- Faculty department selection limitation
+- Existing asynchronous exam-result handling issues
+- Immediate logout interrupting pending reads
+- Previously documented permission limitations
+- Unverified live integrations
+- Existing unrelated mock catalogs
+- Legacy findings confined to backup files
+
+Do not perform unrelated fixes during this phase.
+
+Preserve the distinction between:
+
+- Pre-existing application defects
+- Migration-introduced regressions
+- Unverified functionality
+- External integration limitations
+
+Do not worsen existing issues.
+
+Fix migration-introduced regressions.
+
+Document unrelated findings for later review.
+
+Do not introduce additional stabilization phases.
+
+==================================================
+26. PREPARE FOR PHASE 3.4
+==================================================
+
+Once remaining active application views have been
+migrated, prepare a compatibility dependency inventory.
+
+Create:
+
+migration-docs/COMPATIBILITY_INVENTORY.md
+
+Identify:
+
+- Remaining global window objects
+- Temporary TypeScript compatibility bridges
+- Remaining legacy view host dependencies
+- Global modal invocation contracts
+- Global notification invocation contracts
+- Existing compatibility adapters
+- Remaining original script dependencies
+- Remaining direct DOM manipulation
+- Existing CDN integrations
+- Existing third-party library dependencies
+- Existing external integration dependencies
+- Files potentially eligible for future removal
+
+For each item, record:
+
+- Current purpose
+- Active callers
+- Runtime dependency
+- Whether removal appears safe
+- Required verification before removal
+- Recommended Phase 3.4 treatment
+
+Do not remove infrastructure solely because no
+obvious static references were found.
+
+Do not remove inactive legacy source files.
+
+Do not begin Phase 3.4 implementation.
+
+This stage is documentation and preparation only.
+
+==================================================
+27. CHECKPOINT AND INTERRUPTION RECOVERY
+==================================================
+
+CRITICAL REQUIREMENT:
+
+This phase may span multiple Codex usage windows
+and multiple conversations.
+
+Maintain persistent implementation checkpoints.
+
+Update:
+
+- migration-docs/REMAINING_VIEWS_MIGRATION_STATUS.md
+- migration-docs/UI_MIGRATION_STATUS.md
+- migration-docs/MIGRATION_STATUS.md
+- migration-docs/SESSION_HANDOFF.md
+
+Create a checkpoint:
+
+- After completing remaining view inventory.
+- After completing each individual active script.
+- After completing each substantial submodule.
+- After completing complex quiz interactions.
+- After completing timer and submission logic.
+- After completing library transaction workflows.
+- After meaningful verification batches.
+- Before beginning another major implementation.
+- After completing the active legacy view audit.
+
+For every checkpoint record:
+
+- Current implementation stage
+- Current module
+- Original filename
+- Migrated filename
+- Completed functionality
+- Modified files
+- Created files
+- Runtime integration status
+- Completed verification
+- Pending verification
+- Partially implemented functionality
+- Remaining dependencies
+- Known discrepancies
+- Exact next implementation steps
+
+Use accurate status categories:
+
+- NOT STARTED
+- IN PROGRESS
+- PARTIALLY MIGRATED
+- MIGRATED BUT UNVERIFIED
+- MIGRATED AND VERIFIED
+- BLOCKED
+- INACTIVE AND PRESERVED
+- DEFERRED TO PHASE 3.4
+
+Keep checkpoints sufficiently frequent.
+
+Ensure implementation changes are saved directly
+to project files.
+
+Keep the application runnable at meaningful
+checkpoints wherever practical.
+
+Do not rely on receiving advance warning before
+usage exhaustion.
+
+Ensure a fresh Codex conversation can recover
+unfinished implementation from the working tree
+and migration documentation.
+
+These checkpoints are progress records.
+
+Do not stop for approval after each checkpoint.
+
+==================================================
+28. CONTEXT AND USAGE EFFICIENCY
+==================================================
+
+Work efficiently without sacrificing migration
+quality or verification accuracy.
+
+Avoid:
+
+- Repeated full-project analysis
+- Repeated reading of unchanged documentation
+- Excessive terminal output
+- Unnecessary file generation
+- Repeated dependency installation
+- Printing entire source files unnecessarily
+- Repeated full screenshot generation
+- Repeating successfully completed work
+- Duplicate documentation
+- Excessive progress explanations
+
+Use targeted source inspection.
+
+Use concise terminal output.
+
+Keep detailed implementation evidence inside
+migration documentation.
+
+Preserve all original requirements during context
+compaction.
+
+If resuming an interrupted session, reconcile actual
+implementation before repeating work.
+
+==================================================
+29. FINAL COMPLETENESS VERIFICATION
+==================================================
+
+Before declaring Phase 3.3D complete:
+
+- Account for all eight previously active legacy scripts.
+- Account for all eight previously inactive scripts.
+- Verify every active LMS route.
+- Verify every active library route.
+- Verify every other remaining active application view.
+- Verify every migrated route uses genuine React.
+- Verify original controllers are not executing
+  alongside their migrated replacements.
+- Verify no active application route was removed.
+- Verify all previously migrated ERP functionality
+  remains available.
+- Verify all five existing application roles.
+- Verify existing workspace switching.
+- Verify existing permission boundaries.
+- Verify database operation equivalence.
+- Verify previous TypeScript services remain active.
+- Verify existing CSS remains preserved.
+- Verify backend resources remain unchanged.
+- Verify no unintended production operations occurred.
+- Verify active legacy dependencies are accurately
+  documented.
+
+Do not calculate completion solely using file counts.
+
+Do not claim completion based solely on compilation,
+production builds or screenshot comparisons.
+
+==================================================
+30. FINAL DELIVERABLES
+==================================================
+
+Create:
+
+migration-docs/PHASE_3_3D_REPORT.md
+
+Create machine-readable verification evidence:
+
+migration-docs/PHASE_3_3D_VERIFICATION.json
+
+Complete:
+
+migration-docs/REMAINING_VIEWS_MIGRATION_STATUS.md
+migration-docs/COMPATIBILITY_INVENTORY.md
+
+Include:
+
+- Total remaining application views discovered
+- Total LMS implementations migrated
+- Total library implementations migrated
+- Total other remaining views migrated
+- Total implementations verified
+- Partially migrated implementations
+- Remaining active legacy view scripts
+- Remaining inactive legacy scripts
+- Original-to-migrated file mappings
+- Active React route inventory
+- Remaining compatibility mechanisms
+- Existing database operation verification
+- Quiz functionality verification
+- Assignment functionality verification
+- Library transaction verification
+- File handling verification
+- Role permission verification
+- TypeScript checking results
+- Production build results
+- Existing automated regression results
+- Newly introduced regression results
+- Role-route verification results
+- Visual comparison results
+- Remaining discrepancies
+- Known limitations
+- Unverified functionality
+- Files created and modified
+- Readiness for Phase 3.4
+
+Provide an explicit answer to:
+
+Does any active application screen still depend
+on legacy JavaScript view rendering?
+
+Support the answer with source and runtime evidence.
+
+Review Git diff and untracked files.
+
+Report unexpected modifications to protected files.
+
+Update all migration tracking and handoff documents.
+
+Provide a concise final completion summary.
+
+==================================================
+31. EXECUTION AUTHORITY
+==================================================
+
+PHASE 3.3D IS FULLY AUTHORIZED.
+
+Begin implementation immediately after restoring
+the required context.
+
+Continue autonomously through all remaining
+authorized active view implementations.
+
+Do not ask for approval after each file.
+
+Do not ask for approval after each module.
+
+Do not stop after completing the inventory.
+
+Do not stop after migrating a sample LMS view.
+
+Do not stop after completing quiz interfaces.
+
+Do not stop after completing library interfaces.
+
+Continue until the entire approved scope has been
+implemented and verified or a genuine blocker
+prevents further progress.
+
+If an individual implementation is blocked, continue
+independent migration work.
+
+Only request my intervention when:
+
+- Existing functionality must change.
+- An intentional visual change becomes necessary.
+- Existing business rules must change.
+- Backend modification becomes necessary.
+- Database schema modification becomes necessary.
+- Security-rule modification becomes necessary.
+- A destructive operation requires authorization.
+- A genuine technical decision cannot be resolved
+  from the existing source implementation.
+
+Do not introduce additional migration phases.
+
+Do not begin Phase 3.4 implementation.
+Do not remove final compatibility infrastructure.
+Do not perform destructive legacy cleanup.
+
+DO NOT COMMIT.
+DO NOT PUSH.
+DO NOT DEPLOY.
+
+STOP AFTER PHASE 3.3D.
+```
+
+
 ## Phase 3.3C authorization
 
 The user authorized the complete ERP migration and verification on main. The latest resume request preserves earlier implementation, checkpoint and isolation requirements. Stop after 3.3C. The earlier phase-specific stopping points below are historical.

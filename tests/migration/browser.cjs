@@ -12,7 +12,7 @@ const phase25=process.env.PHASE25;
 const regression=require('./phase25.cjs');
 assert.ok(!phase25 || ['before','measure','checks','post','stabilize','foundation','shell','updates','settled','components','erp','collapsed'].includes(phase25));
 const post=phase25==='post';
-const out = process.env.TEST_RESULTS+(vite?'/phase33c/vite-'+vite:['settled','collapsed'].includes(phase25)?'/phase33c/original':'')+(phase25?'/'+phase25:'')+(phase25==='erp'?'/'+(process.env.ERP_GROUP||'catalog'):'');
+const out = process.env.TEST_RESULTS+(vite?'/phase33d/vite-'+vite:['settled','collapsed','erp'].includes(phase25)?'/phase33d/original':'')+(phase25?'/'+phase25:'')+(phase25==='erp'?'/'+(process.env.ERP_GROUP||'catalog'):'');
 fs.mkdirSync(out,{recursive:true});
 assert.equal(process.env.TEST_RESULTS, __dirname+'/node_modules/.runtime/results');
 const origin = 'http://127.0.0.1:52749';
@@ -118,8 +118,20 @@ async function exercise(browser,role) {
   page.on('response',r=>{if(r.status()>=400)event('http',label(new URL(r.url()))+' '+r.status())});
   // Read the browser's actual responses. Do not proxy parallel script loads
   // through Playwright's API client, especially across direct hash reloads.
+  // Clock emulation replaces performance entries. Observe actual network
+  // responses for view scripts independently of the in-page clock.
+  const viewFiles=new Set()
   if(vite)page.on('response',async response=>{
     const url=new URL(response.url()),path=url.pathname.slice(1);
+    if(post && path.startsWith('js/views/')){
+      viewFiles.add(path)
+      try{
+        assert.equal(url.origin,origin)
+        assert.equal(response.status(),200)
+        assert.ok((await response.body()).equals(fs.readFileSync('dist/'+path)))
+      }catch{event('view response mismatch',path)}
+      return
+    }
     if(url.origin!==origin || !path.startsWith('js/services/') || !publicFiles.has(path))return;
     try{
       assert.equal(response.status(),200);
@@ -151,7 +163,8 @@ async function exercise(browser,role) {
         await delay(200);
       }
       if(phase25){
-        if(vite || width===1024 || width===390)await delay(300);
+        if(phase25==='erp' && process.env.ERP_GROUP==='lms')await delay(500);
+        else if(vite || width===1024 || width===390)await delay(300);
         const issues=await page.evaluate(regression.inspectWidth);
         if(issues.length)((log.widths??={})[name]??={})[width]=issues;
       }
@@ -227,6 +240,7 @@ async function exercise(browser,role) {
       await require('./components33b.cjs').check({page,role,log,seed,capture})
       return
     }
+    if(phase25==='erp' && ['library','lms','resources'].includes(process.env.ERP_GROUP))return await require('./modules33d.cjs')({page,role,log,capture,seed,vite})
     if(phase25==='erp')return await require('./erp33c.cjs')({page,role,log,capture,seed})
     if(phase25==='collapsed'){
       assert.equal(role,'FACULTY')
@@ -385,6 +399,22 @@ async function exercise(browser,role) {
       }
       return;
     }
+    if(vite && post){
+      log.inactiveGlobals=await page.evaluate(()=>{
+        window.inactiveViewCalls=[]
+        const names=Object.keys(window).filter(k=>/View$/.test(k)&&typeof window[k]?.render==='function').sort()
+        for(const k of names){
+          for(const hook of ['render','afterRender']){
+            const fn=window[k][hook]
+            if(typeof fn==='function')window[k][hook]=function(...args){
+              window.inactiveViewCalls.push(k+'.'+hook)
+              return fn.apply(this,args)
+            }
+          }
+        }
+        return names
+      })
+    }
     for(const route of routes.filter(r=>post || !loopRisks.includes(r))){
       step=route;
       const name=route.replace('/','-');
@@ -394,6 +424,18 @@ async function exercise(browser,role) {
           await page.waitForTimeout(750);
         }
         assert.equal(await page.evaluate(()=>location.hash),'#/'+route);
+        if(vite && post){
+          const audit=await page.evaluate(files=>{
+            const controllers=Object.keys(window).filter(k=>/View$/.test(k)&&typeof window[k]?.render==='function').sort()
+            const snapshot=App.snapshot()
+            return {files,controllers,calls:window.inactiveViewCalls,route:snapshot.route,react:snapshot.content.html===null,hosts:document.querySelectorAll('#view-container').length}
+          },[...viewFiles].sort())
+          ;(log.runtimeAudit??=[]).push(audit)
+          assert.deepEqual([audit.route,audit.react,audit.hosts],[route,true,1])
+          const inactive=require('../../migration-docs/PHASE_3_3C_VERIFICATION.json').views.inactiveLegacy.slice().sort()
+          assert.deepEqual(audit.files,inactive)
+          assert.deepEqual(audit.calls,[])
+        }
         await capture(name);
         if(route===routes[0]){
           await click('button[aria-label^="Notifications ("]','notifications-menu','#pams-notif-dropdown');
@@ -488,14 +530,25 @@ async function run(){
     browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,
       args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']});
     safety.browser=browser.version();
-    const queue=phase25==='erp'?(process.env.ERP_GROUP==='review'?roles.slice():process.env.ERP_GROUP==='visual'?(process.env.CAPTURE_ROLE==='ADMIN'?['ADMIN']:roles.slice()):process.env.ERP_GROUP==='navigation'?['ADMIN','LAB_ASSISTANT','STUDENT','FACULTY']:process.env.ERP_GROUP==='parity'?['ADMIN','FACULTY','STUDENT']:process.env.ERP_GROUP==='marks'?['ADMIN','STUDENT','FACULTY']:process.env.ERP_GROUP==='exam'?['STUDENT']:process.env.ERP_GROUP==='lab'?['LAB_ASSISTANT','ADMIN']:process.env.ERP_GROUP==='leave'?['FACULTY','ADMIN']:['ADMIN']):phase25==='collapsed'?['FACULTY']:phase25==='settled'?['ADMIN','FACULTY']:phase25==='updates'?['ADMIN','STUDENT','LIBRARIAN']:phase25==='shell'?['ADMIN','STUDENT']:phase25==='stabilize'?['STUDENT','FACULTY','ADMIN']:detail?['ADMIN']:roles.filter(r=>!supplement || r!=='LAB_ASSISTANT');
+    const erpRoles={
+      library:['STUDENT','LIBRARIAN'],lms:['ADMIN','FACULTY','STUDENT','LAB_ASSISTANT'],
+      review:roles,visual:roles,navigation:['ADMIN','LAB_ASSISTANT','STUDENT','FACULTY'],
+      parity:['ADMIN','FACULTY','STUDENT'],marks:['ADMIN','STUDENT','FACULTY'],
+      exam:['STUDENT'],lab:['LAB_ASSISTANT','ADMIN'],leave:['FACULTY','ADMIN']
+    }
+    const queue=phase25==='erp'?(erpRoles[process.env.ERP_GROUP]||['ADMIN']).slice():phase25==='collapsed'?['FACULTY']:phase25==='settled'?['ADMIN','FACULTY']:phase25==='updates'?['ADMIN','STUDENT','LIBRARIAN']:phase25==='shell'?['ADMIN','STUDENT']:phase25==='stabilize'?['STUDENT','FACULTY','ADMIN']:detail?['ADMIN']:roles.filter(r=>!supplement || r!=='LAB_ASSISTANT');
     if((post || phase25==='foundation' || phase25==='components') && process.env.CAPTURE_ROLE){
       assert.ok(queue.includes(process.env.CAPTURE_ROLE));
       queue.splice(0,queue.length,process.env.CAPTURE_ROLE);
     }
+    if(phase25==='erp' && process.env.CAPTURE_ROLE){
+      const retry=process.env.CAPTURE_ROLE.split(',')
+      for(const role of retry)assert.ok(queue.includes(role))
+      queue.splice(0,queue.length,...retry)
+    }
     // Stabilization cases change roster and academic fixtures between roles.
-    const workers=phase25==='erp'?(vite&&['visual','navigation'].includes(process.env.ERP_GROUP)?[1,2,3]:[1]):post && !detail?[1,2,3]:phase25==='stabilize' || vite?[1]:[1,2];
-    await Promise.all(workers.map(async()=>{while(queue.length && (!process.exitCode || ["checks","stabilize","components"].includes(phase25)))await exercise(browser,queue.shift())}));
+    const workers=process.env.CAPTURE_ROLE?[1]:phase25==='erp'?(vite&&['visual','navigation'].includes(process.env.ERP_GROUP)?[1,2,3]:[1]):post && !detail?[1,2,3]:phase25==='stabilize' || vite?[1]:[1,2];
+    await Promise.all(workers.map(async(_,i)=>{if(i)await delay(1500*i);while(queue.length && (!process.exitCode || ["checks","stabilize","components"].includes(phase25) || process.env.ERP_GROUP==='lms'))await exercise(browser,queue.shift())}));
     if((post || phase25==='foundation' || phase25==='components') && process.env.CAPTURE_ROLE){
       const all=JSON.parse(fs.readFileSync(out+'/browser.json','utf8'));
       assert.deepEqual({...safety,assets:{...all.assets,...safety.assets}},all);
