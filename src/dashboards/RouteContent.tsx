@@ -1,3 +1,4 @@
+import { studentDashboard } from '../dashboards/StudentData'
 import {SettingsDenied,PageNotFound} from '../modules/RouteMessages'
 import { LearningPage } from '../modules/LearningPage'
 import { QuizView } from '../modules/QuizView'
@@ -9,14 +10,13 @@ import { LibraryMembersView } from '../modules/LibraryPlaceholderViews'
 import { LibraryCirculationView } from '../modules/LibraryCirculationView'
 import { LibraryBooksView } from '../modules/LibraryBooksView'
 import { LibraryView } from '../modules/LibraryView'
-import { AdminDashboard, AdminData } from './AdminDashboard'
+import { AdminDashboard, resetAdminDashboard } from './AdminDashboard'
 import { LabAssistantDashboard, LabAssistantData } from './LabAssistantDashboard'
 import { LibrarianDashboard, LibrarianData } from './LibrarianDashboard'
 import { FacultyDashboard, FacultyData } from './FacultyDashboard'
-import { StudentDashboard, StudentData } from './StudentDashboard'
+import { StudentDashboard } from './StudentDashboard'
 import { useLayoutEffect, useRef } from 'react'
 import { router, type Screen } from '../routing/router'
-import { LegacyViewHost } from '../compatibility/LegacyViewHost'
 
 import { isErpRoute, type ErpRoute } from '../erp/routes'
 import { DepartmentsView } from '../erp/DepartmentsView'
@@ -50,25 +50,21 @@ import { ReportsView } from '../erp/ReportsView'
 import { TimetableView } from '../erp/TimetableView'
 const pages = { 'timetable':TimetableView, 'reports':ReportsView, 'mid-term-marks':MidTermMarksView, 'exam-results':ExamResultsView, 'exam-form-management':ExamFormManagementView, 'exam-form':ExamFormView, 'hall-ticket':HallTicketView, 'holiday-calendar':HolidayCalendarView, 'digital-id':DigitalIdView, 'settings':SettingsView, 'notifications':NotificationsView, 'admin-lab-reports':AdminLabReportsView, 'my-lab-reports':MyLabReportsView, 'lab-problem-report':LabProblemReportView, 'laboratory':LaboratoryView, 'admin-leave-management':AdminLeaveView, 'leave-approvals':LeaveApprovalView, 'leave-management':FacultyLeaveView, 'attendance-history':AttendanceHistoryView, 'mark-attendance':MarkAttendanceView, 'change-password':ChangePasswordView, 'profile':ProfileView, 'admin-management':AdminManagementView, 'faculty':FacultyView, 'students':StudentsView, 'assignments':AssignmentsView, departments:DepartmentsView, classes:ClassesView, subjects:SubjectsView } satisfies Record<ErpRoute,React.ComponentType<{screen:Screen}>>
 
-window.DashboardAdmin = new AdminData()
 let labassistant = new LabAssistantData()
 let librarian = new LibrarianData()
 let faculty = new FacultyData()
-window.DashboardStudent = new StudentData()
 
 export function retireDashboards() {
   resetProfile()
   resetStudentHistory()
-  window.DashboardAdmin.retired = true
-  window.DashboardAdmin = new AdminData()
+  resetAdminDashboard()
   labassistant.retired = true
   labassistant = new LabAssistantData()
   librarian.retired = true
   librarian = new LibrarianData()
   faculty.retired = true
   faculty = new FacultyData()
-  window.DashboardStudent.retired = true
-  window.DashboardStudent = new StudentData()
+  studentDashboard.resetSessionState()
 }
 
 function Dashboard({screen}: {screen:Screen}) {
@@ -107,15 +103,14 @@ function pageFor(route:string) {
 }
 
 export function RouteContent({screen,className}: {screen:Screen; className:string}) {
-  const {content} = screen
-  const committed = useRef<Screen['content'] | null>(null)
+  const {revision} = screen
+  const committed = useRef<number | null>(null)
   useLayoutEffect(() => {
-    if (content.html === null && committed.current !== content) {
-      committed.current = content
-      router.postRenderView()
+    if (committed.current !== revision) {
+      committed.current = revision
+      router.routeCommitted()
     }
-  },[content])
-  if (content.html !== null) return <LegacyViewHost className={className} content={content} />
+  },[revision])
   const Page = pageFor(screen.route)
   return <main className={className} id="view-container"><Page key={screen.user.uid} screen={screen} /></main>
 }

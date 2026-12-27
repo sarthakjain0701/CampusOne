@@ -6,7 +6,7 @@ export function field(id:string) {
   throw Error('Missing form field ' + id)
 }
 
-export function useCatalog(name:'DepartmentsView'|'SubjectsView'|'ClassesView', load:()=>Promise<{rows:DocumentFields[], departments?:DocumentFields[]}>, error:string) {
+export function useCatalog(load:()=>Promise<{rows:DocumentFields[], departments?:DocumentFields[]}>, error:string) {
   const [,refresh] = useReducer(n=>n+1,0)
   const [model] = useState(() => ({
     rows: [] as DocumentFields[], departments: [] as DocumentFields[],
@@ -31,13 +31,11 @@ export function useCatalog(name:'DepartmentsView'|'SubjectsView'|'ClassesView', 
   useLayoutEffect(()=>{
     let cancelled = false
     model.active = true
-    Object.assign(window,{[name]:model})
     queueMicrotask(()=>{if (!cancelled) void model.afterRender()})
     return ()=>{
       cancelled = true
       model.active = false
-      if (Reflect.get(window,name) === model) Reflect.deleteProperty(window,name)
     }
-  },[model,name])
+  },[model])
   return model
 }

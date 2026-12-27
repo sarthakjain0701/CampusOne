@@ -17,12 +17,10 @@ export function LeaveApprovalView() {
   useLayoutEffect(()=>{
     state.active=true
     let cancelled=false
-    Object.assign(window,{LeaveApprovalView:{state,loadData}})
     queueMicrotask(()=>{if(!cancelled)void loadData()})
     return ()=>{
       state.active=false
       cancelled=true
-      Reflect.deleteProperty(window,'LeaveApprovalView')
     }
   },[state])
 

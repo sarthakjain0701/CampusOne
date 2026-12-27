@@ -8,7 +8,8 @@ const sha=file=>require('node:crypto').createHash('sha256').update(fs.readFileSy
 const run=(...args)=>JSON.parse(execFileSync(process.execPath,args,{encoding:'utf8',maxBuffer:8000000}))
 const phase='migration-docs/PHASE_3_3C_VERIFICATION.json'
 const prior=read(phase)
-const root=__dirname+'/node_modules/.runtime/results/phase33d'
+const final=process.argv.includes('--phase34')
+const root=__dirname+'/node_modules/.runtime/results/'+(final?'phase34':'phase33d')
 const preview=root+'/vite-preview'
 const original=root+'/original'
 const dir='src/modules/'
@@ -53,7 +54,7 @@ function readProbe(parent,group,role){
   return log
 }
 const roles=Object.keys(prior.roles)
-for(const [group,actors] of Object.entries({library:['STUDENT','LIBRARIAN'],lms:['ADMIN','FACULTY','STUDENT','LAB_ASSISTANT'],resources:['ADMIN']})){
+for(const [group,actors] of Object.entries({library:['STUDENT','LIBRARIAN'],lms:['ADMIN','FACULTY','STUDENT','LAB_ASSISTANT'],resources:final?['ADMIN','STUDENT']:['ADMIN']})){
   tests[group]={}
   for(const role of actors){
     const log=readProbe(preview,group,role)
@@ -76,6 +77,7 @@ for(const [group,actor,phrase] of [
   ['resources','ADMIN','isolated Storage double'],['library','LIBRARIAN','issue, reissue, return'],
   ['library','LIBRARIAN','one circulation listener'],['library','LIBRARIAN','unsaved reset']
 ])assert.ok(tests[group][actor].checks.some(c=>c.includes(phrase)),phrase)
+if(final)assert.ok(tests.resources.STUDENT.checks.includes('resource download URL and window options intercepted locally'))
 const textParity={}
 for(const role of ['ADMIN','FACULTY','STUDENT']){
   const reference=readProbe(original,'parity',role).erp
@@ -111,14 +113,14 @@ for(const name of fs.readdirSync(baseline).filter(f=>/^[A-Z].*\.json$/.test(f)))
   assert.ok(!log.widths)
   if(name===role+'.json'){
     assert.deepEqual(log.runtimeAudit.map(a=>a.route),ref.routes)
-    const aliases=prior.views.inactiveLegacy.map(file=>fs.readFileSync(file,'utf8').match(/^window\.(\w+View)\s*=/m)[1]).sort()
+    const aliases=final?[]:prior.views.inactiveLegacy.map(file=>fs.readFileSync(file,'utf8').match(/^window\.(\w+View)\s*=/m)[1]).sort()
     assert.deepEqual(log.inactiveGlobals,aliases)
     const corrected=structuredClone(log)
-    if(!process.argv.includes('--phase33d'))process.argv.push('--phase33d')
+    if(!final && !process.argv.includes('--phase33d'))process.argv.push('--phase33d')
     require('./verify33c.cjs').recheck(corrected,role)
     assert.deepEqual(meta(corrected),meta(ref),role+' ERP recapture')
     for(const audit of log.runtimeAudit){
-      assert.deepEqual(audit.files,prior.views.inactiveLegacy.slice().sort())
+      assert.deepEqual(audit.files,final?[]:prior.views.inactiveLegacy.slice().sort())
       assert.deepEqual(audit.controllers,aliases)
       assert.deepEqual(audit.calls,[])
       assert.ok(audit.react && audit.hosts===1)
@@ -129,10 +131,10 @@ if(process.argv.includes('--preflight')){
   console.log('Role, module, capture metadata and runtime checks passed')
   process.exit(0)
 }
-const result=run('tests/migration/verify33c.cjs','--phase33d')
-assert.equal(result.phase,'3.3D')
+const result=run('tests/migration/verify33c.cjs',final?'--phase34':'--phase33d')
+assert.equal(result.phase,final?'3.4':'3.3D')
 assert.deepEqual(result.views.activeLegacy,[])
-assert.deepEqual(result.views.inactiveLegacy,prior.views.inactiveLegacy)
+assert.deepEqual(result.views.inactiveLegacy,final?[]:prior.views.inactiveLegacy)
 result.erpInventory=result.inventory
 result.inventory={discovered:inventory.length,otherStandalone:0,originalScripts:inventory,activeLegacy:[],inactiveLegacy:result.views.inactiveLegacy,
   lms:inventory.filter(i=>i.group==='lms').length,library:inventory.filter(i=>i.group==='library').length,
@@ -142,7 +144,7 @@ result.textParity=textParity
 result.moduleChecks=tests
 result.runtimeSummary={roleRoutes:result.routeCount,legacyCalls:Object.values(result.roles)
   .flatMap(role=>role.runtimeAudit).flatMap(probe=>probe.calls).length,
-  inactiveScripts:result.views.inactiveLegacy.length,excludedViewScripts:44}
+  inactiveScripts:result.views.inactiveLegacy.length,excludedViewScripts:final?52:44}
 result.probePositions=Object.fromEntries(['ADMIN','FACULTY','STUDENT'].map(role=>[role,{
   original:read(original+'/erp/lms/'+role+'.json').positions,
   preview:read(preview+'/erp/lms/'+role+'.json').positions

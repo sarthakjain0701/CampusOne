@@ -1,3 +1,5 @@
+import { adminDashboard } from '../dashboards/AdminDashboard'
+import { studentDashboard } from '../dashboards/StudentData'
 import { router, type Screen } from '../routing/router'
 import { Icon, logoFallback } from './Icon'
 
@@ -152,9 +154,7 @@ export function AdminBreadcrumb() {
     if (!router.currentView || router.currentView === 'dashboard' || router.currentView.startsWith('admin-category/')) {
       return '';
     }
-    const category = window.DashboardAdmin && window.DashboardAdmin.getCategoryForRoute
-      ? window.DashboardAdmin.getCategoryForRoute(router.currentView)
-      : null;
+    const category = adminDashboard.getCategoryForRoute(router.currentView);
     const pageTitle = String(router.getPageTitle());
 
     return (<div className="admin-module-breadcrumb"><div className="admin-module-breadcrumb-inner">
@@ -178,8 +178,8 @@ export function AdminBreadcrumb() {
   }
 
 export function StudentHeader({user, ws, unreadCount, badgeText}: HeaderProps & {ws: Workspace}) {
-    const studentProfile = (window.DashboardStudent && window.DashboardStudent.myStudent && !window.DashboardStudent.profileMissing)
-      ? window.DashboardStudent.myStudent
+    const studentProfile = (studentDashboard.myStudent && !studentDashboard.profileMissing)
+      ? studentDashboard.myStudent
       : null;
     const rawName = (studentProfile && studentProfile.name) || (user && (user.name || user.displayName)) || 'Student';
     const displayName = String(rawName);
@@ -407,7 +407,7 @@ function SearchResults({prefix}: {prefix: 'admin' | 'stu'}) {
   const admin = prefix === 'admin'
   const query = router.menu.search
   const items = !query ? [] : admin
-    ? window.DashboardAdmin.getSearchableModules()
+    ? adminDashboard.getSearchableModules()
         .filter(m => [m.title, m.categoryTitle, m.description, m.id].some(v => v.toLowerCase().includes(query)))
         .map(m => ({label:m.title, category:m.categoryTitle, action:() => router.navigateTo(m.id)}))
     : router.getStudentSearchCatalog()

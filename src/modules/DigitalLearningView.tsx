@@ -738,7 +738,7 @@ function createLearning() {
     if (section !== 'courses') {
       this.activeSubjectId = null;
     }
-    if (window.App && router.openStudentLmsSection) {
+    if (router.openStudentLmsSection) {
       const user = (typeof authService !== 'undefined') ? authService.getCurrentUser() : null;
       if (user && user.role === 'STUDENT') {
         router.openStudentLmsSection(section, section === 'courses' && this.activeSubjectId ? { subjectId: this.activeSubjectId } : {});
@@ -1219,9 +1219,9 @@ function createLearning() {
           this.subjects = [];
           if (typeof subjectService !== 'undefined') {
             const allSubjs = (subjectService.getSubjects && typeof subjectService.getSubjects === 'function') ? subjectService.getSubjects() : [];
-            if (window.FirebaseService && window.FirebaseService.db) {
+            if (window.FirebaseService && FirebaseService.db) {
               try {
-                const snap = await window.FirebaseService.db.collection('subjects')
+                const snap = await FirebaseService.db.collection('subjects')
                   .where('department', '==', student.department)
                   .get();
                 this.subjects = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -1238,9 +1238,9 @@ function createLearning() {
           await this._ensureSectionResourcesLoaded();
         } else if (user && AuthorizationService.isAcademicStaff(user)) {
           if (typeof facultyService !== 'undefined') {
-            if (window.FirebaseService && window.FirebaseService.db) {
+            if (window.FirebaseService && FirebaseService.db) {
               try {
-                const snap = await window.FirebaseService.db.collection('faculties').where('email', '==', user.email).limit(1).get();
+                const snap = await FirebaseService.db.collection('faculties').where('email', '==', user.email).limit(1).get();
                 this.faculty = snap.docs.map(d => ({ id: d.id, ...d.data() }));
               } catch (err) {
                 this.faculty = facultyService.getFaculty ? facultyService.getFaculty() : [];
@@ -1317,13 +1317,13 @@ export function resetLearning(){
  clearTimeout(workspace.searchTimer)
  workspace=createLearning()
 }
-window.DigitalLearningView={
+export const learning = {
  get lmsSection(){return workspace.lmsSection},
  get activeTab(){return workspace.activeTab},
  get subjects(){return workspace.subjects.map(({id,name,code})=>({id,name,code}))},
  get allResources(){return workspace.allResources.map(({id,status,resourceType,title,fileName})=>({id,status,resourceType,title,fileName}))},
- openResourceModal(id){return workspace.openResourceModal(id)},
- downloadResource(id){return workspace.downloadResource(id)}
+ openResourceModal(id:string){return workspace.openResourceModal(id)},
+ downloadResource(id:string){return workspace.downloadResource(id)}
 }
 export function prepareLearning(params:DocumentFields){workspace.configure(params)}
 export function DigitalLearningView({screen}:{screen:Screen}){
@@ -1331,6 +1331,6 @@ export function DigitalLearningView({screen}:{screen:Screen}){
  useLayoutEffect(()=>{
    model.enter()
    return ()=>clearTimeout(model.searchTimer)
- },[model,screen.content])
+ },[model,screen.revision])
  return model.content()
 }

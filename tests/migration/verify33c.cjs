@@ -6,8 +6,9 @@ const fs=require('node:fs')
 const {execFileSync}=require('node:child_process')
 const sha=path=>require('node:crypto').createHash('sha256').update(fs.readFileSync(path)).digest('hex')
 const read=path=>JSON.parse(fs.readFileSync(path,'utf8'))
-const complete=process.argv.includes('--phase33d')
-const root=__dirname+'/node_modules/.runtime/results/'+(complete?'phase33d':'phase33c')
+const final=process.argv.includes('--phase34')
+const complete=final || process.argv.includes('--phase33d')
+const root=__dirname+'/node_modules/.runtime/results/'+(final?'phase34':complete?'phase33d':'phase33c')
 const preview=root+'/vite-preview'
 const prior=read('migration-docs/PHASE_3_3B_VERIFICATION.json')
 const modules=[...fs.readFileSync('migration-docs/ERP_MIGRATION_STATUS.md','utf8').matchAll(/^(js\/views\/\w+\.js) → (src\/erp\/\w+\.tsx) · (.+?) · (.+)$/gm)].map(([,source,component,route,roles])=>({source,component,route,roles:roles.split(', ')}))
@@ -61,7 +62,7 @@ if(require.main===module){
   const run=(...args)=>JSON.parse(execFileSync(process.execPath,args,{encoding:'utf8',maxBuffer:8000000}))
   const result={}
   const groups={
-    files:['ADMIN'],catalog:['ADMIN'],roster:['ADMIN'],attendance:['ADMIN'],leave:['ADMIN','FACULTY'],
+    files:final?['ADMIN','STUDENT']:['ADMIN'],catalog:['ADMIN'],roster:['ADMIN'],attendance:['ADMIN'],leave:['ADMIN','FACULTY'],
     lab:['LAB_ASSISTANT','ADMIN'],admin:['ADMIN'],calendar:['ADMIN'],exam:['STUDENT'],period:['ADMIN'],
     marks:['ADMIN','STUDENT','FACULTY'],schedule:['ADMIN'],writes:['ADMIN'],
     visual:['ADMIN','FACULTY','LAB_ASSISTANT','LIBRARIAN','STUDENT'],
@@ -95,9 +96,9 @@ if(require.main===module){
   result.settled=run('tests/migration/compare.cjs',preview+'/settled',root+'/original/settled')
   assert.equal(result.settled.paired,5)
   assert.deepEqual(result.settled.added,[])
-  Object.assign(result,run('tests/migration/verify33b.cjs',complete?'--phase33d':'--phase33c'))
+  Object.assign(result,run('tests/migration/verify33b.cjs',final?'--phase34':complete?'--phase33d':'--phase33c'))
   assert.equal(result.views.activeLegacy.length,complete?0:8)
-  assert.deepEqual(result.views.inactiveLegacy,prior.views.inactiveLegacy)
+  assert.deepEqual(result.views.inactiveLegacy,final?[]:prior.views.inactiveLegacy)
   const old=new Map((complete?read('migration-docs/PHASE_3_3C_VERIFICATION.json'):prior).images.map(i=>[i.file,i]))
   const counts={unchangedSinceB:0,nowExact:0,previouslyExact:0,changedBoth:0}
   for(const img of result.images){
@@ -114,7 +115,7 @@ if(require.main===module){
       delete img.phase33bPercent
     }
   }else result.visual.phase33bComparison=counts
-  result.build={typecheck:true,frontendOutputs:complete?74:82,utilities:178,entrySha256:sha('dist/index.html')}
+  result.build={typecheck:true,frontendOutputs:final?63:complete?74:82,utilities:178,entrySha256:sha('dist/index.html')}
   result.inventory={discovered:modules.length,migrated:migrated.length,verified:modules.length,
     routes:reached.length,forms:modules.reduce((n,m)=>n+m.forms,0),sharedDialog:'BulkImportModal',
     lms:result.views.activeLegacy.filter(f=>!/library/i.test(f)),

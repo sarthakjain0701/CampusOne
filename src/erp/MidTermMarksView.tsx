@@ -39,12 +39,11 @@ export function MidTermMarksView(){
     // its optional preload. Keep the explicit hook without adding mount reads.
     state.active=true
     let pending:Promise<void>|undefined
-    const afterRender=()=>{
+    preloadStudentMarks=()=>{
       if(!state.active || !state.loading)return
       return pending ??= fetchData()
     }
-    Object.assign(window,{MidTermMarksView:{afterRender}})
-    return ()=>{state.active=false;state.query++;Reflect.deleteProperty(window,'MidTermMarksView')}
+    return ()=>{preloadStudentMarks=undefined;state.active=false;state.query++}
   },[state])
 
   function renderDynamicViewport(){if(state.active)refresh()}
@@ -1207,3 +1206,6 @@ export function MidTermMarksView(){
       return renderHybridManagementView(user);
     }
 }
+
+// Optional, explicit preload. Mounting the search page must not start a read.
+export let preloadStudentMarks: (() => Promise<void> | undefined) | undefined

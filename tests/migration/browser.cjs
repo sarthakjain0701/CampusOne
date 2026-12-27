@@ -10,9 +10,9 @@ const vite=process.env.CAMPUS_VITE;
 assert.ok(!vite || ['dev','preview'].includes(vite));
 const phase25=process.env.PHASE25;
 const regression=require('./phase25.cjs');
-assert.ok(!phase25 || ['before','measure','checks','post','stabilize','foundation','shell','updates','settled','components','erp','collapsed'].includes(phase25));
+assert.ok(!phase25 || ['before','measure','checks','post','stabilize','foundation','shell','updates','settled','components','erp','collapsed','integrations'].includes(phase25));
 const post=phase25==='post';
-const out = process.env.TEST_RESULTS+(vite?'/phase33d/vite-'+vite:['settled','collapsed','erp'].includes(phase25)?'/phase33d/original':'')+(phase25?'/'+phase25:'')+(phase25==='erp'?'/'+(process.env.ERP_GROUP||'catalog'):'');
+const out = process.env.AUDIT34 ? process.env.TEST_RESULTS+'/phase34/'+process.env.AUDIT34 : process.env.TEST_RESULTS+(vite?'/phase34/vite-'+vite:['settled','collapsed','erp'].includes(phase25)?'/phase34/original':'')+(phase25?'/'+phase25:'')+(phase25==='erp'?'/'+(process.env.ERP_GROUP||'catalog'):'');
 fs.mkdirSync(out,{recursive:true});
 assert.equal(process.env.TEST_RESULTS, __dirname+'/node_modules/.runtime/results');
 const origin = 'http://127.0.0.1:52749';
@@ -66,9 +66,14 @@ function safe(message) {
   return String(message).replace(/https?:\/\/[^\s"']+/g,'[url]').replace(/[\w.+-]+@[\w.-]+/g,'[email]')
     .replace(/(?:Bearer\s+)?[\w.-]{25,}/g,'[id]').replace(/\s+/g,' ').slice(0,175);
 }
+// White-box cases alone need access to closure state. Full route, startup,
+// loading, network, export and uninstrumented visual probes use dist directly.
+const observe=!!vite && (['shell','components','checks','stabilize'].includes(phase25)
+  || phase25==='erp' && ['catalog','leave','marks','lms'].includes(process.env.ERP_GROUP))
+let shellWithProbes
 async function exercise(browser,role) {
   const extras=supplement && role!=='LIBRARIAN';
-  const log={role,visits:[],events:{},checks:{},probes:{},unavailable:[]};
+  const log={role,observe,visits:[],events:{},checks:{},probes:{},unavailable:[]};
   let step='login';
   function event(kind,msg) {
     const key=step+' | '+kind+' | '+safe(msg);
@@ -92,6 +97,7 @@ async function exercise(browser,role) {
     try{
       const path=url.pathname.slice(1)||'index.html';
       if(url.origin===origin && req.method()==='GET' && publicFiles.has(path)){
+        if(observe && path==='js/app.js')return await route.fulfill({body:shellWithProbes,contentType:'application/javascript'})
         return await route.continue();
       }
       if(url.protocol==='https:' && req.method()==='GET'){
@@ -227,9 +233,11 @@ async function exercise(browser,role) {
     const routes=await page.evaluate(role=>[
       ...App.getNavigationForRole(role).map(x=>x.id),'change-password',
       ...(role==='STUDENT'?['mark-attendance']:[]),
-      ...(role==='ADMIN'?DashboardAdmin.getAuthorizedCategories().map(c=>'admin-category/'+c.id):[])
+      ...(role==='ADMIN'?Array.from(document.querySelectorAll('a[href^="#/admin-category/"]'),a=>a.hash.slice(2)):[])
     ],role);
     log.routes=routes;
+    if(process.env.AUDIT34)return await require('./audit34.cjs')({page,role,log,routes})
+    if(phase25==='integrations')return await require('./integrations34.cjs')({page,role,log})
     console.log(role,'login OK, routes',routes.length);
     if(phase25==='before' || phase25==='measure'){
       await regression.measure({page,role,routes:routes.filter(id=>!id.startsWith('admin-category/') && (phase25==='measure' || !loopRisks.includes(id))),log,flush});
@@ -428,12 +436,17 @@ async function exercise(browser,role) {
           const audit=await page.evaluate(files=>{
             const controllers=Object.keys(window).filter(k=>/View$/.test(k)&&typeof window[k]?.render==='function').sort()
             const snapshot=App.snapshot()
-            return {files,controllers,calls:window.inactiveViewCalls,route:snapshot.route,react:snapshot.content.html===null,hosts:document.querySelectorAll('#view-container').length}
+            const obsolete=['DashboardAdmin','DashboardStudent','DigitalLearningView','QuizView',
+              'AdminLeaveView','FacultyLeaveView','LeaveApprovalView','MarkAttendanceView','ReportsView',
+              'MidTermMarksView','ClassesView','SubjectsView','DepartmentsView','LogoComponent','QRScannerModal']
+              .filter(key=>key in window)
+            return {files,controllers,obsolete,calls:window.inactiveViewCalls,route:snapshot.route,react:Number.isInteger(snapshot.revision) && !('content' in snapshot),hosts:document.querySelectorAll('#view-container').length}
           },[...viewFiles].sort())
           ;(log.runtimeAudit??=[]).push(audit)
           assert.deepEqual([audit.route,audit.react,audit.hosts],[route,true,1])
-          const inactive=require('../../migration-docs/PHASE_3_3C_VERIFICATION.json').views.inactiveLegacy.slice().sort()
+          const inactive=[]
           assert.deepEqual(audit.files,inactive)
+          assert.deepEqual(audit.obsolete,[])
           assert.deepEqual(audit.calls,[])
         }
         await capture(name);
@@ -512,6 +525,7 @@ async function run(){
   const worker=spawn(process.execPath,['--require','./tests/migration/guard.cjs','tests/uat_local_worker.mjs'],{stdio:'ignore',env:{...process.env,UAT_WORKER_PORT:'8787'}});
   let browser;
   try {
+    if(observe)shellWithProbes=await (await import('./probes34.mjs')).instrumentedShell()
     await fixtures();
     if(vite){
       for(let i=0;i<50;i++){
@@ -531,7 +545,7 @@ async function run(){
       args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']});
     safety.browser=browser.version();
     const erpRoles={
-      library:['STUDENT','LIBRARIAN'],lms:['ADMIN','FACULTY','STUDENT','LAB_ASSISTANT'],
+      resources:['ADMIN','STUDENT'],files:['ADMIN','STUDENT'],library:['STUDENT','LIBRARIAN'],lms:['ADMIN','FACULTY','STUDENT','LAB_ASSISTANT'],
       review:roles,visual:roles,navigation:['ADMIN','LAB_ASSISTANT','STUDENT','FACULTY'],
       parity:['ADMIN','FACULTY','STUDENT'],marks:['ADMIN','STUDENT','FACULTY'],
       exam:['STUDENT'],lab:['LAB_ASSISTANT','ADMIN'],leave:['FACULTY','ADMIN']

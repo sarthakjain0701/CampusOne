@@ -229,10 +229,7 @@ export class AdminData extends DashboardData {
     }
   ]
   _getAuthorizedAdminRouteIds() {
-    if (window.App && typeof window.App.getNavigationForRole === 'function') {
-      return new Set(window.App.getNavigationForRole('ADMIN').map(item => item.id));
-    }
-    return new Set();
+    return new Set(router.getNavigationForRole('ADMIN').map(item => item.id))
   }
 
   getAuthorizedCategories() {
@@ -514,7 +511,7 @@ function Statistics({user,data}: {user:User; data:AdminData}) {
 }
 
 export function AdminDashboard({screen}: DashboardProps) {
-  const data = window.DashboardAdmin
+  const data = adminDashboard
   useDashboard(data,screen)
   const {user,route} = screen
   const category = data.getCategoryByRoute(route)
@@ -611,4 +608,10 @@ function Category({cat}: {cat: NonNullable<ReturnType<AdminData['getCategoryByRo
           </div>
         </section>
       </div></>);
+}
+
+export let adminDashboard = new AdminData()
+export function resetAdminDashboard() {
+  adminDashboard.retired = true
+  adminDashboard = new AdminData()
 }

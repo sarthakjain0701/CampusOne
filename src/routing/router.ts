@@ -1,4 +1,7 @@
-import {prepareLearning, resetLearning} from '../modules/DigitalLearningView'
+import { resetQuizSession } from '../modules/QuizView'
+import { learning, prepareLearning, resetLearning } from '../modules/DigitalLearningView'
+import { adminDashboard } from '../dashboards/AdminDashboard'
+import { studentDashboard } from '../dashboards/StudentData'
 import { retireDashboards } from '../dashboards/RouteContent'
 import { flushSync } from 'react-dom'
 
@@ -22,7 +25,7 @@ export type Screen = {
   route: string
   workspace: Workspace | null
   title: string
-  content: {html: string | null}
+  revision: number
   layout: number
 }
 
@@ -59,7 +62,7 @@ export class Router {
   private publish(next: Screen | null) {
     if (this.screen === next) return
     this.screen = next
-    // Legacy callers may inspect the committed container after awaiting a redraw.
+    // Callers can inspect the committed container after awaiting a redraw.
     flushSync(() => this.notify.forEach(update => update()))
   }
 
@@ -140,7 +143,7 @@ export class Router {
     if (this.session) {
       if (this.studentWorkspaceState) this.clearStudentWorkspaceState()
       else {
-        window.QuizView?.resetSessionState()
+        resetQuizSession()
         resetLearning()
       }
       retireDashboards()
@@ -167,7 +170,7 @@ export class Router {
     const generation = ++this.generation
     const workspace = user.role === 'STUDENT' ? this.syncStudentWorkspaceForRoute(route,this.viewParams) : null
     if (workspace && !contentOnly) this._stampStudentHistoryWorkspace(route,workspace)
-    const html = await this.getViewHtml()
+    await this.prepareRoute()
     if (generation !== this.generation || !this.authorized(user) || this.currentView !== route) return
     const title = workspace && route === 'dashboard'
       ? workspace === 'lms' ? 'LMS Learning Dashboard' : 'ERP Dashboard'
@@ -177,7 +180,7 @@ export class Router {
       this.toggled = {}
       this.menu = {search:'',profile:false,notifications:false}
     }
-    this.publish({user,route,workspace,title,layout,content:{html}})
+    this.publish({user,route,workspace,title,layout,revision:generation})
   }
 
   getRouteFromHash() {
@@ -221,8 +224,8 @@ export class Router {
             state.returnToLmsFromAttendance = false;
             state.prevLastErpBeforeQuickLink = null;
             this._attendancePushedFromLms = false;
-            if (prevWs !== 'lms' && window.RealtimeSyncService && window.RealtimeSyncService.cleanupWorkspaceListeners) {
-              window.RealtimeSyncService.cleanupWorkspaceListeners(prevWs);
+            if (prevWs !== 'lms' && window.RealtimeSyncService && RealtimeSyncService.cleanupWorkspaceListeners) {
+              RealtimeSyncService.cleanupWorkspaceListeners(prevWs);
             }
             this._saveStudentWorkspaceState();
           } else if (targetRoute === 'dashboard' && histWs === 'erp') {
@@ -232,8 +235,8 @@ export class Router {
             state.returnToLmsFromAttendance = false;
             state.prevLastErpBeforeQuickLink = null;
             this._attendancePushedFromLms = false;
-            if (prevWs !== 'erp' && window.RealtimeSyncService && window.RealtimeSyncService.cleanupWorkspaceListeners) {
-              window.RealtimeSyncService.cleanupWorkspaceListeners(prevWs);
+            if (prevWs !== 'erp' && window.RealtimeSyncService && RealtimeSyncService.cleanupWorkspaceListeners) {
+              RealtimeSyncService.cleanupWorkspaceListeners(prevWs);
             }
             this._saveStudentWorkspaceState();
           } else if (targetRoute !== 'attendance-history') {
@@ -261,7 +264,7 @@ export class Router {
     // Role-specific exceptions not in sidebar
     if (viewId === 'mark-attendance' && role === 'STUDENT') return true;
 
-    if (role === 'ADMIN' && window.DashboardAdmin && window.DashboardAdmin.isValidCategoryRoute && window.DashboardAdmin.isValidCategoryRoute(viewId)) {
+    if (role === 'ADMIN' && adminDashboard.isValidCategoryRoute(viewId)) {
       return true;
     }
 
@@ -316,7 +319,7 @@ export class Router {
     if (user.mustChangePassword) viewId = 'change-password'
     // Role Protection Check
     const allowedNavigation = this.getNavigationForRole(user.role);
-    const isAdminCategory = user.role === 'ADMIN' && window.DashboardAdmin && window.DashboardAdmin.isValidCategoryRoute && window.DashboardAdmin.isValidCategoryRoute(viewId);
+    const isAdminCategory = user.role === 'ADMIN' && adminDashboard.isValidCategoryRoute(viewId);
     const isStudentMarkAtt = user.role === 'STUDENT' && viewId === 'mark-attendance';
     const isAllowed = viewId === 'change-password' || isAdminCategory || isStudentMarkAtt || allowedNavigation.some(item => item.id === viewId);
 
@@ -417,8 +420,8 @@ export class Router {
 
   getPageTitle() {
     const user = this.session!;
-    if (this.currentView && this.currentView.startsWith('admin-category/') && window.DashboardAdmin && window.DashboardAdmin.getCategoryTitle) {
-      return window.DashboardAdmin.getCategoryTitle(this.currentView);
+    if (this.currentView && this.currentView.startsWith('admin-category/')) {
+      return adminDashboard.getCategoryTitle(this.currentView);
     }
     if (this.currentView === 'dashboard') {
       return `${this.getRoleDisplayName(user.role)} Dashboard`;
@@ -426,7 +429,6 @@ export class Router {
     const titles: Record<string,string> = {
       'mark-attendance': 'Mark Attendance',
       'attendance-history': 'Attendance History',
-      'attendance-assignments': 'Faculty Attendance Assignments',
       'digital-learning': 'Digital Learning Portal',
       'quizzes': 'Quizzes & Assessments',
       'leave-management': 'Faculty Leave Management',
@@ -473,53 +475,36 @@ export class Router {
     return titles[this.currentView] || 'CampusOne';
   }
 
-  getViewHtml() {
+  prepareRoute() {
     if (this.currentView==='digital-learning' && this.session?.role!=='LAB_ASSISTANT') {
       prepareLearning(this.viewParams)
     }
-    // Reserved, unreachable from active navigation. Preserve the legacy
-    // entry and host until the compatibility audit is separately approved.
-    if (this.currentView==='attendance-assignments' && window.AttendanceAssignmentsView) {
-      return window.AttendanceAssignmentsView.render(this.viewParams)
-    }
-    return null
   }
 
-  postRenderView() {
+  routeCommitted() {
     // Clean up real-time Firestore listeners from previous views / inactive workspaces
     const activeWorkspace = (this.getStudentWorkspace && typeof this.getStudentWorkspace === 'function')
       ? this.getStudentWorkspace()
       : null;
-    if (window.RealtimeSyncService && window.RealtimeSyncService.cleanupInactiveViewListeners) {
-      window.RealtimeSyncService.cleanupInactiveViewListeners(this.currentView, activeWorkspace);
+    if (window.RealtimeSyncService && RealtimeSyncService.cleanupInactiveViewListeners) {
+      RealtimeSyncService.cleanupInactiveViewListeners(this.currentView, activeWorkspace);
     }
-    if (this.currentView !== 'students' && window.studentService && window.studentService.stopListening) {
-      window.studentService.stopListening();
+    if (this.currentView !== 'students' && window.studentService && studentService.stopListening) {
+      studentService.stopListening();
     }
-    if (this.currentView !== 'faculty' && window.facultyService && window.facultyService.stopListening) {
-      window.facultyService.stopListening();
+    if (this.currentView !== 'faculty' && window.facultyService && facultyService.stopListening) {
+      facultyService.stopListening();
     }
-    if (this.currentView !== 'admin-management' && window.adminService && window.adminService.stopListening) {
-      window.adminService.stopListening();
+    if (this.currentView !== 'admin-management' && window.adminService && adminService.stopListening) {
+      adminService.stopListening();
     }
-    if (this.currentView !== 'library-circulation' && window.LibraryService && window.LibraryService.stopListening) {
-      window.LibraryService.stopListening();
+    if (this.currentView !== 'library-circulation' && window.LibraryService && LibraryService.stopListening) {
+      LibraryService.stopListening();
     }
-    if (!['my-lab-reports', 'admin-lab-reports'].includes(this.currentView) && window.LabProblemService && window.LabProblemService.stopListening) {
-      window.LabProblemService.stopListening();
+    if (!['my-lab-reports', 'admin-lab-reports'].includes(this.currentView) && window.LabProblemService && LabProblemService.stopListening) {
+      LabProblemService.stopListening();
     }
-    // These controllers redraw while loading and on completion. Run their
-    // data hooks once per visit, after the usual listener cleanup above.
-    const entering = this._renderedView !== this.currentView;
-    this._renderedView = this.currentView;
-    if (!entering && [
-      'quizzes', 'leave-management', 'leave-approvals', 'admin-leave-management',
-      'departments', 'classes', 'subjects', 'laboratory'
-    ].includes(this.currentView)) return;
-
-    if (this.currentView === 'attendance-assignments' && window.AttendanceAssignmentsView && window.AttendanceAssignmentsView.afterRender) {
-      window.AttendanceAssignmentsView.afterRender();
-    }
+    this._renderedView = this.currentView
   }
 
   handleGlobalSearch(query: string) {
@@ -633,11 +618,9 @@ export class Router {
     }
 
     if (!restored) {
-      window.QuizView?.resetSessionState();
+      resetQuizSession();
       resetLearning()
-      if (window.DashboardStudent && window.DashboardStudent.resetSessionState) {
-        window.DashboardStudent.resetSessionState();
-      }
+      studentDashboard.resetSessionState()
       restored = {
         uidKey,
         workspace: 'erp',
@@ -776,8 +759,8 @@ export class Router {
     }
     // SHARED_STUDENT_ROUTES ('notifications', 'profile', 'change-password') keep state.workspace intact
 
-    if (previousWs !== state.workspace && window.RealtimeSyncService && window.RealtimeSyncService.cleanupWorkspaceListeners) {
-      window.RealtimeSyncService.cleanupWorkspaceListeners(previousWs);
+    if (previousWs !== state.workspace && window.RealtimeSyncService && RealtimeSyncService.cleanupWorkspaceListeners) {
+      RealtimeSyncService.cleanupWorkspaceListeners(previousWs);
     }
 
     this._saveStudentWorkspaceState();
@@ -791,8 +774,8 @@ export class Router {
 
     const state = this.ensureStudentWorkspaceState(user);
     const previousWs = state.workspace;
-    if (previousWs !== targetWs && window.RealtimeSyncService && window.RealtimeSyncService.cleanupWorkspaceListeners) {
-      window.RealtimeSyncService.cleanupWorkspaceListeners(previousWs);
+    if (previousWs !== targetWs && window.RealtimeSyncService && RealtimeSyncService.cleanupWorkspaceListeners) {
+      RealtimeSyncService.cleanupWorkspaceListeners(previousWs);
     }
     state.returnToLmsFromAttendance = false;
     state.prevLastErpBeforeQuickLink = null;
@@ -826,8 +809,8 @@ export class Router {
     if (!user || user.role !== 'STUDENT') return;
     const state = this.ensureStudentWorkspaceState(user);
     const previousWs = state.workspace;
-    if (previousWs !== 'lms' && window.RealtimeSyncService && window.RealtimeSyncService.cleanupWorkspaceListeners) {
-      window.RealtimeSyncService.cleanupWorkspaceListeners(previousWs);
+    if (previousWs !== 'lms' && window.RealtimeSyncService && RealtimeSyncService.cleanupWorkspaceListeners) {
+      RealtimeSyncService.cleanupWorkspaceListeners(previousWs);
     }
     state.workspace = 'lms';
     state.returnToLmsFromAttendance = false;
@@ -867,11 +850,9 @@ export class Router {
     this.studentWorkspaceState = null;
     this._attendancePushedFromLms = false;
     this.studentSubmenus = { attendance: false, examination: true, lmsResources: true };
-    window.QuizView?.resetSessionState();
+    resetQuizSession();
     resetLearning()
-    if (window.DashboardStudent && window.DashboardStudent.resetSessionState) {
-      window.DashboardStudent.resetSessionState();
-    }
+    studentDashboard.resetSessionState()
   }
 
   toggleStudentSubmenu(key: keyof Router["studentSubmenus"]) {
@@ -907,9 +888,9 @@ export class Router {
     ];
 
     // Append already-loaded courses & resources in memory (no extra Firestore reads)
-    const courses = (window.DashboardStudent && window.DashboardStudent.lmsCourses && window.DashboardStudent.lmsCourses.length > 0)
-      ? window.DashboardStudent.lmsCourses
-      : ((window.DigitalLearningView && window.DigitalLearningView.subjects) || []);
+    const courses = (studentDashboard.lmsCourses && studentDashboard.lmsCourses.length > 0)
+      ? studentDashboard.lmsCourses
+      : ((learning.subjects) || []);
     courses.slice(0, 20).forEach(sub => {
       if (!sub || !sub.id) return;
       items.push({
@@ -920,9 +901,9 @@ export class Router {
       });
     });
 
-    const resources = (window.DashboardStudent && window.DashboardStudent.lmsResources && window.DashboardStudent.lmsResources.length > 0)
-      ? window.DashboardStudent.lmsResources
-      : ((window.DigitalLearningView && window.DigitalLearningView.allResources) || []);
+    const resources = (studentDashboard.lmsResources && studentDashboard.lmsResources.length > 0)
+      ? studentDashboard.lmsResources
+      : ((learning.allResources) || []);
     resources.slice(0, 25).forEach(res => {
       if (!res || !res.id || res.status !== 'ACTIVE') return;
       items.push({

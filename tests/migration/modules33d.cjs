@@ -29,7 +29,7 @@ module.exports=async({page,role,log,capture,seed,vite})=>{
   const submit=id=>page.click('#'+id+' button[type=submit]')
   const confirm=()=>page.locator('#modal-footer button').last().click()
   const rows=name=>page.evaluate(async name=>(await FirebaseService.db.collection(name).get({source:'server'})).docs.map(d=>({id:d.id,...d.data()})),name)
-  if(process.env.ERP_GROUP==='resources')return resources({page,role,log,go,click,confirm,rows})
+  if(process.env.ERP_GROUP==='resources')return resources({page,role,log,go,click,confirm,rows,seed})
   if(process.env.ERP_GROUP==='lms')return lms({page,role,log,capture,seed,vite,go,click,confirm,rows})
   if(role==='STUDENT'){
     await go('library')
@@ -243,7 +243,20 @@ async function lms({page,role,log,capture,seed,vite,go,click,rows}){
   }
 }
 
-async function resources({page,role,log,go,click,confirm,rows}){
+async function resources({page,role,log,go,click,confirm,rows,seed}){
+  if(role==='STUDENT'){
+    await seed('learningResources/download34',{title:'Download probe',subjectId:'SUB001',status:'ACTIVE',
+      resourceType:'ASSIGNMENT',fileName:'document.pdf',fileUrl:'https://fixture.invalid/document.pdf',uploadedAt:'2026-12-01'})
+    await go('digital-learning')
+    await page.locator('.stu-lms-subtab').nth(2).click()
+    await page.getByText('Download probe',{exact:true}).first().waitFor()
+    await page.evaluate(()=>{window.opened=[];window.open=(...args)=>{opened.push(args);return null}})
+    await click('DigitalLearningView.downloadResource')
+    await page.waitForFunction(()=>opened.length===1)
+    assert.deepEqual(await page.evaluate(()=>opened),[['https://fixture.invalid/document.pdf','_blank','noopener,noreferrer']])
+    log.modules.push('resource download URL and window options intercepted locally')
+    return
+  }
   assert.equal(role,'ADMIN')
   await go('digital-learning')
   await page.evaluate(()=>{

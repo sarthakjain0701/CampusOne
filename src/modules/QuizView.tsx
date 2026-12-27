@@ -105,12 +105,12 @@ function createPage({refresh,active}:PageActions) {
     this._rerender();
 
     try {
-      await window.QuizService.syncServerTime();
+      await QuizService.syncServerTime();
       if (state!==session)return
       if (this._isStaff(user)) {
         const [quizzes, assignedSubjects] = await Promise.all([
-          window.QuizService.getQuizzesForFaculty(user),
-          window.QuizService.getFacultyAssignedSubjects(user)
+          QuizService.getQuizzesForFaculty(user),
+          QuizService.getFacultyAssignedSubjects(user)
         ]);
         const subjectsCatalog = await window.subjectService.getSubjectsFromFirestore();
         state.quizzes = quizzes;
@@ -119,8 +119,8 @@ function createPage({refresh,active}:PageActions) {
       } else {
         state.quizzes = [];
         state.submissionsMap = {};
-        const quizzes = await window.QuizService.getQuizzesForStudent(user);
-        const mySubs = await window.QuizService.getMySubmissions(user, quizzes);
+        const quizzes = await QuizService.getQuizzesForStudent(user);
+        const mySubs = await QuizService.getMySubmissions(user, quizzes);
         const map:Record<string,DocumentFields> = {};
         mySubs.forEach((s:DocumentFields) => { if (s && s.quizId) map[s.quizId] = s; });
         state.quizzes = quizzes;
@@ -151,12 +151,12 @@ function createPage({refresh,active}:PageActions) {
     const total = this.state.quizzes.length;
     const publishedCount = this.state.quizzes.filter(q => q.status === 'PUBLISHED').length;
     const draftCount = this.state.quizzes.filter(q => q.status === 'DRAFT').length;
-    const expiredCount = this.state.quizzes.filter(q => q.status === 'PUBLISHED' && window.QuizService.isQuizExpired(q)).length;
+    const expiredCount = this.state.quizzes.filter(q => q.status === 'PUBLISHED' && QuizService.isQuizExpired(q)).length;
 
     const rowsHtml = this.state.quizzes.length === 0
       ? (<><tr><td colSpan={6} style={{textAlign: "center", padding: "28px", color: "var(--text-muted)"}}>No quizzes created yet. Click <strong>Create Quiz</strong> to get started.</td></tr></>)
       : this.state.quizzes.map(q => {
-          const expired = q.status === 'PUBLISHED' && window.QuizService.isQuizExpired(q);
+          const expired = q.status === 'PUBLISHED' && QuizService.isQuizExpired(q);
           const statusBadge = q.status === 'CANCELLED'
             ? (<Fragment key={q.quizId}><span className="badge" style={{background: "#FEE2E2", color: "#991B1B"}}>CANCELLED</span></Fragment>)
             : expired
@@ -164,7 +164,7 @@ function createPage({refresh,active}:PageActions) {
               : q.status === 'PUBLISHED'
                 ? (<Fragment key={q.quizId}><span className="badge" style={{background: "#DCFCE7", color: "#166534"}}>PUBLISHED</span></Fragment>)
                 : (<Fragment key={q.quizId}><span className="badge" style={{background: "#FEF3C7", color: "#92400E"}}>DRAFT</span></Fragment>);
-          const deadlineText = q.deadlineIstDisplay || window.QuizService.formatDeadlineIst(q.deadlineEpochMs);
+          const deadlineText = q.deadlineIstDisplay || QuizService.formatDeadlineIst(q.deadlineEpochMs);
           const subCount = Number(q.submissionCount) || 0;
           return (<Fragment key={q.quizId}><tr>
               <td>
@@ -348,7 +348,7 @@ function createPage({refresh,active}:PageActions) {
         <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px"}}>
           <div>
             <h2 style={{margin: "0", fontSize: "20px"}}>Submissions — {this.display(quiz.title)}</h2>
-            <p style={{margin: "4px 0 0", fontSize: "13px", color: "var(--text-muted)"}}>Deadline: {this.display(quiz.deadlineIstDisplay || window.QuizService.formatDeadlineIst(quiz.deadlineEpochMs))} &middot; Total: {subs.length} submission(s)</p>
+            <p style={{margin: "4px 0 0", fontSize: "13px", color: "var(--text-muted)"}}>Deadline: {this.display(quiz.deadlineIstDisplay || QuizService.formatDeadlineIst(quiz.deadlineEpochMs))} &middot; Total: {subs.length} submission(s)</p>
           </div>
           <button type="button" className="btn btn-secondary" data-action="QuizView.backToList" onClick={() => { this.backToList() }}>&larr; Back</button>
         </div>
@@ -373,14 +373,14 @@ function createPage({refresh,active}:PageActions) {
       return this._renderStudentResult(this.state.activeQuiz, this.state.activeSubmission);
     }
 
-    const nowMs = window.QuizService.getAuthoritativeNowMs();
+    const nowMs = QuizService.getAuthoritativeNowMs();
     const cardsHtml = this.state.quizzes.length === 0
       ? (<><div className="card" style={{padding: "28px", textAlign: "center", color: "var(--text-muted)"}}>No published quizzes assigned to your department, semester, and section right now.</div></>)
       : this.state.quizzes.map(q => {
           const sub = this.state.submissionsMap[q.quizId];
-          const expired = window.QuizService.isQuizExpired(q, nowMs);
-          const deadlineText = q.deadlineIstDisplay || window.QuizService.formatDeadlineIst(q.deadlineEpochMs);
-          const remaining = window.QuizService.getTimeRemainingLabel(q, nowMs);
+          const expired = QuizService.isQuizExpired(q, nowMs);
+          const deadlineText = q.deadlineIstDisplay || QuizService.formatDeadlineIst(q.deadlineEpochMs);
+          const remaining = QuizService.getTimeRemainingLabel(q, nowMs);
 
           let actionHtml:React.ReactNode = '';
           let statusPill:React.ReactNode = '';
@@ -429,7 +429,7 @@ function createPage({refresh,active}:PageActions) {
   },
 
   _renderStudentAttempt(quiz:DocumentFields) {
-    const expired = window.QuizService.isQuizExpired(quiz);
+    const expired = QuizService.isQuizExpired(quiz);
     if (expired) {
       return (<><div className="card" style={{padding: "32px", textAlign: "center"}}>
           <h2 style={{color: "#991B1B", margin: "0 0 8px"}}>QUIZ IS OVER</h2>
@@ -455,7 +455,7 @@ function createPage({refresh,active}:PageActions) {
         <div className="card" style={{padding: "16px 20px", marginBottom: "16px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px"}}>
           <div>
             <h2 style={{margin: "0", fontSize: "18px"}}>{this.display(quiz.title)}</h2>
-            <div style={{fontSize: "12px", color: "var(--text-muted)"}}>Deadline: <strong>{this.display(quiz.deadlineIstDisplay || '')}</strong> &middot; {this.display(window.QuizService.getTimeRemainingLabel(quiz))}</div>
+            <div style={{fontSize: "12px", color: "var(--text-muted)"}}>Deadline: <strong>{this.display(quiz.deadlineIstDisplay || '')}</strong> &middot; {this.display(QuizService.getTimeRemainingLabel(quiz))}</div>
           </div>
           <button type="button" className="btn btn-secondary" data-action="QuizView.backToList" onClick={() => { this.backToList() }}>&larr; Cancel</button>
         </div>
@@ -485,7 +485,7 @@ function createPage({refresh,active}:PageActions) {
   // ============================================================
 
   openCreateQuiz() {
-    const defaultDeadline = window.QuizService.epochToIstInput(window.QuizService.getAuthoritativeNowMs() + 48 * 60 * 60 * 1000);
+    const defaultDeadline = QuizService.epochToIstInput(QuizService.getAuthoritativeNowMs() + 48 * 60 * 60 * 1000);
     this.state.mode = 'create';
     this.state.editingQuizId = null;
     this.state.error = null;
@@ -514,7 +514,7 @@ function createPage({refresh,active}:PageActions) {
     const editing=this.state
     let keyDoc:DocumentFields|null = null;
     try {
-      keyDoc = await window.QuizService.getQuizAnswerKey(quizId);
+      keyDoc = await QuizService.getQuizAnswerKey(quizId);
     } catch (_) {}
 
     if (!active() || editing!==session || !this._isStaff(authService.getCurrentUser()))return
@@ -531,7 +531,7 @@ function createPage({refresh,active}:PageActions) {
       section: quiz.section || 'ALL',
       durationMinutes: Number(quiz.durationMinutes) || 30,
       negativeMarking: Number(keyDoc && keyDoc.markingScheme && keyDoc.markingScheme.negativeMarking) || 0,
-      deadlineIstInput: quiz.deadlineIstInput || window.QuizService.epochToIstInput(quiz.deadlineEpochMs),
+      deadlineIstInput: quiz.deadlineIstInput || QuizService.epochToIstInput(quiz.deadlineEpochMs),
       publishNow: false
     };
     this.state.draftQuestions = (quiz.questions || []).map((q:Draft) => ({
@@ -581,10 +581,10 @@ function createPage({refresh,active}:PageActions) {
       };
 
       if (this.state.mode === 'edit' && this.state.editingQuizId) {
-        await window.QuizService.updateQuiz(this.state.editingQuizId, payload);
+        await QuizService.updateQuiz(this.state.editingQuizId, payload);
         if (window.UIService) UIService.showToast('Quiz updated.', 'success');
       } else {
-        await window.QuizService.createQuiz(payload);
+        await QuizService.createQuiz(payload);
         if (window.UIService) UIService.showToast(f.publishNow ? 'Quiz published and notifications dispatched.' : 'Quiz saved as draft.', 'success');
       }
       this.state.draftQuestions=[]
@@ -598,7 +598,7 @@ function createPage({refresh,active}:PageActions) {
 
   async publishQuiz(quizId:string) {
     try {
-      const res = await window.QuizService.publishQuiz(quizId);
+      const res = await QuizService.publishQuiz(quizId);
       if (window.UIService) UIService.showToast(`Quiz published (${res.notificationsCreated || 0} student notifications created).`, 'success');
       await this.loadData();
     } catch (err) {
@@ -609,7 +609,7 @@ function createPage({refresh,active}:PageActions) {
 
   async cancelQuiz(quizId:string) {
     try {
-      await window.QuizService.cancelQuiz(quizId);
+      await QuizService.cancelQuiz(quizId);
       if (window.UIService) UIService.showToast('Quiz cancelled. Existing submissions preserved.', 'info');
       await this.loadData();
     } catch (err) {
@@ -625,7 +625,7 @@ function createPage({refresh,active}:PageActions) {
     state.activeQuiz = quiz;
     state.mode = 'submissions';
     try {
-      state.facultySubmissions = await window.QuizService.getQuizSubmissions(quizId);
+      state.facultySubmissions = await QuizService.getQuizSubmissions(quizId);
     } catch (err) {
       state.error = message(err) || 'Failed to load submissions.';
     }
@@ -639,7 +639,7 @@ function createPage({refresh,active}:PageActions) {
       this.openStudentResult(quizId);
       return;
     }
-    if (window.QuizService.isQuizExpired(quiz)) {
+    if (QuizService.isQuizExpired(quiz)) {
       this.state.error = 'QUIZ IS OVER — deadline has passed.';
       this._rerender();
       return;
@@ -660,7 +660,7 @@ function createPage({refresh,active}:PageActions) {
     const quizId=state.activeQuiz.quizId
     state.submitting=true
     try {
-      const res = await window.QuizService.submitQuizAttempt(
+      const res = await QuizService.submitQuizAttempt(
         state.activeQuiz.quizId,
         state.attemptAnswers
       );
@@ -694,17 +694,11 @@ function createPage({refresh,active}:PageActions) {
   }
 }
 }
-let current:ReturnType<typeof createPage>|undefined
-window.QuizView={
-  // Diagnostics for the session and lifecycle probes. Only the authorized
-  // authoring form uses draft fields. Never publish the key or draft options.
-  get state(){
-    const {loading,error,mode,quizzes,activeSubmission,submissionsMap}=session
-    return {loading,error,mode,quizzes,activeSubmission,submissionsMap}
-  },
-  resetSessionState(){session=createQuizState()},
-  async loadData(){await current?.loadData()}
+export function resetQuizSession() {
+  session = createQuizState()
 }
+
+let current:ReturnType<typeof createPage>|undefined
 export function QuizView() {
   const {model}=usePage(createPage)
   useLayoutEffect(()=>{

@@ -78,7 +78,7 @@ function runtime(dist){
   vm.runInContext('Math.random=()=>0.125',ctx);
   const load=file=>vm.runInContext(read(file),ctx,{filename:file});
   load('dist/js/utils/campusone.js');
-  load('js/config/roleConfig.js');
+  load((dist?'dist/':'')+'js/config/roleConfig.js');
   load('js/mock/mockData.js');
   const api={};
   for(const file of files){

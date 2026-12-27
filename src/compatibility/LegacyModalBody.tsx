@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 
-// Modules still supply form markup and query their inputs synchronously.
+// Only the public UIService.openModal(string) contract accepts trusted markup.
+// Application modules use React bodies. Preserve synchronous field access here.
 // React owns the host only. A new invocation supplies a fresh keyed body.
 export function LegacyModalBody({html}: {html: string}) {
   const host = useRef<HTMLDivElement>(null)

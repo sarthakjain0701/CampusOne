@@ -46,14 +46,14 @@ export class StudentData extends DashboardData {
 
   resetSessionState() {
     this.retired = true
-    if (window.DashboardStudent === this) window.DashboardStudent = new StudentData()
+    if (studentDashboard === this) studentDashboard = new StudentData()
     resetProfile()
   }
 
   load(user: User) {
     const ws = router.getStudentWorkspace()
     if (!this.myStudent && !this._isFetchingProfile) {
-      this.ensureProfileAndLoadWorkspace(user, ws);
+      this.ensureProfileAndLoadWorkspace(user);
     } else if (ws === 'erp' && !this.erpLoaded && !this._isFetchingErp && !this._isFetchingProfile) {
       this.loadErpData(user);
     } else if (ws === 'lms' && !this.lmsLoaded && !this._isFetchingLms && !this._isFetchingProfile) {
@@ -61,7 +61,7 @@ export class StudentData extends DashboardData {
     }
   }
 
-  async ensureProfileAndLoadWorkspace(user: User, ws: string) {
+  async ensureProfileAndLoadWorkspace(user: User) {
     if (this._isFetchingProfile) return;
     this._isFetchingProfile = true;
     this.loading.student = true;
@@ -78,7 +78,7 @@ export class StudentData extends DashboardData {
     }
 
     if (this.retired) return
-    const activeWs = (window.App && window.App.getStudentWorkspace) ? window.App.getStudentWorkspace() : ws;
+    const activeWs = router.getStudentWorkspace();
     if (activeWs === 'lms') {
       await this.loadLmsData();
     } else {
@@ -171,7 +171,7 @@ export class StudentData extends DashboardData {
     this.erpLoaded = false;
     if (!this.myStudent || this.errors.student) {
       this.myStudent = null;
-      this.ensureProfileAndLoadWorkspace(user, 'erp');
+      this.ensureProfileAndLoadWorkspace(user);
     } else {
       this.loadErpData(user);
     }
@@ -525,3 +525,5 @@ export class StudentData extends DashboardData {
   }
 
 }
+
+export let studentDashboard = new StudentData()

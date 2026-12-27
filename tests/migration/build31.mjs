@@ -28,6 +28,8 @@ const login = '<script src="js/views/loginView.js"></script>'
 let expected = original.replace(block,'<script src="js/utils/campusone.js"></script>').replace(login,'')
 const dashboards = ['Admin', 'LabAssistant', 'Librarian', 'Faculty', 'Student'].map(role=>'js/views/dashboard'+role+'.js')
 dashboards.push(...['departmentsView','classesView','assignmentsView','studentsView','facultyView','bulkImportModal','adminManagementView','profileView','changePasswordView','markAttendanceView','attendanceHistoryView','facultyLeaveView','leaveApprovalView','adminLeaveView','laboratoryView','labProblemReportView','myLabReportsView','adminLabReportsView','notificationsView','settingsView','digitalIdView','holidayCalendarView','hallTicketView','examFormView','examFormManagementView','examResultsView','midTermMarksView','reportsView','timetableView','subjectsView','digitalLearningView','digitalLearningLabAssistantView','quizView','libraryView','libraryBooksView','libraryCirculationView','libraryPlaceholderViews','librarian/librarySettingsView'].map(name=>'js/views/'+name+'.js'))
+dashboards.push(...JSON.parse(readFileSync('migration-docs/PHASE_3_3D_VERIFICATION.json')).views.inactiveLegacy,
+  'js/components/logoComponent.js','js/components/qrScannerModal.js')
 for (const file of dashboards) {
   expected = expected.replace(`<script src="${file}"></script>`,'')
   assert.ok(!actual.includes(file))
@@ -42,6 +44,7 @@ for (const [,file] of original.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)) 
   if(!file.startsWith('js/utils/')) paths.add(file)
 }
 assert.equal(paths.size,116)
+assert.ok(paths.delete('CampusOne_Mobile_UI_reference.html'))
 assert.ok(paths.delete('js/views/loginView.js'))
 for (const file of dashboards) assert.ok(paths.delete(file))
 const shell = await build({
@@ -54,7 +57,11 @@ assert.ok(bundle.includes('react.transitional.element') && bundle.includes('logi
 let services=0
 for(const file of paths) {
   if (file==='js/app.js') assert.equal(readFileSync('dist/'+file,'utf8'),bundle)
-  else if (file.startsWith('js/services/')) {
+  else if (file.startsWith('js/config/')) {
+    const path = process.cwd()+'/src/'+file.slice(3,-3)+'.ts'
+    const transformed=await transformWithOxc(readFileSync(path,'utf8'),path,{lang:'ts',target:'esnext',sourcemap:false})
+    assert.equal(readFileSync('dist/'+file,'utf8'),transformed.code)
+  } else if (file.startsWith('js/services/')) {
     const ts = process.cwd()+'/src/'+file.slice(3,-3)+'.ts'
     const output = await transformWithOxc(readFileSync(ts,'utf8'),ts,{lang:'ts',target:'esnext',sourcemap:false})
     assert.equal(readFileSync('dist/'+file,'utf8'),'// CampusOne typed service\n'+output.code,file)

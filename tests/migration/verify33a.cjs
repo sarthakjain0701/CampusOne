@@ -6,14 +6,15 @@ const {createHash} = require('node:crypto')
 const {execFileSync} = require('node:child_process')
 const {jpegjs} = require((process.env.PLAYWRIGHT_PATH || process.env.HOME+'/.cache/ms-playwright-go/1.57.0/package')+'/lib/utilsBundle.js')
 const ref = 'migration-docs/baseline-post-stabilization'
-const complete=process.argv.includes('--phase33d')
+const final=process.argv.includes('--phase34')
+const complete=final || process.argv.includes('--phase33d')
 const erp = complete || process.argv.includes('--phase33c')
 const shared = process.argv.includes('--phase33b')
-const root = __dirname + '/node_modules/.runtime/results/' + (complete?'phase33d':erp?'phase33c':shared?'phase33b':'phase33a')
+const root = __dirname + '/node_modules/.runtime/results/' + (final?'phase34':complete?'phase33d':erp?'phase33c':shared?'phase33b':'phase33a')
 const read = path => JSON.parse(fs.readFileSync(path,'utf8'))
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const run = (...args) => JSON.parse(execFileSync(process.execPath,args,{encoding:'utf8'}))
-const coverage = run('tests/migration/verify31.cjs','--services',complete?'--phase33d':erp?'--phase33c':shared?'--phase33b':'--phase33a')
+const coverage = run('tests/migration/verify31.cjs','--services',final?'--phase34':complete?'--phase33d':erp?'--phase33c':shared?'--phase33b':'--phase33a')
 const services = run('tests/migration/services32.cjs')
 const operations = run('tests/migration/operations32.mjs')
 const prior = read('migration-docs/PHASE_3_2_VERIFICATION.json')
@@ -24,7 +25,7 @@ for(const entry of prior.services.filter(s=>s.source)){
   hashes[entry.original]=entry.servedSha256
 }
 const result={
-  phase:complete?'3.3D':erp?'3.3C':shared?'3.3B':'3.3A',reference:ref,project:'demo-campusone',shell:sha(fs.readFileSync('dist/js/app.js')),
+  phase:final?'3.4':complete?'3.3D':erp?'3.3C':shared?'3.3B':'3.3A',reference:ref,project:'demo-campusone',shell:sha(fs.readFileSync('dist/js/app.js')),
   services,operations,regressions:{suites:coverage.suites,checks:coverage.checks,stabilization:coverage.stabilize},
   dashboards:coverage.foundation,foundationComparisons:coverage.images.filter(img=>img.devIdentical!==undefined || img.mode==='dev'),
   roles:{},shellChecks:{},routeCount:0,metadataDifferences:[],images:[],requests:{aborted:0,missingQuizWarnings:0}
@@ -63,7 +64,7 @@ for (const name of fs.readdirSync(ref).filter(file=>/^[A-Z].*\.json$/.test(file)
     result.roles[role]={routes:log.routes,checks:log.checks}
     if(complete){
       assert.deepEqual(log.runtimeAudit.map(a=>a.route),log.routes)
-      const expected=read('migration-docs/PHASE_3_3C_VERIFICATION.json').views.inactiveLegacy.sort()
+      const expected=final?[]:read('migration-docs/PHASE_3_3C_VERIFICATION.json').views.inactiveLegacy.sort()
       const names=expected.map(f=>fs.readFileSync(f,'utf8').match(/^window\.(\w+View)\s*=/m)[1]).sort()
       assert.deepEqual(log.inactiveGlobals,names)
       for(const audit of log.runtimeAudit){
@@ -71,6 +72,7 @@ for (const name of fs.readdirSync(ref).filter(file=>/^[A-Z].*\.json$/.test(file)
         assert.equal(audit.react,true)
         assert.equal(audit.hosts,1)
         assert.deepEqual(audit.controllers,names)
+        if(final)assert.deepEqual(audit.obsolete,[])
         assert.deepEqual(audit.calls,[])
       }
       result.roles[role].runtimeAudit=log.runtimeAudit

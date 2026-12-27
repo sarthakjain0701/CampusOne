@@ -31,12 +31,10 @@ export function FacultyLeaveView() {
   useLayoutEffect(()=>{
     state.active=true
     let cancelled=false
-    Object.assign(window,{FacultyLeaveView:{state,loadData}})
     queueMicrotask(()=>{if(!cancelled)void loadData()})
     return ()=>{
       state.active=false
       cancelled=true
-      Reflect.deleteProperty(window,'FacultyLeaveView')
     }
   },[state])
 

@@ -1,3 +1,10 @@
+## Phase 3.4 · main 4eef759
+
+15 · MIGRATED AND VERIFIED. Phase 3.4 complete. All 85 role-route visits and 101 inherited checks passed. No active legacy view rendering. The single 893-pair comparison found 543 byte-identical images. See the [report](PHASE_3_4_REPORT.md), [evidence](PHASE_3_4_VERIFICATION.json) and [inventory](FINAL_MIGRATION_INVENTORY.md) for retained interfaces, differences and untested live workflows. Ready for independent testing only after separate approval. Stop here on main at 4eef759. Keep all work unstaged. No Phase 4 or Phase 5, commit, push or deployment.
+
+See [current checkpoints](PHASE_3_4_STATUS.md). Earlier entries are historical.
+
+<!-- checkpoint34 -->
 ## Phase 3.3D · MIGRATED AND VERIFIED
 
 Stop here on main at 0177eaa. Keep all unstaged work, original sources, protected services, CSS and evidence. No Phase 3.4 implementation, Git mutation or deployment authorized.

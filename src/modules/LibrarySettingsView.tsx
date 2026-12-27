@@ -21,7 +21,7 @@ function createPage({refresh}:PageActions) {
     this.errorMessage = null;
     try {
       if (window.LibrarySettingsService) {
-        this.settings = await window.LibrarySettingsService.getSettings();
+        this.settings = await LibrarySettingsService.getSettings();
       } else {
         this.settings = {
           issuePeriodDays: 15,
@@ -39,7 +39,7 @@ function createPage({refresh}:PageActions) {
     } finally {
       this.loading = false;
       this.isDirty = false;
-      if (window.App) refresh();
+      refresh();
     }
   },
 
@@ -67,18 +67,18 @@ function createPage({refresh}:PageActions) {
       };
 
       if (window.LibrarySettingsService) {
-        this.settings = await window.LibrarySettingsService.saveSettings(payload);
+        this.settings = await LibrarySettingsService.saveSettings(payload);
       }
 
       this.isDirty = false;
       if (window.UIService) {
-        window.UIService.showToast("Library settings saved successfully.", "success");
+        UIService.showToast("Library settings saved successfully.", "success");
       }
 
     } catch (err) {
       console.error("Save settings failed:", err);
       if (window.UIService) {
-        window.UIService.showToast(message(err) || "Failed to save settings.", "danger");
+        UIService.showToast(message(err) || "Failed to save settings.", "danger");
       }
     } finally {
       this.saving=false
@@ -88,7 +88,7 @@ function createPage({refresh}:PageActions) {
 
   resetToDefaults() {
     if (window.UIService) {
-      window.UIService.showConfirm(
+      UIService.showConfirm(
         "Reset to Defaults",
         "This will populate the form with standard institutional default values (15-day issue, ₹2/day fine, 3 books max). You must click 'Save Settings' to apply changes.",
         () => {
@@ -105,7 +105,7 @@ function createPage({refresh}:PageActions) {
   },
 
   content() {
-    const user = window.authService ? window.authService.getCurrentUser() : null;
+    const user = window.authService ? authService.getCurrentUser() : null;
 
     // RBAC Security Check: Only LIBRARIAN and ADMIN can edit library settings
     if (!user || (user.role !== 'LIBRARIAN' && user.role !== 'ADMIN')) {

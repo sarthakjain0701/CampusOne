@@ -1,6 +1,10 @@
 # CampusOne migration rules
 
-## Phase 3.3D authorization
+## Phase 3.4 authorization
+
+In-place migration on main is approved through Phase 3.4 only. See [scope and checkpoints](PHASE_3_4_STATUS.md). Supersedes the prior stop and deferral only for verified migration compatibility removal, typed integration and dependency audit. Keep public behavior, authentication, permissions, original sources, configuration, backend, database, CSS, versions, tests and all reference evidence. Isolated loopback tests only. No staging, commits, pushing, deployment, destructive cleanup or further phases.
+
+## Phase 3.3D authorization · historical
 
 ```text
 # CAMPUSONE — PHASE 3.3D

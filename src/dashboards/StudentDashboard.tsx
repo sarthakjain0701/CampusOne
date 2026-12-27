@@ -1,13 +1,14 @@
+import { learning } from '../modules/DigitalLearningView'
+import { studentDashboard } from '../dashboards/StudentData'
 import { Fragment, type ReactNode } from 'react'
 import { Icon } from '../ui/Icon'
 import { router } from '../routing/router'
 import { useDashboard, type DashboardProps, type User } from './session'
 import type { StudentData } from './StudentData'
-export { StudentData } from './StudentData'
 
 type Props = {user: User; data: StudentData}
 export function StudentDashboard({screen}: DashboardProps) {
-  const data = window.DashboardStudent
+  const data = studentDashboard
   useDashboard(data,screen)
   return screen.workspace === 'lms'
     ? <LearningDashboard user={screen.user} data={data} />
@@ -537,8 +538,8 @@ function LearningDashboard({user,data}: Props) {
                         <strong style={{display: "block", fontSize: "0.84rem", color: "#071D49"}}>{String(r.title || 'Learning Resource')}</strong>
                       </div>
                       <div style={{display: "flex", gap: "6px", flexShrink: "0"}}>
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => { window.DigitalLearningView.openResourceModal(String(r.id)) }}>Open</button>
-                        <button type="button" className="btn btn-primary btn-sm" onClick={() => { window.DigitalLearningView.downloadResource(String(r.id)) }}>Download</button>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => { learning.openResourceModal(String(r.id)) }}>Open</button>
+                        <button type="button" className="btn btn-primary btn-sm" onClick={() => { learning.downloadResource(String(r.id)) }}>Download</button>
                       </div>
                     </div></Fragment>);
                 })}

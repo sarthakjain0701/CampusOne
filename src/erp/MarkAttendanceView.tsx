@@ -57,14 +57,12 @@ function AttendanceSession({screen}:{screen:Screen}) {
   })
   useLayoutEffect(()=>{
     model.active=true
-    Object.assign(window,{MarkAttendanceView:model})
     let cancelled=false
     queueMicrotask(()=>{if(!cancelled)void fetchData()})
     return ()=>{
       cancelled=true
       model.request++
       model.active=false
-      Reflect.deleteProperty(window,'MarkAttendanceView')
     }
   },[model])
 

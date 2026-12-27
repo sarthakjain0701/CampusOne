@@ -5,7 +5,7 @@ import { Icon } from './Icon'
 
 type Toast = {id:number; message:string; type:string; duration:number}
 type Modal = {id:number; title:string; actions:ModalAction[]; active:boolean} &
-  ({dialog:React.ReactNode} | {body:React.ReactNode} | {html:string} | {message:string})
+  ({dialog:React.ReactNode} | {body:React.ReactNode} | {html:string})
 type Overlays = {modal?:Modal; toasts:Toast[]}
 let sequence = 0
 let state: Overlays = {toasts:[]}
@@ -54,7 +54,8 @@ export function installOverlayBridge() {
     },
     closeModal,
     showConfirm(title, message, onConfirm) {
-      update({modal:{id:++sequence,title,message,active:true,actions:[
+      update({modal:{id:++sequence,title,active:true,
+        body:<p style={{color:'var(--color-navy-dark)',fontSize:'0.95rem'}}>{message}</p>,actions:[
         {text:'Cancel',className:'btn-secondary',onClick:closeModal},
         {text:'Confirm',className:'btn-primary',onClick:() => { closeModal(); onConfirm() }}
       ]}})
@@ -89,10 +90,7 @@ function SharedModal({modal}: {modal: Modal}) {
       </div>
       {'dialog' in modal ? <Fragment key={modal.id}>{modal.dialog}</Fragment> : <>
       {'body' in modal ? <div key={modal.id} className="modal-body" id="modal-body">{modal.body}</div> :
-        'html' in modal ? <LegacyModalBody key={modal.id} html={modal.html} /> :
-        <div className="modal-body" id="modal-body">
-          <p style={{color:'var(--color-navy-dark)',fontSize:'0.95rem'}}>{modal.message}</p>
-        </div>}
+        <LegacyModalBody key={modal.id} html={modal.html} />}
       <div className="modal-footer" id="modal-footer">
         {modal.actions.map((action,index) => <button key={modal.id+'-'+index}
           className={action.className || 'btn-primary'} onClick={() => {

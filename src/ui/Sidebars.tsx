@@ -1,3 +1,4 @@
+import { learning } from '../modules/DigitalLearningView'
 import { router, type Screen } from '../routing/router'
 import { Icon, logoFallback } from './Icon'
 
@@ -47,7 +48,7 @@ export function StudentSidebar({ws,unreadCount,badgeText}: Omit<HeaderProps,'use
     const isAttendanceRoute = cur === 'attendance-history' || cur === 'mark-attendance';
     const isExamRoute = ['hall-ticket', 'exam-results', 'mid-term-marks', 'exam-form'].includes(cur);
     const lmsSec = (router.viewParams && router.viewParams.lmsSection)
-      || (window.DigitalLearningView && window.DigitalLearningView.activeTab === 'LAB' ? 'lab' : (window.DigitalLearningView && window.DigitalLearningView.lmsSection))
+      || (learning.activeTab === 'LAB' ? 'lab' : (learning.lmsSection))
       || 'courses';
 
     const examExpanded = router.toggled.examination ? router.studentSubmenus.examination : router.studentSubmenus.examination || isExamRoute

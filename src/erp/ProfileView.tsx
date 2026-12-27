@@ -1,3 +1,4 @@
+import { studentDashboard } from '../dashboards/StudentData'
 import { useEffect, useState } from 'react'
 import { Icon } from '../ui/Icon'
 import { router, type Screen } from '../routing/router'
@@ -66,9 +67,9 @@ export function ProfileView({screen}:{screen:Screen}){
         if(cancelled || authService.getCurrentUser()?.uid!==user.uid)return
         cached={key,data}
         setProfile(data)
-        if(data.student && !window.DashboardStudent.myStudent){
-          window.DashboardStudent.myStudent=data.student
-          window.DashboardStudent.profileMissing=false
+        if(data.student && !studentDashboard.myStudent){
+          studentDashboard.myStudent=data.student
+          studentDashboard.profileMissing=false
           void router.renderCurrentView()
         }
       } catch(error) {

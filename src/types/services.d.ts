@@ -52,6 +52,7 @@ declare const XLSX: {
 interface Window {
   firebase: CompatSDK
   db?: CompatDb
+  getDashboardForRole(role: string | null | undefined): string | null
   ROLE_CONFIG: Record<string,{label:string;dashboard:string}>
   PAMS_CONFIG: CampusConfig
   MOCK_DATA: typeof MOCK_DATA

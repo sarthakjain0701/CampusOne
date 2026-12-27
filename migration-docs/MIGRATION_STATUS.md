@@ -1,3 +1,10 @@
+## Phase 3.4 · main 4eef759
+
+15 · MIGRATED AND VERIFIED. Phase 3.4 complete. All 85 role-route visits and 101 inherited checks passed. No active legacy view rendering. The single 893-pair comparison found 543 byte-identical images. See the [report](PHASE_3_4_REPORT.md), [evidence](PHASE_3_4_VERIFICATION.json) and [inventory](FINAL_MIGRATION_INVENTORY.md) for retained interfaces, differences and untested live workflows. Ready for independent testing only after separate approval. Stop here on main at 4eef759. Keep all work unstaged. No Phase 4 or Phase 5, commit, push or deployment.
+
+See [current checkpoints](PHASE_3_4_STATUS.md). Earlier entries are historical.
+
+<!-- checkpoint34 -->
 ## Phase 3.3D · MIGRATED AND VERIFIED
 
 Stop here on main at 0177eaa. Keep all unstaged work, original sources, protected services, CSS and evidence. No Phase 3.4 implementation, Git mutation or deployment authorized.
@@ -56,7 +63,7 @@ Strict checking and all 117 outputs passed. All 101 existing regressions, 178 ut
 - [x] Phase 3.3B shared components, sidebars, navbars, layouts and dashboards.
 - [x] Phase 3.3C ERP controllers and shared import dialog.
 - [x] Phase 3.3D LMS, library, remaining active controllers and compatibility inventory.
-- [ ] Phase 3.4 remaining integrations, compatibility removal and audit after approval.
+- [x] Phase 3.4 integrations, obsolete compatibility removal and audit.
 - [ ] Phase 4 cross-module, browser, emulator, typecheck, build, preview and visual comparison.
 - [ ] Phase 5 audit, verified cleanup and final 25-item delivery. No Git mutations, tunnel, database migration or deployment.
 
@@ -85,14 +92,14 @@ Checked services, dashboards, login and utilities run through Vite and retain th
 
 ### Entry, configuration, shared helpers and dataset
 
-- [ ] `index.html` → `index.html + src/main.tsx` (IN PROGRESS overall, 3.3D scope verified)
-- [ ] `js/app.js` → `src/ApplicationShell.tsx + src/routing/router.ts + src/compatibility/LegacyViewHost.tsx` (IN PROGRESS overall, 3.3D scope verified)
-- [ ] `js/components/logoComponent.js` → `src/components/LogoComponent.tsx`
-- [ ] `js/components/qrScannerModal.js` → `src/components/QrScannerModal.tsx`
-- [ ] `js/config/localUatBootstrap.js` → `src/config/localUatBootstrap.ts`
-- [ ] `js/config/roleConfig.js` → `src/config/roleConfig.ts`
-- [ ] `js/config.js` → `src/config/config.ts`
-- [ ] `js/mock/mockData.js` → `src/mock/mockData.ts`
+- [x] `index.html` → `index.html + src/main.tsx` (React entry and guarded routing)
+- [x] `js/app.js` → `src/ApplicationShell.tsx + src/routing/router.ts + src/dashboards/RouteContent.tsx` (React entry and guarded routing)
+- [x] `js/components/logoComponent.js` · INACTIVE AND PRESERVED outside Vite
+- [x] `js/components/qrScannerModal.js` · INACTIVE AND PRESERVED outside Vite
+- [x] `js/config/localUatBootstrap.js` → `src/config/localUatBootstrap.ts`
+- [x] `js/config/roleConfig.js` → `src/config/roleConfig.ts`
+- [x] `js/config.js` · REQUIRED AND PRESERVED as static configuration or data
+- [x] `js/mock/mockData.js` · REQUIRED AND PRESERVED as static configuration or data
 - [x] `js/utils/attendanceCalculator.js` → `src/utils/attendanceCalculator.ts`
 - [x] `js/utils/qrGenerator.js` → `src/utils/qrGenerator.ts`
 - [x] `js/utils/validation.js` → `src/utils/validation.ts`
@@ -150,7 +157,7 @@ Checked services, dashboards, login and utilities run through Vite and retain th
 - [x] `js/views/adminLeaveView.js` → `src/erp/AdminLeaveView.tsx`
 - [x] `js/views/adminManagementView.js` → `src/erp/AdminManagementView.tsx`
 - [x] `js/views/assignmentsView.js` → `src/erp/AssignmentsView.tsx`
-- [ ] `js/views/attendanceAssignmentsView.js` → `src/views/AttendanceAssignmentsView.tsx`
+- [x] `js/views/attendanceAssignmentsView.js` · INACTIVE AND PRESERVED outside Vite
 - [x] `js/views/attendanceHistoryView.js` → `src/erp/AttendanceHistoryView.tsx`
 - [x] `js/views/bulkImportModal.js` → `src/erp/BulkImportModal.tsx`
 - [x] `js/views/changePasswordView.js` → `src/erp/ChangePasswordView.tsx`
@@ -174,13 +181,13 @@ Checked services, dashboards, login and utilities run through Vite and retain th
 - [x] `js/views/labProblemReportView.js` → `src/erp/LabProblemReportView.tsx`
 - [x] `js/views/laboratoryView.js` → `src/erp/LaboratoryView.tsx` (active since Phase 2.5)
 - [x] `js/views/leaveApprovalView.js` → `src/erp/LeaveApprovalView.tsx`
-- [ ] `js/views/librarian/libraryCirculationView.js` → `src/views/librarian/LibraryCirculationView.tsx`
-- [ ] `js/views/librarian/libraryDashboardView.js` → `src/views/librarian/LibraryDashboardView.tsx`
-- [ ] `js/views/librarian/libraryFinesView.js` → `src/views/librarian/LibraryFinesView.tsx`
-- [ ] `js/views/librarian/libraryLostView.js` → `src/views/librarian/LibraryLostView.tsx`
-- [ ] `js/views/librarian/libraryMembersView.js` → `src/views/librarian/LibraryMembersView.tsx`
-- [ ] `js/views/librarian/libraryReportsView.js` → `src/views/librarian/LibraryReportsView.tsx`
-- [ ] `js/views/librarian/libraryReservationsView.js` → `src/views/librarian/LibraryReservationsView.tsx`
+- [x] `js/views/librarian/libraryCirculationView.js` · INACTIVE AND PRESERVED outside Vite
+- [x] `js/views/librarian/libraryDashboardView.js` · INACTIVE AND PRESERVED outside Vite
+- [x] `js/views/librarian/libraryFinesView.js` · INACTIVE AND PRESERVED outside Vite
+- [x] `js/views/librarian/libraryLostView.js` · INACTIVE AND PRESERVED outside Vite
+- [x] `js/views/librarian/libraryMembersView.js` · INACTIVE AND PRESERVED outside Vite
+- [x] `js/views/librarian/libraryReportsView.js` · INACTIVE AND PRESERVED outside Vite
+- [x] `js/views/librarian/libraryReservationsView.js` · INACTIVE AND PRESERVED outside Vite
 - [x] `js/views/librarian/librarySettingsView.js` → `src/modules/LibrarySettingsView.tsx`
 - [x] `js/views/libraryBooksView.js` → `src/modules/LibraryBooksView.tsx`
 - [x] `js/views/libraryCirculationView.js` → `src/modules/LibraryCirculationView.tsx`
@@ -228,4 +235,4 @@ Keep the original five tests/*.mjs scripts. Adapt the VM input loader only when 
 - Deprecated attendance assignments, library placeholders, generic search and disconnected implementations remain outside this work.
 - Secondary Auth, Storage, remote Worker submissions, push, Calendar, live deadlines and data-dependent states remain outside the full browser baseline.
 - Baseline uses synthetic data. Mobile screenshots are resized Chromium viewports. Full manual testing, ngrok and deployment belong to the user.
-- See the [foundation verification](PHASE_3_1_REPORT.md). Stop after 3.3D pending Phase 3.4 approval, then follow SESSION_HANDOFF.md.
+- See the [foundation verification](PHASE_3_1_REPORT.md). Stop after 3.4 pending Phase 4 approval, then follow SESSION_HANDOFF.md.

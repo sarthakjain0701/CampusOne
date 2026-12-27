@@ -108,11 +108,11 @@ module.exports = async function shell({page,role,account,password,log,flush,star
     // Complete a stale render after the next transition. It cannot replace
     // the newer page, run its hooks, or change its document title.
     await page.evaluate(()=>{
-      const render=App.getViewHtml
-      App.getViewHtml=function(...args){
+      const render=App.prepareRoute
+      App.prepareRoute=function(...args){
         if(this.currentView!=='digital-learning')return render.apply(this,args)
         return new Promise(resolve=>{
-          window.releaseView=()=>{App.getViewHtml=render;resolve('obsolete view')}
+          window.releaseView=()=>{App.prepareRoute=render;resolve('obsolete view')}
         })
       }
       App.navigateTo('digital-learning')

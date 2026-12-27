@@ -3,7 +3,7 @@ import { openReactModal } from '../ui/Overlays'
 import { field, useCatalog } from './Catalog'
 
 export function ClassesView() {
-  const model = useCatalog('ClassesView',async () => {
+  const model = useCatalog(async () => {
     const departments = await departmentService.getDepartmentsFromFirestore()
     return {departments,rows:await classService.getClassesFromFirestore()}
   },'Failed to load classes.')

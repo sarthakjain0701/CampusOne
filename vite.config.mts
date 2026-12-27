@@ -34,8 +34,25 @@ for (const view of ['departmentsView','classesView','assignmentsView','studentsV
   if (html.split(tag).length !== 2) throw Error('Review ERP tag ' + view)
   html = html.replace(tag, '')
 }
+// All original controllers and the two unused HTML helpers are reference-only.
+for (const file of [
+  "js/views/attendanceAssignmentsView.js",
+  "js/views/librarian/libraryDashboardView.js",
+  "js/views/librarian/libraryCirculationView.js",
+  "js/views/librarian/libraryFinesView.js",
+  "js/views/librarian/libraryMembersView.js",
+  "js/views/librarian/libraryReservationsView.js",
+  "js/views/librarian/libraryReportsView.js",
+  "js/views/librarian/libraryLostView.js",
+  "js/components/logoComponent.js",
+  "js/components/qrScannerModal.js"
+]) {
+  const tag = `<script src="${file}"></script>`
+  if (html.split(tag).length !== 2) throw Error('Review inactive script ' + file)
+  html = html.replace(tag, '')
+}
 const files = new Set([
-  'firebase-messaging-sw.js', 'CampusOne_Mobile_UI_reference.html',
+  'firebase-messaging-sw.js',
   'assets/images/campus-background.jpg', 'assets/logo/CampusOne_Emblem.png',
   'assets/logo/CampusOne_Logo.png', 'assets/logo/CampusOne_Wordmark.png',
   'assets/logo/favicon.svg', 'assets/logo/poornima-attendance-icon.svg',
@@ -82,12 +99,13 @@ async function shellBundle(development: boolean) {
 async function frontendFile(file: string, development = false) {
   if (!files.has(file)) throw Error('Unexpected frontend file')
   if (file === shell) return shellBundle(development)
-  if (!file.startsWith('js/services/')) return readFileSync(join(root, file))
+  const service = file.startsWith('js/services/')
+  if (!service && !file.startsWith('js/config/')) return readFileSync(join(root, file))
   const path = join(source, file.slice(3, -3) + '.ts')
   const result = await transformWithOxc(readFileSync(path, 'utf8'), path, {
     lang: 'ts', target: 'esnext', sourcemap: false,
   })
-  return '// CampusOne typed service\n' + result.code
+  return (service ? '// CampusOne typed service\n' : '') + result.code
 }
 
 // A synchronous classic bundle avoids a race between deferred modules and

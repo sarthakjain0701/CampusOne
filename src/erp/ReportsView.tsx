@@ -14,7 +14,6 @@ export function ReportsView(){
   useLayoutEffect(()=>{
     let cancelled=false
     state.active=true
-    Object.assign(window,{ReportsView:{state}})
     queueMicrotask(async()=>{
       const actor=authService.getCurrentUser()
       if(!actor || cancelled)return
@@ -25,7 +24,7 @@ export function ReportsView(){
       refresh()
       if(AuthorizationService.isAcademicStaff(actor) && depts.length)await onFilterChange('dept',depts[0].name)
     })
-    return ()=>{cancelled=true;state.active=false;Reflect.deleteProperty(window,'ReportsView')}
+    return ()=>{cancelled=true;state.active=false}
   },[state])
   useLayoutEffect(()=>{
     if(state.mode==='results')_initCharts()
