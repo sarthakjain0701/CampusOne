@@ -1,3 +1,13 @@
+## Phase 5A · audit complete on main
+
+The latest authorization covers the audit and planning documents only. Stop here. Phase 5B has not started and requires separate approval. Older stop instructions below describe earlier checkpoints.
+
+- [Audit report](PHASE_5A_REPORT.md) and [status](PHASE_5A_STATUS.md) cover the clean starting commit `775e758af77b505e8b035b3fb75647c23135980c`. [Manifest](CLEANUP_MANIFEST.json) reconciles 521 records to 13,220 files before documentation. The seven audit paths themselves are protected.
+- Zero immediate removals. All 93 superseded original implementations still have reference dependencies. The static root and original browser comparisons load 105 JS files. Six original inputs remain in Vite-mode emulator VMs. Preserve js/config.js and js/mock/mockData.js as Vite inputs. Preserve dormant scripts, worker, backend, packages and backups.
+- Protect tests/migration/node_modules/.runtime before any dependency or cache work. Original regression evidence, before-removal and pre-fix runs, cached assets and the ignored Phase B patch require independent recovery. Do not overwrite evidence or run the original student seeder.
+- The audit checked current sources and existing output hashes with read-only diagnostics. No repeated Phase 4 campaign. Its historical 405 checks and 85 role-route pairs, notification fix, 294 unresolved visual comparisons and production blockers stand. No cleanup, application, policy, package, ignore, Git state or deployment changes.
+- If expressly approved later, start at step 1 of the [execution plan](PHASE_5B_EXECUTION_PLAN.md). Recheck the tree, pin independently recoverable original bytes, separate all readers and resolve static hosting before reviewing any category B path. [Structure plan](FINAL_STRUCTURE_PLAN.md) preserves current paths.
+
 ## Phase 4 · completed on main at 2450a9b
 
 Independent local verification is complete. Stop here. Phase 5 has not been started or authorized. No cleanup, deployment or Git state changes. Preserve all unstaged work, originals and baselines.
