@@ -1,6 +1,10 @@
 # CampusOne migration rules
 
-## Phase 3.4 authorization
+## Phase 4 authorization and stop
+
+The user authorized independent regression verification and corrections of proven migration regressions only. Keep main, original application and baselines, pre-existing defects, data models, rules, backend and application design intact. Use isolated synthetic emulators only. Phase 4 is complete. No Phase 5, cleanup, staging, commit, push or deployment. See [Phase 4 checkpoints](PHASE_4_STATUS.md). Earlier phase boundaries below are historical.
+
+## Phase 3.4 authorization · historical
 
 In-place migration on main is approved through Phase 3.4 only. See [scope and checkpoints](PHASE_3_4_STATUS.md). Supersedes the prior stop and deferral only for verified migration compatibility removal, typed integration and dependency audit. Keep public behavior, authentication, permissions, original sources, configuration, backend, database, CSS, versions, tests and all reference evidence. Isolated loopback tests only. No staging, commits, pushing, deployment, destructive cleanup or further phases.
 

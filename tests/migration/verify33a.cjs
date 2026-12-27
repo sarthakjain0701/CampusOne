@@ -10,7 +10,7 @@ const final=process.argv.includes('--phase34')
 const complete=final || process.argv.includes('--phase33d')
 const erp = complete || process.argv.includes('--phase33c')
 const shared = process.argv.includes('--phase33b')
-const root = __dirname + '/node_modules/.runtime/results/' + (final?'phase34':complete?'phase33d':erp?'phase33c':shared?'phase33b':'phase33a')
+const root = __dirname + '/node_modules/.runtime/results' + (process.env.CAMPUS_PHASE4 ? '/phase4' : '') + '/' + (final?'phase34':complete?'phase33d':erp?'phase33c':shared?'phase33b':'phase33a')
 const read = path => JSON.parse(fs.readFileSync(path,'utf8'))
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const run = (...args) => JSON.parse(execFileSync(process.execPath,args,{encoding:'utf8'}))
@@ -31,7 +31,7 @@ const result={
   roles:{},shellChecks:{},routeCount:0,metadataDifferences:[],images:[],requests:{aborted:0,missingQuizWarnings:0}
 }
 const compared=new Set()
-function compare(a,b) {
+function compare(a,b,record) {
   if(a.equals(b))return 0
   const x=jpegjs.decode(a,{useTArray:true}),y=jpegjs.decode(b,{useTArray:true})
   assert.equal(x.width,y.width)
@@ -41,6 +41,7 @@ function compare(a,b) {
     if(Math.abs(x.data[i]-y.data[i])>16 || Math.abs(x.data[i+1]-y.data[i+1])>16 ||
        Math.abs(x.data[i+2]-y.data[i+2])>16)n++
   }
+  if(process.env.CAMPUS_PHASE4)record.pixels=require('./pixels4.cjs')(x,y,n)
   return Number((n*100/(x.width*x.height)).toFixed(4))
 }
 for (const name of fs.readdirSync(ref).filter(file=>/^[A-Z].*\.json$/.test(file)).sort()) {
@@ -106,7 +107,9 @@ for (const name of fs.readdirSync(ref).filter(file=>/^[A-Z].*\.json$/.test(file)
       const a=fs.readFileSync(ref+'/'+file),b=fs.readFileSync(source+'/'+file)
       assert.equal(sha(a),before[j].sha256)
       assert.equal(sha(b),img.sha256)
-      result.images.push({file,sha256:img.sha256,identical:a.equals(b),percentOver16:compare(a,b)})
+      const record={file,sha256:img.sha256,identical:a.equals(b)}
+      record.percentOver16=compare(a,b,record)
+      result.images.push(record)
     }
   }
 }

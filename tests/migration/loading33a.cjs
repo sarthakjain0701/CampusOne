@@ -5,7 +5,7 @@ const {createHash} = require('node:crypto')
 const fs = require('node:fs')
 const {chromium} = require(process.env.PLAYWRIGHT_PATH || process.env.HOME+'/.cache/ms-playwright-go/1.57.0/package')
 const runtime=__dirname+'/node_modules/.runtime'
-const out=runtime+'/results/phase34/loading'
+const out=runtime+'/results' + (process.env.CAMPUS_PHASE4 ? '/phase4' : '') + '/phase34/loading'
 const origin='http://127.0.0.1:52749'
 const matrix=[[1440,900],[1920,1080],[1366,768],[1024,768],[768,1024],[390,844],[360,800]]
 async function run(browser,mode) {

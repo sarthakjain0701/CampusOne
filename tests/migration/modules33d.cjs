@@ -45,7 +45,25 @@ module.exports=async({page,role,log,capture,seed,vite})=>{
   await page.locator('#pams-add-book-modal button[type=submit]').dblclick()
   await page.getByText('Test title',{exact:true}).first().waitFor()
   assert.equal((await rows('libraryBooks')).length,1)
+  if(process.env.CAMPUS_PHASE4){
+    const search=page.locator('#library-book-search')
+    await search.pressSequentially('no-match-4')
+    await page.getByText('No books found in the library catalog.').waitFor()
+    await search.fill('')
+    await search.pressSequentially('test')
+    await page.getByText('Test title',{exact:true}).first().waitFor()
+    assert.equal(await page.locator('#books-table tbody tr').count(),1)
+    log.modules.push('catalog no match and case-normalized title prefix')
+  }
   await click('LibraryBooksView.openAddCopiesModal')
+  if(process.env.CAMPUS_PHASE4){
+    for(const size of ['0','51']){
+      await page.fill('#copy-count',size)
+      assert.equal(await page.locator('#copy-count').evaluate(el=>el.checkValidity()),false)
+    }
+    assert.equal((await rows('libraryBookCopies')).length,0)
+    log.modules.push('copy count bounds 1 through 50')
+  }
   await page.fill('#copy-count','2')
   await page.locator('#pams-add-copy-modal button[type=submit]').dblclick()
   await page.locator('#pams-add-copy-modal').waitFor({state:'detached'})
@@ -62,6 +80,27 @@ module.exports=async({page,role,log,capture,seed,vite})=>{
   const [loan]=await rows('libraryTransactions')
   assert.equal(loan.status,'ISSUED')
   assert.equal((await rows('libraryBooks'))[0].availableCopies,1)
+  if(process.env.CAMPUS_PHASE4){
+    const policy = await page.evaluate(loan=>{
+      const due = LibraryPolicy.calcDueDate(new Date(loan.issueDate))
+      const late = new Date(due)
+      late.setDate(late.getDate()+3)
+      return {due:due===loan.dueDate,limit:LibraryPolicy.MAX_BOOKS_PER_STUDENT,
+        days:LibraryPolicy.ISSUE_DAYS,rate:LibraryPolicy.FINE_PER_DAY,
+        onTime:LibraryPolicy.calculateOverdueFine(loan.issueDate,due,new Date(due)),
+        late:LibraryPolicy.calculateOverdueFine(loan.issueDate,due,late)}
+    },loan)
+    assert.equal(policy.due,true)
+    assert.deepEqual(policy.onTime,{overdueDays:0,fineAmount:0})
+    assert.deepEqual(policy.late,{overdueDays:3,fineAmount:3*policy.rate})
+    assert.equal(loan.userId,'baseline.student@poornima.org')
+    await page.reload({waitUntil:'domcontentloaded'})
+    await page.getByText('Test title',{exact:true}).first().waitFor({timeout:10000})
+    assert.deepEqual(await rows('libraryTransactions'),[loan])
+    assert.equal((await rows('libraryBooks'))[0].availableCopies,1)
+    log.policy=policy
+    log.modules.push('issued loan, member, stock after refresh and on-time versus three-day fine')
+  }
   await click('LibraryCirculationView.processReissue')
   await confirm()
   await page.waitForFunction(async loan=>(await FirebaseService.db.doc('libraryTransactions/'+loan.id).get()).data().dueDate!==loan.dueDate,loan)
@@ -72,6 +111,13 @@ module.exports=async({page,role,log,capture,seed,vite})=>{
   await page.getByText('No active transactions.').waitFor()
   assert.equal((await rows('libraryTransactions'))[0].status,'RETURNED')
   assert.equal((await rows('libraryBooks'))[0].availableCopies,2)
+  if(process.env.CAMPUS_PHASE4){
+    const transactions=await rows('libraryTransactions')
+    assert.equal(transactions.length,1)
+    assert.equal(transactions[0].id,loan.id)
+    assert.equal(transactions[0].fineAmount,0)
+    log.modules.push('one returned transaction with original ID and zero fine')
+  }
   log.modules.push('issue, reissue, return and stock')
   await page.evaluate(()=>App.navigateTo('library-settings'))
   await page.waitForFunction(()=>LibraryService.listeners.length===0)

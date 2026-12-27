@@ -22,6 +22,7 @@ for(const file of before){
   for(let i=0;i<first.data.length;i+=4){
     if([0,1,2].some(c=>Math.abs(first.data[i+c]-second.data[i+c])>16))changed++;
   }
-  rows.push({file,identical:false,pixelsOver16:changed,percent:+(100*changed/(first.width*first.height)).toFixed(4)});
+  const diagnostic=process.env.CAMPUS_PHASE4?{pixels:require('./pixels4.cjs')(first,second,changed)}:{}
+  rows.push({file,identical:false,...diagnostic,pixelsOver16:changed,percent:+(100*changed/(first.width*first.height)).toFixed(4)});
 }
 console.log(JSON.stringify({paired:rows.length,byteIdentical:rows.filter(r=>r.identical).length,added:[...after],rows},null,2));

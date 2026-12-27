@@ -8,7 +8,7 @@ const sha=path=>require('node:crypto').createHash('sha256').update(fs.readFileSy
 const read=path=>JSON.parse(fs.readFileSync(path,'utf8'))
 const final=process.argv.includes('--phase34')
 const complete=final || process.argv.includes('--phase33d')
-const root=__dirname+'/node_modules/.runtime/results/'+(final?'phase34':complete?'phase33d':'phase33c')
+const root=__dirname+'/node_modules/.runtime/results' + (process.env.CAMPUS_PHASE4 ? '/phase4' : '') + '/'+(final?'phase34':complete?'phase33d':'phase33c')
 const preview=root+'/vite-preview'
 const prior=read('migration-docs/PHASE_3_3B_VERIFICATION.json')
 const modules=[...fs.readFileSync('migration-docs/ERP_MIGRATION_STATUS.md','utf8').matchAll(/^(js\/views\/\w+\.js) → (src\/erp\/\w+\.tsx) · (.+?) · (.+)$/gm)].map(([,source,component,route,roles])=>({source,component,route,roles:roles.split(', ')}))

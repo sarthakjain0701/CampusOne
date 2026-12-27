@@ -1,0 +1,67 @@
+# Phase 4 issue register
+
+Evidence paths below start at tests/migration/node_modules/.runtime/results/phase4/phase34. A refers to a migration regression, B to an inherited defect, C to normal variation, D to a test problem, E to a live integration and F to an open discrepancy. Severity describes impact independently of origin and resolution.
+
+## A01 · Medium · corrected and retested
+
+All roles can reopen Notifications. Selecting Unread, visiting Profile and returning twice on the admin account produced three reads through the service and two resets to All in the migrated view. The original retained Unread with one fetch. React had stored the tab and fetch lifecycle only in the route component. The correction in src/erp/NotificationsView.tsx keeps the selection and request status in a weak map keyed by the router's authenticated session object. It shares a pending load, permits retries on failure and leaves live refresh to the existing subscription. No persistent data, rule or service changes. See original/reopen, before-fix/reopen and vite-preview/reopen. The corrected run restored one load and the selection. All five account changes returned to All.
+
+## B01 · High · open, inherited
+
+Valid admin result creation failed in both independent/ADMIN.json runs. The duplicate check treats the asynchronous getAllResults return as an array. The original throws on find, and the typed service explicitly preserves that failure. Zero records before and after. The expected outcome would be one saved result. This blocks new marks on this path. A separate service correction would need to await the lookup and cover duplicate protection, authorization and publication together.
+
+## B02 · High · open, inherited
+
+Both admin staff dialogs had zero selectable departments with one active server department. The original reads an unpopulated _depts list and FacultyView.tsx retains an empty options array. The required field blocks normal single-staff creation. A separately approved small form change should load authorized departments, handle failures and verify secondary account provisioning and rollback.
+
+## B03 · Medium · original only
+
+The faculty dashboard retained chart instances across visits in the original. Chart count rose from one to six and DOM nodes from 791 to 3,116. React's existing effect destroys the old chart. The final dashboard held one instance and 481 nodes in six samples. No Phase 4 change required. See both independent/FACULTY.json cycle logs.
+
+## B04 · High · inherited asynchronous handling, impact partly verified
+
+Original and typed exam result services expose asynchronous record lookup and authorization. Update, withdrawal and deletion paths consume unresolved values in both versions. Creation fails separately under B01. Admin filtered search returned a list in both independent probes. Successful admin actions alone cannot establish the behavior of every permission branch. No unauthorized change was demonstrated. A separate service and authorization review should await both operations consistently and verify allowed and denied actions with scoped users. Keep backend and rules unchanged pending review.
+
+## B05 · Low · inherited missing quiz submission warning
+
+Student access to a missing submission can emit a permission evaluation warning when the rule needs fields on the absent document. The student stabilization run recorded this warning while eligibility, own history, immutable submission, peer exclusion and answer-key tests passed. The preserved reference also exercises this condition. Do not widen read access. A scoped follow-up could distinguish unavailable history from an empty result without revealing another student's data.
+
+## B06 · Medium · inherited catalog dependency
+
+The existing DataStore initialization still calls syncMockData. It can seed local lists and replace a stored student list from the bundled catalog. Both entries deliberately retain that file, with matching hashes. Consumers can therefore display local examples alongside server-backed flows. No new mock fallback was introduced. Confirm ownership and provenance per catalog before a separately scoped data change. Persisted department, class and subject tests remain independent.
+
+## E01 · High release uncertainty · unverified external integrations
+
+All roles. Email delivery, third-party SDK availability, deployed authentication and rules, cloud files, messaging, background sync, Calendar and live worker processing need authorized external environments. The run intentionally blocked live effects. See PRODUCTION_READINESS.md for scope. These are verification limits, with no live failure asserted.
+
+## D01 · Low · resolved browser harness issues
+
+The first isolated Firefox and WebKitGTK probes failed to provide complete login evidence. A missing delimiter at the boundary of a test stub and the production IIFE, waiting for full asset load, and unavailable GTK GL acceleration affected the harness. An explicit delimiter, DOM readiness and software rendering let both engines complete the same seven observations against both entries. See engines.json. No browser-specific production code was changed.
+
+## D02 · Low · admin fault-injection timing, recovered
+
+The first admin component run observed the intentional offline message but timed out clicking Retry. The new probe allows mount effects to run and asserts a loaded, idle dashboard before injecting the error. The admin retry then passed the unchanged recovery, exact request count and single console error checks. The first run is in retries/components/ADMIN.json. A transient test timing issue is likely. No persistent user-facing failure was established. No dashboard source was changed.
+
+## C01 · Low · reproduced variation in quiz comparisons
+
+The first LMS student attempt had 71 pixels of window scroll in the original and zero in React. The fixed header stayed put and both selected the same second answer. The same preview code produced 71 on the paired repeat. Browser data indicates scroll variation, with no persistent displacement demonstrated. The separate quiz-list length difference came from the local worker countdown changing from 13 hours to 8 hours between runs. The paired repeat matched at 243 characters. See retries/lms, retries/lms-preview and both erp/lms/STUDENT.json logs. No application change.
+
+## C02–C05 · Low · likely visual variations
+
+Seven persisted class pairs show changed record order. Twenty pairs have dynamic date or deadline changes. Two prominent transitions were checked against settled captures. Twenty-two cases match hover or transition behavior. See the [visual review](VISUAL_REGRESSION_REPORT.md) for the supporting measurements. No confirmed data or behavior change. No UI adjustment made.
+
+## D03 · Low · isolated transport interruption, recovered
+
+During the student missing-chart test, an immediate second reload coincided with a Firestore Listen transport error. The browser guard blocked a connectivity probe to an external image. The first consolidation correctly failed on that event. The retained attempt is retries/records/STUDENT.json. Added a server-only own-profile read and listener readiness after each reload. The isolated preview student retry passed with only the intended chart failure and expected navigation aborts. No allowlist or verifier exception was added.
+
+## F01 · Low · 42 primary pairs with small channel deviations
+
+Every differing JPEG decoded to different pixels. For these pairs no channel changed by more than 16. A specific rendering or encoding cause is unproven. Preserve the individual diagnostics for a controlled raster comparison.
+
+## F02 · Low · 80 primary pairs localized to the top 126 pixels
+
+Small header, icon and text regions differ across roles. Three previous exact 1024-wide librarian pairs now have localized changes here. Navigation and matching role decisions passed. No content loss demonstrated. Compare font and icon rasterization on the same host before clearing these cases.
+
+## F03 · Medium review priority · 172 primary body or mixed differences
+
+Includes controls, panels and tables in several roles. Their measured differences have no confirmed single cause. These measurements are not 172 identified defects. Narrow controls and internal clipping flags also require manual accessibility review. Review the file-indexed rectangles and affected controls in context before accepting pixel parity. No speculative style change was made.

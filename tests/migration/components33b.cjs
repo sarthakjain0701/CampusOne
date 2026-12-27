@@ -284,6 +284,12 @@ exports.check=async ({page,role,log,seed,capture})=>{
     // A controlled failure exercises the existing retry surface without
     // changing rules, production data or backend configuration.
     await visit(home)
+    if(process.env.CAMPUS_PHASE4){
+      // Wait for the returning dashboard's mount effect before deliberately
+      // invalidating its already loaded model. Leave the retry assertions intact.
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+      assert.deepEqual(await page.evaluate(()=>[DashboardAdmin._hasLoaded,DashboardAdmin._isFetching]),[true,false])
+    }
     await page.evaluate(()=>{
       const read=studentService.getStudentsFromFirestore
       studentService.getStudentsFromFirestore=async()=>{

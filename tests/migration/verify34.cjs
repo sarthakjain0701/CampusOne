@@ -13,7 +13,7 @@ const sha=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex')
 const git=(...args)=>execFileSync('git',['--no-optional-locks',...args],{encoding:'utf8'}).trimEnd()
 const ref='migration-docs/PHASE_3_3D_VERIFICATION.json'
 const prior=json(ref)
-const root=__dirname+'/node_modules/.runtime/results/phase34/'
+const root=__dirname+'/node_modules/.runtime/results' + (process.env.CAMPUS_PHASE4 ? '/phase4' : '') + '/phase34/'
 const html=read('dist/index.html')
 const original=read('index.html')
 const paths=s=>Array.from(s.matchAll(/(?:src|href)="([^"]+)"/g),m=>m[1])
@@ -60,7 +60,9 @@ const inactive=prior.views.inactiveLegacy.slice().sort()
 for(const [role,expected] of Object.entries(prior.roles)){
   const checks={}
   for(const when of ['before','after']){
-    const l=json(root+when+'/'+role+'.json')
+    // The pre-removal shell only exists in retained evidence.
+    const auditRoot=when==='before' && process.env.CAMPUS_PHASE4 ? root.replace('/results/phase4/', '/results/') : root
+    const l=json(auditRoot+when+'/'+role+'.json')
     assert.deepEqual(l.routes,expected.routes)
     assert.equal(l.initial.allowed,false)
     assert.equal(l.audit.length,l.routes.length)

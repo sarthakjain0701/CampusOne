@@ -1,3 +1,13 @@
+## Phase 4 · completed on main at 2450a9b
+
+Independent local verification is complete. Stop here. Phase 5 has not been started or authorized. No cleanup, deployment or Git state changes. Preserve all unstaged work, originals and baselines.
+
+- 405/405 enumerated checks passed including 57 new checks. 53 workflow scenarios, 85 role-route pairs, five roles and 893 primary visual pairs are reported separately. The seven-size suite had 548 exact pairs, 51 likely dynamic or interaction variations and 294 unresolved differences.
+- The sole confirmed migration regression was corrected in src/erp/NotificationsView.tsx. Reopening the page now retains the filter and avoids repeated loads within the authenticated session. Component and transport retries passed.
+- No confirmed migration regression remains open. Production is blocked by inherited result creation and staff onboarding issues, incomplete visual sign-off and untested live services. No pre-existing defect was repaired.
+
+See the [report](PHASE_4_REPORT.md), [matrix](PHASE_4_TEST_MATRIX.md), [measurements](PHASE_4_VERIFICATION.json), [checkpoints](PHASE_4_STATUS.md), [issues](KNOWN_ISSUES.md), [visual analysis](VISUAL_REGRESSION_REPORT.md) and [release requirements](PRODUCTION_READINESS.md). All older phase stops below are historical.
+
 ## Phase 3.4 · main 4eef759
 
 15 · MIGRATED AND VERIFIED. Phase 3.4 complete. All 85 role-route visits and 101 inherited checks passed. No active legacy view rendering. The single 893-pair comparison found 543 byte-identical images. See the [report](PHASE_3_4_REPORT.md), [evidence](PHASE_3_4_VERIFICATION.json) and [inventory](FINAL_MIGRATION_INVENTORY.md) for retained interfaces, differences and untested live workflows. Ready for independent testing only after separate approval. Stop here on main at 4eef759. Keep all work unstaged. No Phase 4 or Phase 5, commit, push or deployment.

@@ -9,7 +9,7 @@ const run=(...args)=>JSON.parse(execFileSync(process.execPath,args,{encoding:'ut
 const phase='migration-docs/PHASE_3_3C_VERIFICATION.json'
 const prior=read(phase)
 const final=process.argv.includes('--phase34')
-const root=__dirname+'/node_modules/.runtime/results/'+(final?'phase34':'phase33d')
+const root=__dirname+'/node_modules/.runtime/results' + (process.env.CAMPUS_PHASE4 ? '/phase4' : '') + '/'+(final?'phase34':'phase33d')
 const preview=root+'/vite-preview'
 const original=root+'/original'
 const dir='src/modules/'

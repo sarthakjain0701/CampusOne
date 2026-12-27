@@ -1,29 +1,42 @@
 import { Icon } from '../ui/Icon'
 import { openReactModal } from '../ui/Overlays'
-import { router } from '../routing/router'
+import { router, type Screen } from '../routing/router'
 import { field } from './Catalog'
 import { useEffect,useState } from 'react'
 
 const display=(value:unknown)=>String(value ?? '')
 
-export function NotificationsView(){
-  const [activeTab,setTab]=useState('ALL')
+// Route changes remount the page. The router keeps the same user object
+// until logout, and the session subscription keeps the service cache current.
+type NotificationState = {tab:string, loaded:boolean, pending?:Promise<void>}
+const sessions = new WeakMap<SessionUser,NotificationState>()
+
+export function NotificationsView({screen}:{screen:Screen}){
+  const [view]=useState<NotificationState>(()=>sessions.get(screen.user) ?? {tab:'ALL',loaded:false})
+  const [activeTab,selectTab]=useState(view.tab)
+  function setTab(tab:string){view.tab=tab;selectTab(tab)}
   const [error,setError]=useState(false)
-  const [loading,setLoading]=useState(true)
+  const [loading,setLoading]=useState(!view.loaded)
   const [attempt,retry]=useState(0)
   function retryLoad(){setLoading(true);setError(false);retry(n=>n+1)}
   useEffect(()=>{
+    sessions.set(screen.user,view)
+    if(view.loaded)return
     let cancelled=false
     queueMicrotask(async ()=>{
-      const actor=authService.getCurrentUser()
-      if(!actor || cancelled)return
-      try {await notificationService.fetchNotificationsFromFirestore(actor)}
+      if(cancelled)return
+      try {
+        view.pending ??= notificationService.fetchNotificationsFromFirestore(screen.user)
+          .then(()=>{view.loaded=true})
+          .finally(()=>{view.pending=undefined})
+        await view.pending
+      }
       catch(e){
         if(!cancelled){console.error('Notifications fetch error:',e);setError(true)}
       }finally{if(!cancelled)setLoading(false)}
     })
     return ()=>{cancelled=true}
-  },[attempt])
+  },[attempt,screen.user,view])
   function renderNotificationCard(n:DocumentFields, user:SessionUser) {
     const isUnread = !n.isRead;
     const category = n.category || 'GENERAL';

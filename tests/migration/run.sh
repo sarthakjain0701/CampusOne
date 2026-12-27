@@ -15,7 +15,7 @@ export TMPDIR="$root/tests/migration/.tmp" XDG_CONFIG_HOME="$HOME/config" XDG_CA
 export JAVA_TOOL_OPTIONS="-Djava.io.tmpdir=$TMPDIR -XX:ActiveProcessorCount=4"
 export CI=true FIREBASE_CLI_DISABLE_UPDATE_CHECK=true GCLOUD_PROJECT=demo-campusone
 unset GOOGLE_APPLICATION_CREDENTIALS FIREBASE_TOKEN GOOGLE_CLOUD_PROJECT
-export TEST_RESULTS="$HOME/results"
+export TEST_RESULTS="$HOME/results${CAMPUS_PHASE4:+/phase4}"
 mkdir -p "$TMPDIR" "$TEST_RESULTS"
 cd "$HOME"
 python3 -B - <<'PY'
