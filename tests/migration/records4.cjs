@@ -98,6 +98,7 @@ module.exports=async function({page,role,log,seed,account,flush}){
     await page.waitForSelector('#view-container',{timeout:10000})
     assert.deepEqual(await page.evaluate(()=>[typeof window.Chart,authService.getCurrentRole(),!!document.querySelector('#view-container').innerText.trim()]),
       [expected,role,true])
+    await page.waitForFunction(() => !!firebase.auth().currentUser?.uid, null, {timeout:10000})
     // Do not start the second hard reload while the first listener is
     // negotiating its transport. Require a server round trip in each state.
     assert.equal(await page.evaluate(async()=>{

@@ -15,7 +15,14 @@ export TMPDIR="$root/tests/migration/.tmp" XDG_CONFIG_HOME="$HOME/config" XDG_CA
 export JAVA_TOOL_OPTIONS="-Djava.io.tmpdir=$TMPDIR -XX:ActiveProcessorCount=4"
 export CI=true FIREBASE_CLI_DISABLE_UPDATE_CHECK=true GCLOUD_PROJECT=demo-campusone
 unset GOOGLE_APPLICATION_CREDENTIALS FIREBASE_TOKEN GOOGLE_CLOUD_PROJECT
-export TEST_RESULTS="$HOME/results${CAMPUS_PHASE4:+/phase4}"
+# Normal runs exercise the migrated app. Original mode is explicit.
+if [[ "${CAMPUS_REFERENCE:-}" == 1 ]]; then
+  unset CAMPUS_VITE
+else
+  export CAMPUS_VITE="${CAMPUS_VITE:-preview}"
+fi
+if [[ -n "${CAMPUS_PHASE5B:-}" ]]; then export CAMPUS_PHASE4=1; fi
+export TEST_RESULTS="$HOME/results$(node -p "require('./tests/migration/results.cjs')")"
 mkdir -p "$TMPDIR" "$TEST_RESULTS"
 cd "$HOME"
 python3 -B - <<'PY'
@@ -27,4 +34,4 @@ for port in (8080,9099,8787,52749,4400,4500):
         s.bind(('127.0.0.1',port))
 PY
 firebase emulators:exec --only auth,firestore --project demo-campusone --config "$root/firebase.json" \
-  "cd \"\$PROJECT_ROOT\" && node tests/migration/$mode.cjs" 
+  "cd \"\$PROJECT_ROOT\" && node tests/migration/$mode.cjs"

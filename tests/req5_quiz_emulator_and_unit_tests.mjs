@@ -1,3 +1,4 @@
+import {loadVM} from './migration/vm5.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -138,9 +139,8 @@ function loadScript(relPath, extraGlobals = {}) {
   };
   sandbox.window = sandbox;
   const ctx = vm.createContext(sandbox);
-  const code = fs.readFileSync(path.join(ROOT, process.env.CAMPUS_VITE && relPath.startsWith('js/services/') ? 'dist' : '', relPath), 'utf8');
-  vm.runInContext(code, ctx, { filename: relPath });
-  return { sandbox, load: (p) => vm.runInContext(fs.readFileSync(path.join(ROOT, process.env.CAMPUS_VITE && p.startsWith('js/services/') ? 'dist' : '', p), 'utf8'), ctx, { filename: p }) };
+  loadVM(ctx, relPath);
+  return { sandbox, load: p => loadVM(ctx, p) };
 }
 
 const results = [];

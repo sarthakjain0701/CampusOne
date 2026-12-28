@@ -1,3 +1,4 @@
+import reference from './reference.cjs'
 // Supplement emulator paths with a structural check of the full scripts.
 // Match call trees, including query chains, callbacks, field expressions,
 // write options and arguments. A syntax match alone cannot prove runtime data.
@@ -5,7 +6,7 @@ import { parseAst, transformWithOxc } from 'vite'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
-const read = path => readFileSync(path, 'utf8')
+const read = path => path.startsWith('dist/') ? readFileSync(path, 'utf8') : reference.original(path, 'utf8')
 const files = [...read('index.html').matchAll(/src="(js\/services\/[^"]+)"/g)].map(m => m[1])
 const methods = new Set([
   'collection','doc','where','limit','orderBy','startAfter','onSnapshot',

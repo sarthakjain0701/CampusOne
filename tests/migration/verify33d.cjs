@@ -4,12 +4,12 @@ const fs=require('node:fs')
 const assert=require('node:assert/strict')
 const {execFileSync}=require('node:child_process')
 const read=file=>JSON.parse(fs.readFileSync(file,'utf8'))
-const sha=file=>require('node:crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+const sha=file=>require('node:crypto').createHash('sha256').update(file.startsWith('js/') ? require('./reference.cjs').original(file) : fs.readFileSync(file)).digest('hex')
 const run=(...args)=>JSON.parse(execFileSync(process.execPath,args,{encoding:'utf8',maxBuffer:8000000}))
 const phase='migration-docs/PHASE_3_3C_VERIFICATION.json'
 const prior=read(phase)
 const final=process.argv.includes('--phase34')
-const root=__dirname+'/node_modules/.runtime/results' + (process.env.CAMPUS_PHASE4 ? '/phase4' : '') + '/'+(final?'phase34':'phase33d')
+const root=__dirname+'/node_modules/.runtime/results' + require('./results.cjs') + '/'+(final?'phase34':'phase33d')
 const preview=root+'/vite-preview'
 const original=root+'/original'
 const dir='src/modules/'
@@ -113,7 +113,7 @@ for(const name of fs.readdirSync(baseline).filter(f=>/^[A-Z].*\.json$/.test(f)))
   assert.ok(!log.widths)
   if(name===role+'.json'){
     assert.deepEqual(log.runtimeAudit.map(a=>a.route),ref.routes)
-    const aliases=final?[]:prior.views.inactiveLegacy.map(file=>fs.readFileSync(file,'utf8').match(/^window\.(\w+View)\s*=/m)[1]).sort()
+    const aliases=final?[]:prior.views.inactiveLegacy.map(file=>require('./reference.cjs').original(file,'utf8').match(/^window\.(\w+View)\s*=/m)[1]).sort()
     assert.deepEqual(log.inactiveGlobals,aliases)
     const corrected=structuredClone(log)
     if(!final && !process.argv.includes('--phase33d'))process.argv.push('--phase33d')

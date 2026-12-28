@@ -18,3 +18,33 @@ backups/
 # Vite frontend output
 /dist/
 /tests/migration/.tmp/
+
+# Local build, testing, emulator and private environment artifacts
+/.vite/
+/.vite-temp/
+/coverage/
+/playwright-report/
+/test-results/
+/tests/migration/playwright-report/
+/tests/migration/test-results/
+/tests/migration/generated-screenshots/
+/tests/migration/.runtime/
+/.firebase/
+/emulator-data/
+/firebase-export-*/
+/.env
+/.env.local
+/.env.*.local
+!/.env.example
+!/.env.*.example
+/.credentials/
+/service-account*.json
+/*-firebase-adminsdk-*.json
+/cloudflare-worker/campusone-scheduler/.dev.vars
+/cloudflare-worker/campusone-scheduler/.wrangler/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+/*.crdownload

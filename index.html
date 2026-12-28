@@ -4,20 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CampusOne | Poornima Group of College</title>
-  
+
   <!-- Favicon -->
   <link rel="icon" href="assets/logo/CampusOne_Emblem.png" type="image/png">
-  
+
   <!-- Primary Meta Tags & SEO -->
   <meta name="description" content="CampusOne — One Campus, One Platform. College ERP Portal for Poornima Group of College.">
   <meta name="theme-color" content="#0F172A">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  
+
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  
+
   <!-- Environment Config -->
 <!-- PAMS Services & Logic -->
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
@@ -60,19 +60,15 @@
   <script src="js/config.js"></script>
   <script src="js/config/localUatBootstrap.js"></script>
   <script src="js/config/roleConfig.js"></script>
-  <script src="js/utils/validation.js"></script>
-  <script src="js/utils/attendanceCalculator.js"></script>
-  <script src="js/utils/qrGenerator.js"></script>
-  
+  <script src="js/utils/campusone.js"></script>
+
   <!-- Mock Datasets -->
   <script src="js/mock/mockData.js"></script>
 
   <!-- UI & Component Services -->
   <script src="js/services/dataStore.js"></script>
   <script src="js/services/uiService.js"></script>
-  <script src="js/components/logoComponent.js"></script>
-  <script src="js/components/qrScannerModal.js"></script>
-  
+
   <!-- Business Service Layer (UI-Decoupled Mock Services) -->
   <script src="js/services/authorizationService.js"></script>
   <script src="js/services/authService.js"></script>
@@ -111,68 +107,14 @@
   <script src="js/services/bulkImportValidationService.js"></script>
   <script src="js/services/cloudFunctionsService.js"></script>
   <script src="js/services/adminService.js"></script>
-  
-  <!-- View Controllers -->
-  <script src="js/views/loginView.js"></script>
-  <script src="js/views/changePasswordView.js"></script>
-  <script src="js/views/bulkImportModal.js"></script>
-  <script src="js/views/dashboardAdmin.js"></script>
-  <script src="js/views/dashboardFaculty.js"></script>
-  <script src="js/views/dashboardLibrarian.js"></script>
-  <script src="js/views/dashboardStudent.js"></script>
-  <script src="js/views/markAttendanceView.js"></script>
-  <script src="js/views/attendanceHistoryView.js"></script>
-  <script src="js/views/studentsView.js"></script>
-  <script src="js/views/facultyView.js"></script>
-  <script src="js/views/adminManagementView.js"></script>
-  <script src="js/views/departmentsView.js"></script>
-  <script src="js/views/subjectsView.js"></script>
-  <script src="js/views/classesView.js"></script>
-  <script src="js/views/assignmentsView.js"></script>
-  <script src="js/views/attendanceAssignmentsView.js"></script>
+
   <script src="js/services/campusIntelligenceService.js"></script>
   <script src="js/services/reportService.js"></script>
-  <script src="js/views/reportsView.js"></script>
-  <script src="js/views/notificationsView.js"></script>
-  <script src="js/views/profileView.js"></script>
-  <script src="js/views/settingsView.js"></script>
-  <script src="js/views/digitalLearningView.js"></script>
-  <script src="js/views/quizView.js"></script>
-  <script src="js/views/facultyLeaveView.js"></script>
-  <script src="js/views/leaveApprovalView.js"></script>
-  <script src="js/views/adminLeaveView.js"></script>
-  <script src="js/views/digitalLearningLabAssistantView.js"></script>
-  <script src="js/views/timetableView.js"></script>
-  <script src="js/views/examResultsView.js"></script>
-  <script src="js/views/holidayCalendarView.js"></script>
-  <script src="js/views/libraryView.js"></script>
-  <script src="js/views/libraryBooksView.js"></script>
-  <script src="js/views/libraryCirculationView.js"></script>
-  <script src="js/views/libraryPlaceholderViews.js"></script>
-  <script src="js/views/examFormView.js"></script>
-  <script src="js/views/digitalIdView.js"></script>
-  <script src="js/views/examFormManagementView.js"></script>
-  <script src="js/views/hallTicketView.js"></script>
-  <script src="js/views/midTermMarksView.js"></script>
-  
+
   <!-- Lab Problem Scripts -->
   <script src="js/services/laboratoryService.js"></script>
-  <script src="js/views/laboratoryView.js"></script>
-  <script src="js/services/labProblemService.js"></script>
-  <script src="js/views/dashboardLabAssistant.js"></script>
-  <script src="js/views/labProblemReportView.js"></script>
-  <script src="js/views/myLabReportsView.js"></script>
-  <script src="js/views/adminLabReportsView.js"></script>
 
-  <!-- Librarian Views -->
-  <script src="js/views/librarian/libraryDashboardView.js"></script>
-  <script src="js/views/librarian/libraryCirculationView.js"></script>
-  <script src="js/views/librarian/libraryFinesView.js"></script>
-  <script src="js/views/librarian/libraryMembersView.js"></script>
-  <script src="js/views/librarian/libraryReservationsView.js"></script>
-  <script src="js/views/librarian/libraryReportsView.js"></script>
-  <script src="js/views/librarian/librarySettingsView.js"></script>
-  <script src="js/views/librarian/libraryLostView.js"></script>
+  <script src="js/services/labProblemService.js"></script>
 
   <!-- Main Application Router -->
   <script src="js/app.js"></script>

@@ -14,43 +14,13 @@ const library: LibraryOptions = {
   fileName: () => bridge,
 }
 
-// The original document remains runnable on the existing static server.
-// Both Vite modes replace exactly the same contiguous block, before mockData.
-const original = readFileSync(join(root, 'index.html'), 'utf8')
-const utilities = ['validation', 'attendanceCalculator', 'qrGenerator']
-  .map(name => `<script src="js/utils/${name}.js"></script>`).join('\n  ')
-if (original.split(utilities).length !== 2) throw Error('Review utility script order in index.html')
+// Public script URLs retain their synchronous order. Only typed sources supply JS.
+const html = readFileSync(join(root, 'index.html'), 'utf8')
 const shell = 'js/app.js'
-const login = '<script src="js/views/loginView.js"></script>'
-if (original.split(login).length !== 2) throw Error('Review login script in index.html')
-let html = original.replace(utilities, `<script src="${bridge}"></script>`).replace(login, '')
-for (const role of ['Admin', 'LabAssistant', 'Librarian', 'Faculty', 'Student']) {
-  const tag = `<script src="js/views/dashboard${role}.js"></script>`
-  if (html.split(tag).length !== 2) throw Error('Review dashboard tag ' + role)
-  html = html.replace(tag, '')
-}
-for (const view of ['departmentsView','classesView','assignmentsView','studentsView','facultyView','bulkImportModal','adminManagementView','profileView','changePasswordView','markAttendanceView','attendanceHistoryView','facultyLeaveView','leaveApprovalView','adminLeaveView','laboratoryView','labProblemReportView','myLabReportsView','adminLabReportsView','notificationsView','settingsView','digitalIdView','holidayCalendarView','hallTicketView','examFormView','examFormManagementView','examResultsView','midTermMarksView','reportsView','timetableView','subjectsView','digitalLearningView','digitalLearningLabAssistantView','quizView','libraryView','libraryBooksView','libraryCirculationView','libraryPlaceholderViews','librarian/librarySettingsView']) {
-  const tag = `<script src="js/views/${view}.js"></script>`
-  if (html.split(tag).length !== 2) throw Error('Review ERP tag ' + view)
-  html = html.replace(tag, '')
-}
-// All original controllers and the two unused HTML helpers are reference-only.
-for (const file of [
-  "js/views/attendanceAssignmentsView.js",
-  "js/views/librarian/libraryDashboardView.js",
-  "js/views/librarian/libraryCirculationView.js",
-  "js/views/librarian/libraryFinesView.js",
-  "js/views/librarian/libraryMembersView.js",
-  "js/views/librarian/libraryReservationsView.js",
-  "js/views/librarian/libraryReportsView.js",
-  "js/views/librarian/libraryLostView.js",
-  "js/components/logoComponent.js",
-  "js/components/qrScannerModal.js"
-]) {
-  const tag = `<script src="${file}"></script>`
-  if (html.split(tag).length !== 2) throw Error('Review inactive script ' + file)
-  html = html.replace(tag, '')
-}
+const dataScripts = new Map([
+  ['js/config.js', 'config/public.ts'],
+  ['js/mock/mockData.js', 'data/catalog.ts'],
+])
 const files = new Set([
   'firebase-messaging-sw.js',
   'assets/images/campus-background.jpg', 'assets/logo/CampusOne_Emblem.png',
@@ -100,8 +70,10 @@ async function frontendFile(file: string, development = false) {
   if (!files.has(file)) throw Error('Unexpected frontend file')
   if (file === shell) return shellBundle(development)
   const service = file.startsWith('js/services/')
-  if (!service && !file.startsWith('js/config/')) return readFileSync(join(root, file))
-  const path = join(source, file.slice(3, -3) + '.ts')
+  if (!file.startsWith('js/')) return readFileSync(join(root, file))
+  const input = dataScripts.get(file)
+  if (!input && !service && !file.startsWith('js/config/')) throw Error('Unknown script ' + file)
+  const path = join(source, input ?? file.slice(3, -3) + '.ts')
   const result = await transformWithOxc(readFileSync(path, 'utf8'), path, {
     lang: 'ts', target: 'esnext', sourcemap: false,
   })

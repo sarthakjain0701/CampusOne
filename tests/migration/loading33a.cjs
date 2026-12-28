@@ -5,14 +5,14 @@ const {createHash} = require('node:crypto')
 const fs = require('node:fs')
 const {chromium} = require(process.env.PLAYWRIGHT_PATH || process.env.HOME+'/.cache/ms-playwright-go/1.57.0/package')
 const runtime=__dirname+'/node_modules/.runtime'
-const out=runtime+'/results' + (process.env.CAMPUS_PHASE4 ? '/phase4' : '') + '/phase34/loading'
+const out=runtime+'/results' + require('./results.cjs') + '/phase34/loading'
 const origin='http://127.0.0.1:52749'
 const matrix=[[1440,900],[1920,1080],[1366,768],[1024,768],[768,1024],[390,844],[360,800]]
 async function run(browser,mode) {
   const context=await browser.newContext({timezoneId:'Asia/Kolkata',locale:'en-US',serviceWorkers:'block'})
   const page=await context.newPage()
   const dir=out+'/'+mode
-  const prefix=mode==='original'?'':'dist/'
+  const files=mode==='original'?require('./reference.cjs').browserFiles():null
   fs.mkdirSync(dir,{recursive:true})
   const events=[]
   page.on('pageerror',e=>events.push(e.message))
@@ -27,10 +27,12 @@ async function run(browser,mode) {
           if (!PAMS_CONFIG.LOCAL_UAT_MODE) throw Error('UAT required');
           FirebaseService.init=()=>Promise.resolve(null);
           authService.login=()=>new Promise(()=>{});
-        ` + fs.readFileSync(prefix+path,'utf8')
+        ` + (files?files.get(path).toString():fs.readFileSync('dist/'+path,'utf8'))
         return route.fulfill({contentType:'text/javascript',body})
       }
-      return route.fulfill({path:prefix+path})
+      if(!files)return route.fulfill({path:'dist/'+path})
+      assert.ok(files.has(path),path)
+      return route.fulfill({body:files.get(path),contentType:path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.html')?'text/html':path.endsWith('.png')?'image/png':'image/jpeg'})
     }
     const asset=runtime+'/assets/'+createHash('sha256').update(url.href).digest('hex')
     if(url.protocol==='https:' && fs.existsSync(asset)){

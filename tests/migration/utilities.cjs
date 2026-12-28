@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 function load(files) {
   const context = vm.createContext({});
   context.window = context;
-  for (const filename of files) vm.runInContext(fs.readFileSync(filename,'utf8'),context,{filename});
+  for (const filename of files) vm.runInContext(filename.startsWith('js/') ? require('./reference.cjs').original(filename,'utf8') : fs.readFileSync(filename,'utf8'),context,{filename});
   return context;
 }
 const before = load(['validation','attendanceCalculator','qrGenerator'].map(f=>'js/utils/'+f+'.js'));

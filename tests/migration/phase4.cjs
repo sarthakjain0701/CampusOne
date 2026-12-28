@@ -161,7 +161,7 @@ exports.check = async ({page,role,log,routes,account,password,flush}) => {
   pass('Network interruption, server failure and authenticated recovery')
   // The post-fix run additionally checks that a filter cannot follow an
   // account change. The paired pre-fix probe exits during initial reads.
-  if(process.env.CAMPUS_VITE){
+  if(require('./mode.cjs')){
     await go('notifications')
     await page.locator('#view-container .role-tab').nth(1).click()
     await page.evaluate(()=>App.navigateTo('profile'))
@@ -176,7 +176,7 @@ exports.check = async ({page,role,log,routes,account,password,flush}) => {
   await page.waitForTimeout(850)
   assert.deepEqual(await page.evaluate(()=>[authService.getCurrentRole(),JSON.parse(localStorage.getItem('pas_session_user')).role,
     firebase.auth().currentUser.uid===authService.getCurrentUser().uid]),[next,next,true])
-  if(process.env.CAMPUS_VITE){
+  if(require('./mode.cjs')){
     await go('notifications')
     await page.waitForSelector('#view-container .role-tab.active')
     assert.equal(await page.locator('#view-container .role-tab').first().evaluate(b=>b.classList.contains('active')),true)

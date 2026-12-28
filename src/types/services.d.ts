@@ -29,6 +29,13 @@ interface LeaveDates {
 }
 interface ModalAction { text: string; className?: string; onClick: () => void }
 interface CampusConfig {
+  INSTITUTE_NAME: string
+  APP_NAME: string
+  APP_SHORT_NAME: string
+  APP_FULL_NAME: string
+  TAGLINE: string
+  ROLES: { [R in 'ADMIN' | 'FACULTY' | 'STUDENT' | 'LAB_ASSISTANT' | 'LIBRARIAN']: R }
+  ATTENDANCE_THRESHOLDS: { GOOD: number; WARNING: number }
   ACADEMIC_YEAR: string; FIREBASE_CONFIG: Record<string,string>; LOCAL_UAT_MODE?: boolean
   AUTH_EMULATOR_URL?: string; FIRESTORE_EMULATOR_HOST?: string; FIRESTORE_EMULATOR_PORT?: number
   QUIZ_WORKER_URL: string | null; LEAVE_WORKER_URL?: string | null; FCM_VAPID_PUBLIC_KEY: string | null
@@ -37,7 +44,6 @@ declare const PAMS_CONFIG: CampusConfig
 declare const App: {currentView: string; renderMainLayout():void; getStudentWorkspace(): string | null}
 declare const Validation: Window['Validation']
 declare const AttendanceCalculator: Window['AttendanceCalculator']
-declare const MOCK_DATA: Record<string,DocumentFields[]>
 declare const XLSX: {
   SSF: {parse_date_code(value:number): {y:number;m:number;d:number}|null; is_date(format:string):boolean}
   utils: {

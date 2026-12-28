@@ -1,3 +1,4 @@
+import reference from './reference.cjs'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { build, transformWithOxc } from 'vite'
@@ -21,7 +22,7 @@ const code = (Array.isArray(result) ? result[0] : result).output[0].code
 const element = (await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'))).default
 assert.equal(renderToStaticMarkup(element), '<span>ok</span>')
 
-const original = readFileSync('index.html','utf8')
+const original = reference.original('index.html','utf8')
 const actual = readFileSync('dist/index.html','utf8')
 const block = original.match(/<script src="js\/utils\/validation.js"><\/script>\s*<script src="js\/utils\/attendanceCalculator.js"><\/script>\s*<script src="js\/utils\/qrGenerator.js"><\/script>/)[0]
 const login = '<script src="js/views/loginView.js"></script>'
@@ -34,7 +35,10 @@ for (const file of dashboards) {
   expected = expected.replace(`<script src="${file}"></script>`,'')
   assert.ok(!actual.includes(file))
 }
+// Only two obsolete section comments and tag-removal whitespace were retired.
+expected=expected.replace('  <!-- View Controllers -->\n','').replace('  <!-- Librarian Views -->\n','').replace(/\n(?:[ \t]*\n)+/g,'\n\n')
 assert.equal(actual,expected)
+assert.equal(actual,readFileSync('index.html','utf8'))
 assert.equal(actual.split('src="js/app.js"').length,2)
 assert.ok(!actual.includes('loginView.js'))
 const paths = new Set(['firebase-messaging-sw.js','CampusOne_Mobile_UI_reference.html',
@@ -57,7 +61,14 @@ assert.ok(bundle.includes('react.transitional.element') && bundle.includes('logi
 let services=0
 for(const file of paths) {
   if (file==='js/app.js') assert.equal(readFileSync('dist/'+file,'utf8'),bundle)
-  else if (file.startsWith('js/config/')) {
+  else if (file==='js/config.js'||file==='js/mock/mockData.js') {
+    const input=file==='js/config.js'?'src/config/public.ts':'src/data/catalog.ts'
+    const options={target:'esnext',sourcemap:false}
+    const typed=await transformWithOxc(readFileSync(input,'utf8'),input,{...options,lang:'ts'})
+    const prior=await transformWithOxc(reference.original(file,'utf8'),file,{...options,lang:'js'})
+    assert.equal(typed.code,prior.code,file)
+    assert.equal(readFileSync('dist/'+file,'utf8'),typed.code,file)
+  } else if (file.startsWith('js/config/')) {
     const path = process.cwd()+'/src/'+file.slice(3,-3)+'.ts'
     const transformed=await transformWithOxc(readFileSync(path,'utf8'),path,{lang:'ts',target:'esnext',sourcemap:false})
     assert.equal(readFileSync('dist/'+file,'utf8'),transformed.code)

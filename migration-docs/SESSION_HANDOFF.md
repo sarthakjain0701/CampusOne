@@ -1,3 +1,11 @@
+## Phase 5B · 20 · Phase 5B complete on main
+
+The [final audit](MIGRATION_COMPLETION_REPORT.md) confirms the React and strict TypeScript migration for continued development. All 93 superseded implementations and both data inputs were retired. All 95 archive members and 2,800 retained duplicate counterparts verified. No incomplete removal, unexplained path loss or undocumented source edit. Strict build, both Vite modes and all 405 checks passed across 53 workflow scenarios and 85 allowed role-route pairs. The final consolidation matched the prior result byte for byte. Of 893 captures, 810 matched Phase 4 exactly and all 893 matched recorded geometry. No confirmed cleanup regression. Visual verification is partial. Production remains blocked by existing defects and unverified integrations.
+
+Stop after Phase 5B. No pending cleanup or release action. See the [cleanup report](PHASE_5B_REPORT.md), [verification record](PHASE_5B_VERIFICATION.json), [inventory](FINAL_CODEBASE_INVENTORY.md) and [recovery guide](RECOVERY_GUIDE.md). Older instructions below describe earlier snapshots only. See [progress](PHASE_5B_STATUS.md) and [execution ledger](CLEANUP_EXECUTION_LOG.json). Preserve prior evidence, the ignored Phase B patch, main and all unrelated changes. No Git mutation or deployment.
+
+<!-- end-5b -->
+
 ## Phase 5A · audit complete on main
 
 The latest authorization covers the audit and planning documents only. Stop here. Phase 5B has not started and requires separate approval. Older stop instructions below describe earlier checkpoints.

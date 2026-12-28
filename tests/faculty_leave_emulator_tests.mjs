@@ -1,3 +1,5 @@
+import vite from './migration/mode.cjs';
+import reference from './migration/reference.cjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -95,7 +97,9 @@ function loadLeaveService(extraGlobals = {}) {
   };
   sandbox.window = sandbox;
   const ctx = vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, process.env.CAMPUS_VITE ? 'dist' : '', 'js/services/leaveService.js'), 'utf8'), ctx, { filename: 'js/services/leaveService.js' });
+  const file = 'js/services/leaveService.js';
+  const code = vite ? fs.readFileSync(path.join(ROOT,'dist',file),'utf8') : reference.original(file,'utf8');
+  vm.runInContext(code, ctx, {filename: file});
   return sandbox;
 }
 

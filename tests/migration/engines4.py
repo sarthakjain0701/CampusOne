@@ -4,6 +4,7 @@ Use /usr/bin/python3 on Linux. Only serve files referenced by each entry
 point. Map remote scripts to the same local cache as browser.cjs, disallow
 network resources via CSP, and stop at a pending local login promise.
 """
+import base64
 import hashlib
 import json
 import mimetypes
@@ -17,7 +18,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 runtime = Path(__file__).parent / 'node_modules/.runtime'
-out = runtime / 'results/phase4/phase34/engines.json'
+folder = subprocess.check_output(['node','-p',"require('./tests/migration/results.cjs')"],text=True).strip()
+out = runtime / 'results' / folder.lstrip('/') / 'phase34/engines.json'
+out.parent.mkdir(parents=True, exist_ok=True)
 stub = b"""
 if(!PAMS_CONFIG.LOCAL_UAT_MODE)throw Error('UAT required')
 FirebaseService.init=()=>Promise.resolve(null)
@@ -102,7 +105,12 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def smoke(engine, root):
-    html = (root/'index.html').read_text()
+    if root == Path('.'):
+        files = json.loads(subprocess.check_output(['node','tests/migration/reference.cjs','--json']))
+        read = lambda path: base64.b64decode(files[path])
+    else:
+        read = lambda path: (root/path).read_bytes()
+    html = read('index.html').decode()
     assets = {}
     for src in re.findall(r'(?:src|href)="([^"]+)"', html):
         if src.startswith('https://'):
@@ -114,7 +122,7 @@ def smoke(engine, root):
             mime = 'text/css' if 'fonts.googleapis' in src else 'application/javascript'
             assets[key] = mime, cache.read_bytes()
         elif src.startswith(('assets/', 'js/', 'css/')):
-            data = (root/src).read_bytes()
+            data = read(src)
             assets['/'+src] = mimetypes.guess_type(src)[0], (stub if src == 'js/app.js' else b'') + data
     assets['/'] = 'text/html; charset=utf-8', html.replace('</body>', probe+'</body>').encode()
     ThreadingHTTPServer.request_queue_size = 128

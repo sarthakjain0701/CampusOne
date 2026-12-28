@@ -5,8 +5,10 @@ const assert=require('node:assert/strict')
 const crypto=require('node:crypto')
 const read=file=>JSON.parse(fs.readFileSync(file,'utf8'))
 const sha=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')
-const root=__dirname+'/node_modules/.runtime/results/phase4/phase34/'
-const result=path=>read(root+path+'.json')
+const cleanup=!!process.env.CAMPUS_PHASE5B
+const history=__dirname+'/node_modules/.runtime/results/phase4/phase34/'
+const root=__dirname+'/node_modules/.runtime/results'+require('./results.cjs')+'/phase34/'
+const result=path=>read((path.startsWith('before-fix/')?history:root)+path+'.json')
 const previous=read('migration-docs/PHASE_3_4_VERIFICATION.json')
 const baseline='migration-docs/baseline-post-stabilization/'
 const evidence={start:result('start'),browsers:result('engines'),roles:{},sessions:[],checks:[],inventory:{}}
@@ -89,7 +91,7 @@ const names={
   'TimetableView.onDateInputChange':'changeDate'
 }
 for(const row of [...verified.modules,...verified.inventory.originalScripts]){
-  const source=fs.readFileSync(row.source,'utf8')
+  const source=require('./reference.cjs').original(row.source,'utf8')
   const text=fs.readFileSync(row.component,'utf8')
   const calls=[...new Set(Array.from(source.matchAll(/on(?:click|change|submit|input|keyup|keydown)="[^"]*?(\w+View\.\w+)\(/gi),m=>m[1]))].sort()
   const handlers=Object.fromEntries(calls.map(k=>[k,names[k]||k.split('.')[1]]))
@@ -102,7 +104,15 @@ for(const row of [...verified.modules,...verified.inventory.originalScripts]){
 }
 const old=new Map(previous.images.map(img=>[img.file,img]))
 const priorFiles=Object.fromEntries(previous.phase34.resources.map(r=>[r.file,r.sha256]))
-const currentFiles=Object.fromEntries(verified.phase34.resources.map(r=>[r.file,r.sha256]))
+const hashes=run=>Object.fromEntries(run.phase34.resources.map(r=>[r.file,r.sha256]))
+const currentFiles=hashes(cleanup?read('migration-docs/PHASE_4_VERIFICATION.json'):verified)
+if(cleanup){
+  const actual=hashes(verified)
+  assert.deepEqual(Object.keys(actual),Object.keys(currentFiles))
+  evidence.cleanupChanges=Object.keys(actual).filter(f=>actual[f]!==currentFiles[f])
+  assert.deepEqual(evidence.cleanupChanges,['index.html','js/config.js','js/mock/mockData.js'])
+  assert.equal(evidence.start.head,require('./reference.cjs').revision)
+}
 assert.deepEqual(Object.keys(currentFiles),Object.keys(priorFiles))
 evidence.resourceChanges=Object.keys(currentFiles).filter(f=>currentFiles[f]!==priorFiles[f])
 assert.deepEqual(evidence.resourceChanges,['js/app.js'])
@@ -140,7 +150,7 @@ evidence.catalogPolicy=result('vite-preview/erp/library/LIBRARIAN').policy
 evidence.suites=result('suites')
 evidence.runs=fs.readFileSync(root+'runs.log','utf8').trim().split('\n')
 evidence.historicalOnly=['phase34.audits.*.before']
-verified.phase='4'
+verified.phase=cleanup?'5B':'4'
 verified.git={branch:'main',head:evidence.start.head}
 verified.independent=evidence
 verified.previousEvidenceSha256=evidence.start.historical

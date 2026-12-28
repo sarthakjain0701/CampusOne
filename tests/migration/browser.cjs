@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require(process.env.PLAYWRIGHT_PATH);
 const emulator = global.fetch;
 require('./guard.cjs');
-const vite=process.env.CAMPUS_VITE;
+const vite=require('./mode.cjs');
 assert.ok(!vite || ['dev','preview'].includes(vite));
 const phase25=process.env.PHASE25;
 const regression=require('./phase25.cjs');
@@ -14,7 +14,7 @@ assert.ok(!phase25 || ['before','measure','checks','post','stabilize','foundatio
 const post=phase25==='post';
 const out = process.env.AUDIT34 ? process.env.TEST_RESULTS+'/phase34/'+process.env.AUDIT34 : process.env.TEST_RESULTS+(vite?'/phase34/vite-'+vite:['settled','collapsed','erp','independent','reopen','records'].includes(phase25)?'/phase34/original':'')+(phase25?'/'+phase25:'')+(phase25==='erp'?'/'+(process.env.ERP_GROUP||'catalog'):'');
 fs.mkdirSync(out,{recursive:true});
-assert.equal(process.env.TEST_RESULTS, __dirname+'/node_modules/.runtime/results' + (process.env.CAMPUS_PHASE4 ? '/phase4' : ''));
+assert.equal(process.env.TEST_RESULTS, __dirname+'/node_modules/.runtime/results' + require('./results.cjs'));
 const origin = 'http://127.0.0.1:52749';
 const base = origin+'/?uat=1';
 const password = randomBytes(18).toString('hex');
@@ -27,12 +27,8 @@ const account = role => 'baseline.'+role.toLowerCase()+'@poornima.org';
 const safety = {project:'demo-campusone',worker:'loopback',serviceWorkers:'blocked',assets:{}};
 const supplement=process.env.BASELINE_EXTRA==='1';
 const detail=process.env.BASELINE_EXTRA==='2';
-const publicFiles = new Set(['index.html','js/config.js',...fs.readFileSync('index.html','utf8').matchAll(/(?:src|href)="((?:css|js|assets)\/[^"]+)"/g)].map(v=>typeof v==='string'?v:v[1]));
-if(vite){
-  for(const key of publicFiles)if(key.startsWith('js/utils/'))publicFiles.delete(key);
-  publicFiles.add('js/utils/campusone.js');
-  publicFiles.delete('js/views/loginView.js');
-}
+const reference=vite ? null : require('./reference.cjs').browserFiles();
+const publicFiles = new Set(['index.html','js/config.js',...(vite ? fs.readFileSync('dist/index.html','utf8') : reference.get('index.html').toString()).matchAll(/(?:src|href)="((?:css|js|assets)\/[^"]+)"/g)].map(v=>typeof v==='string'?v:v[1]));
 for (const dir of ['images','logo']) for(const file of fs.readdirSync('assets/'+dir)) publicFiles.add('assets/'+dir+'/'+file);
 async function seed(path,data) {
   function field(v){
@@ -531,7 +527,13 @@ async function exercise(browser,role) {
   } finally {flush();await context.close();}
 }
 async function run(){
-  const http=vite?spawn(process.execPath,['node_modules/vite/bin/vite.js',...(vite==='preview'?['preview']:[]),'--port','52749','--strictPort'],{stdio:'inherit'}):spawn('python3',['-B','-m','http.server','52749','--bind','127.0.0.1'],{stdio:'ignore'});
+  const http=vite?spawn(process.execPath,['node_modules/vite/bin/vite.js',...(vite==='preview'?['preview']:[]),'--port','52749','--strictPort'],{stdio:'inherit'}):require('node:http').createServer((req,res)=>{
+    const file=new URL(req.url,origin).pathname.slice(1)||'index.html'
+    if(req.method!=='GET'||!reference.has(file)){res.writeHead(404);res.end();return}
+    const types={js:'application/javascript',css:'text/css',html:'text/html',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg'}
+    res.setHeader('Content-Type',types[file.split('.').pop()])
+    res.end(reference.get(file))
+  }).listen(52749,'127.0.0.1');
   const worker=spawn(process.execPath,['--require','./tests/migration/guard.cjs','tests/uat_local_worker.mjs'],{stdio:'ignore',env:{...process.env,UAT_WORKER_PORT:'8787'}});
   let browser;
   try {
@@ -578,6 +580,6 @@ async function run(){
       assert.deepEqual({...safety,assets:{...all.assets,...safety.assets}},all);
     }
     else fs.writeFileSync(out+(detail?'/browser-details.json':supplement?'/browser-additional.json':'/browser.json'),JSON.stringify(safety,null,2)+'\n');
-  } finally {http.kill(); worker.kill(); await browser?.close();}
+  } finally {if(vite)http.kill();else http.close(); worker.kill(); await browser?.close();}
 }
 run().catch(e=>{console.error(safe(e.message));process.exitCode=1});

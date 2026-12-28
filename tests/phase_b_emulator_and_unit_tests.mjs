@@ -1,6 +1,6 @@
+import vite from './migration/mode.cjs';
+import {loadVM} from './migration/vm5.mjs';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 
@@ -254,10 +254,7 @@ function loadAppScripts(extraGlobals = {}) {
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
 
-  const load = (relPath) => {
-    const code = fs.readFileSync(path.resolve(process.env.CAMPUS_VITE && relPath.startsWith('js/services/') ? 'dist/'+relPath : relPath), 'utf8');
-    vm.runInContext(code, sandbox, { filename: relPath });
-  };
+  const load = relPath => loadVM(sandbox, relPath);
   return { sandbox, load };
 }
 
@@ -423,7 +420,7 @@ await runScenario('10. Attendance shortage threshold (< 75% triggers once; 75% e
       })
     }
   };
-  load(process.env.CAMPUS_VITE ? 'dist/js/utils/campusone.js' : 'js/utils/attendanceCalculator.js');
+  load(vite ? 'dist/js/utils/campusone.js' : 'js/utils/attendanceCalculator.js');
   load('js/services/notificationService.js');
   load('js/services/attendanceService.js');
 
@@ -772,7 +769,7 @@ await runScenario('19. LMS Dashboard Attendance Record quick link opens ERP Atte
   // Start in LMS Dashboard and verify quick link is rendered
   sandbox.App.openStudentLmsSection('dashboard');
   const lmsHtml = sandbox.DashboardStudent.renderLmsDashboard(stuUser);
-  assert.ok(lmsHtml.includes('Attendance Record') && lmsHtml.includes('openAttendanceFromLms'), 'LMS Dashboard renders Attendance Record quick link');
+  assert.ok(lmsHtml.includes('Attendance Record') && (vite ? assertAttendanceLink(sandbox) : lmsHtml.includes('openAttendanceFromLms')), 'LMS Dashboard renders Attendance Record quick link');
   assert.equal(sandbox.DashboardStudent.renderErpDashboard(stuUser).includes("Today's Timetable"), false, 'Today Timetable removed from ERP Dashboard');
   assert.equal(lmsHtml.includes("Today's Timetable"), true, 'Today Timetable moved to LMS Dashboard');
 
@@ -947,9 +944,11 @@ await runScenario('21. LMS Sidebar submenu, Redesigned LMS Dashboard, My Courses
   assert.ok(lmsSidebar.includes('stu-trigger-lmsResources') && lmsSidebar.includes('Books &amp; Notes') && lmsSidebar.includes('Quizzes &amp; Assessments'));
   assert.ok(lmsSidebar.includes('Notifications') && lmsSidebar.includes('My Profile') && lmsSidebar.includes('Logout'));
   sandbox.App.toggleStudentSubmenu('lmsResources');
+  if (vite) readSubmenu(sandbox, triggerAttrs, listProps);
   assert.equal(triggerAttrs.get('aria-expanded'), 'false');
   assert.equal(listProps.hidden, true);
   sandbox.App.toggleStudentSubmenu('lmsResources');
+  if (vite) readSubmenu(sandbox, triggerAttrs, listProps);
   assert.equal(triggerAttrs.get('aria-expanded'), 'true');
   assert.equal(listProps.hidden, false);
 
@@ -1003,7 +1002,31 @@ await runScenario('21. LMS Sidebar submenu, Redesigned LMS Dashboard, My Courses
   const lmsDashHtml = sandbox.DashboardStudent.renderLmsDashboard(stuUser);
   assert.ok(lmsDashHtml.includes('Enrolled Courses') && lmsDashHtml.includes('Pending Assignments') && lmsDashHtml.includes('Upcoming Quizzes'));
   assert.ok(lmsDashHtml.includes('<progress id="stu-lms-overall-progress"') && lmsDashHtml.includes('Announcements &amp; Notifications'));
-  assert.ok(lmsDashHtml.includes('openAttendanceFromLms') && lmsDashHtml.includes("Today's Timetable"));
+  assert.ok((vite ? assertAttendanceLink(sandbox) : lmsDashHtml.includes('openAttendanceFromLms')) && lmsDashHtml.includes("Today's Timetable"));
 });
 
 console.log(`\nALL ${results.length} EMULATOR & UNIT SCENARIOS PASSED.`);
+
+// Test the React handler itself. SSR deliberately emits no inline listeners.
+function assertAttendanceLink({App, attendanceLink}) {
+  assert.equal(attendanceLink.type, 'a');
+  assert.equal(attendanceLink.props.href, '#/attendance-history');
+  const original = App.openAttendanceFromLms;
+  const nativeEvent = {};
+  let calls = 0, prevented = false;
+  try {
+    App.openAttendanceFromLms = event => { assert.equal(event, nativeEvent); calls++; return false; };
+    attendanceLink.props.onClick({nativeEvent, preventDefault() { prevented = true; }});
+    assert.equal(calls, 1);
+    assert.ok(prevented);
+  } finally { App.openAttendanceFromLms = original; }
+  return true;
+}
+
+function readSubmenu({App}, attrs, list) {
+  const html = App.renderStudentSidebar('lms', 1, '1');
+  const trigger = html.match(/<button [^>]*id="stu-trigger-lmsResources"[^>]*>/)[0];
+  attrs.set('aria-expanded', trigger.match(/aria-expanded="(true|false)"/)[1]);
+  const submenu = html.match(/<ul [^>]*id="stu-sub-lmsResources"[^>]*>/)[0];
+  list.hidden = / hidden(?:=| |>)/.test(submenu);
+}

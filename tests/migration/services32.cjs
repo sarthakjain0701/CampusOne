@@ -3,7 +3,7 @@ const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const batch=Number(process.argv[2]||0);
-const read=file=>fs.readFileSync(file,'utf8');
+const read=file=>(file==='index.html'||file.startsWith('js/') ? require('./reference.cjs').original(file,'utf8') : fs.readFileSync(file,'utf8'));
 const files=[...read('index.html').matchAll(/src="(js\/services\/[^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(files).size,43);
 assert.equal(files.length,43);
@@ -77,9 +77,10 @@ function runtime(dist){
   ctx.window=ctx;
   vm.runInContext('Math.random=()=>0.125',ctx);
   const load=file=>vm.runInContext(read(file),ctx,{filename:file});
-  load('dist/js/utils/campusone.js');
+  if(dist) load('dist/js/utils/campusone.js');
+  else for(const name of ['validation','attendanceCalculator','qrGenerator']) load('js/utils/'+name+'.js');
   load((dist?'dist/':'')+'js/config/roleConfig.js');
-  load('js/mock/mockData.js');
+  load((dist?'dist/':'')+'js/mock/mockData.js');
   const api={};
   for(const file of files){
     if(dist)assert.ok(read('dist/'+file).startsWith('// CampusOne typed service'));

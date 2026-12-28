@@ -7,13 +7,13 @@ const vm=require('node:vm')
 const {execFileSync}=require('node:child_process')
 const {createHash}=require('node:crypto')
 const {gzipSync}=require('node:zlib')
-const read=p=>fs.readFileSync(p,'utf8')
+const read=p=>(p==='index.html'||p.startsWith('js/') ? require('./reference.cjs').original(p,'utf8') : fs.readFileSync(p,'utf8'))
 const json=p=>JSON.parse(read(p))
 const sha=p=>createHash('sha256').update(fs.readFileSync(p)).digest('hex')
 const git=(...args)=>execFileSync('git',['--no-optional-locks',...args],{encoding:'utf8'}).trimEnd()
 const ref='migration-docs/PHASE_3_3D_VERIFICATION.json'
 const prior=json(ref)
-const root=__dirname+'/node_modules/.runtime/results' + (process.env.CAMPUS_PHASE4 ? '/phase4' : '') + '/phase34/'
+const root=__dirname+'/node_modules/.runtime/results' + require('./results.cjs') + '/phase34/'
 const html=read('dist/index.html')
 const original=read('index.html')
 const paths=s=>Array.from(s.matchAll(/(?:src|href)="([^"]+)"/g),m=>m[1])
@@ -30,7 +30,8 @@ const resources=statics.map(file=>{
   return {file,bytes:data.length,gzip:gzipSync(data).length,sha256:sha('dist/'+file)}
 })
 for(const file of paths(html).filter(f=>!f.startsWith('https:')))assert.ok(statics.includes(file),file)
-for(const f of ['firebase-messaging-sw.js','js/config.js','js/mock/mockData.js'])assert.equal(sha(f),sha('dist/'+f))
+assert.equal(sha('firebase-messaging-sw.js'),sha('dist/firebase-messaging-sw.js'))
+require('./catalog5.cjs')()
 const services=paths(html).filter(f=>f.startsWith('js/services/'))
 assert.deepEqual(services,paths(original).filter(f=>f.startsWith('js/services/')))
 assert.equal(new Set(services).size,43)
@@ -55,13 +56,14 @@ for(const host of ['127.0.0.1','localhost','example.invalid'])for(const mode of 
   assert.equal(boot('',host,mode,existing),boot('dist/',host,mode,existing))
   configurations++
 }
+if(process.argv.includes("--startup")){console.log(configurations,"isolated startup comparisons passed");process.exit(0)}
 const audits={}
 const inactive=prior.views.inactiveLegacy.slice().sort()
 for(const [role,expected] of Object.entries(prior.roles)){
   const checks={}
   for(const when of ['before','after']){
     // The pre-removal shell only exists in retained evidence.
-    const auditRoot=when==='before' && process.env.CAMPUS_PHASE4 ? root.replace('/results/phase4/', '/results/') : root
+    const auditRoot=when==='before' && process.env.CAMPUS_PHASE4 ? __dirname+'/node_modules/.runtime/results/phase34/' : root
     const l=json(auditRoot+when+'/'+role+'.json')
     assert.deepEqual(l.routes,expected.routes)
     assert.equal(l.initial.allowed,false)
@@ -91,11 +93,28 @@ for(const [role,expected] of Object.entries(prior.roles)){
 }
 const versions=Object.fromEntries(Object.keys({...json('package.json').dependencies,...json('package.json').devDependencies}).map(name=>[name,json('node_modules/'+name+'/package.json').version]))
 const files=git('status','--porcelain=v1','-uall').split('\n').map(l=>({status:l.slice(0,2),path:l.slice(3)}))
-for(const f of files)assert.match(f.path,/^(?:src\/(?!services\/|utils\/)|tests\/migration\/|migration-docs\/(?!baseline)|vite\.config\.mts$)/)
+if(process.env.CAMPUS_PHASE5B){
+  const ledger=json('migration-docs/CLEANUP_EXECUTION_LOG.json')
+  const {revision}=require('./reference.cjs')
+  assert.equal(ledger.commit,revision)
+  const allowed=new Set(['.gitignore','README.md','index.html','server.ps1','vite.config.mts',
+    'src/config/public.ts','src/data/catalog.ts','src/types/services.d.ts',
+    'tests/phase_b_emulator_and_unit_tests.mjs','tests/req5_quiz_emulator_and_unit_tests.mjs','tests/faculty_leave_emulator_tests.mjs'])
+  for(const step of ledger.checkpoints){
+    for(const path of step.removed)if(path.startsWith('js/')||path.startsWith('js_backup_syntax_fix/'))allowed.add(path)
+    for(const path of step.created)if(path.startsWith('archive/'))allowed.add(path)
+  }
+  for(const f of files){
+    if(/^migration-docs\/(?!baseline)[^/]+\.(md|json)$/.test(f.path))continue
+    assert.ok(allowed.has(f.path)||/^tests\/migration\/[^/]+\.(cjs|mjs|sh|py)$/.test(f.path),f.path)
+    if(f.status.includes('D'))assert.ok(!ledger.latest[f.path] && ledger.inventory[f.path])
+    else assert.equal(sha(f.path),ledger.latest[f.path],f.path)
+  }
+}else for(const f of files)assert.match(f.path,/^(?:src\/(?!services\/|utils\/)|tests\/migration\/|migration-docs\/(?!baseline)|vite\.config\.mts$)/)
 const sourceFiles=git('ls-files','--cached','--others','--exclude-standard').split('\n').filter(p=>fs.existsSync(p))
 const categorized={}
 for(const path of sourceFiles.filter(p=>/\.(?:[mc]?js|html|broken)$/.test(p))){
-  const category=path==='firebase-messaging-sw.js'?'service worker':path.startsWith('js_backup')?'archived':
+  const category=path==='firebase-messaging-sw.js'?'service worker':(path.startsWith('archive/')||path.startsWith('js_backup'))?'archived':
     /^(functions|cloudflare-worker)\//.test(path)?'backend':path.startsWith('tests/')?'tests':
     path==='js/config.js'?'public config':path==='js/mock/mockData.js'?'static catalog':
     path.startsWith('js/')?'inactive in Vite':path==='index.html'?'source entry':path.endsWith('html')?'reference':'tooling or example'
