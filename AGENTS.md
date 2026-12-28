@@ -1,74 +1,70 @@
-# CampusOne (formerly PAMS) — Project Context for Codex
+# CampusOne contributor instructions
 
-## 1. What this is
-**CampusOne – "The All-in-One Education Portal"** for **Poornima Institute of Engineering & Technology, Jaipur**.
-Originally "Poornima Attendance Management System (PAMS/PAS)"; many files/comments still use the old name.
-A role-based college ERP: attendance, academics, exams, library, labs, user management.
+CampusOne, “The All-in-One Education Portal”, is the ERP and learning portal for Poornima Institute of Engineering & Technology, Jaipur. PAMS and PAS are earlier names. Preserve those identifiers in public APIs, storage keys and data contracts.
 
-## 2. Tech stack
-- **Frontend:** Vanilla HTML/CSS/JS (ES6), no framework, no bundler. Single `index.html` loads every script via `<script>` tags (order matters).
-- **CDN libs:** Lucide icons, Chart.js, Google Font Inter, Firebase **v10 compat** SDK (App, Auth, Firestore).
-- **Backend:** Firebase project `poornima-attendance-syst-aa3f1` (config in `js/config.js` → `window.PAMS_CONFIG.FIREBASE_CONFIG`).
-- **HARD CONSTRAINT: Firebase Spark (free) plan.** Do NOT depend on Cloud Functions, Cloud Run, Blaze-only features, or paid services. Everything runs client-side against Firestore.
-- Serve over HTTP (not `file://`), e.g. `server.ps1` or any static server.
-- Styles: `css/styles.css`, `css/erp-overrides.css`. Theming via `data-role` attribute on `#app`.
+Use the [README](README.md) for setup, the directory map, build and test commands. The [final inventory](migration-docs/FINAL_CODEBASE_INVENTORY.md) describes the completed frontend migration. Earlier reports, project diagrams, SRS documents and archived source describe historical snapshots.
 
-## 3. Code structure
-```
-index.html                 # entry, loads all scripts
-js/config.js               # PAMS_CONFIG (roles, thresholds, firebase config)
-js/config/roleConfig.js    # future role list (hod, dean, coe, registrar...) – mostly unused
-js/app.js                  # SPA router (hash routes #/<viewId>), sidebar per role, RBAC route guard
-js/services/*.js           # data/business logic, exposed as window globals
-js/views/*.js              # each view = object with render(params) -> HTML string + optional afterRender()
-js/views/librarian/*.js    # librarian portal views
-js/components/, js/utils/  # logo, QR scanner modal, qr generator, validation, attendance calculator
-js/mock/mockData.js        # legacy mock data (localStorage via DataStore)
-firestore.rules            # security rules
-functions/index.js         # OLD Cloud Function provisionUser – NOT used (Spark plan)
-cloudflare-worker/         # only package.json (firebase-admin) – abandoned/empty, not used
-js_backup_syntax_fix/      # old backup copy of js/ – ignore
-```
-Pattern: views call services; services use `window.FirebaseService.db` (Firestore). New views must be (1) added to `index.html`, (2) registered in `App.getNavigationForRole`, `getPageTitle`, `getViewHtml` and `postRenderView` in `js/app.js`.
+## Project boundaries
 
-## 4. Roles & authentication
-Roles: `ADMIN`, `FACULTY`, `LAB_ASSISTANT`, `LIBRARIAN`, `STUDENT`.
-- **Login:** Firebase **Email/Password** only, `@poornima.org` emails enforced (`authService.login` → `FirebaseService.loginWithEmailAndPassword`). Password reset via Firebase email.
-- **Role resolution** (by lowercase email as doc ID):
-  - `admins/{email}` → ADMIN
-  - `faculties/{email}` → FACULTY / LAB_ASSISTANT / LIBRARIAN (field `role`)
-  - `authorizedUsers/{email}` → STUDENT
-  - Must have `status == 'ACTIVE'`. Session mirrored to `users/{uid}` and to localStorage key `pas_session_user`.
-- `mustChangePassword` flag forces route `change-password` on first login.
-- **User provisioning (Spark-compatible):** `js/services/cloudFunctionsService.js` → `CloudFunctionsService.provisionUser(userData, role)`. Creates the Auth account using a **secondary Firebase app** (so the admin stays logged in), writes the role profile + `users/{uid}`, rolls back Auth user on Firestore failure. Temp password = email prefix (padded to 6 chars). Used by `studentService`, `facultyService`, `adminService`.
-- Bulk import of users via Excel: `excelImportService`, `bulkImportValidationService`, `views/bulkImportModal.js`.
+- Keep React, strict TypeScript, the existing custom Vite build and custom CSS. Preserve the design, workflows, calculations, validation, accessibility, responsive behavior and public URLs unless the task explicitly changes them.
+- **Stay compatible with Firebase Spark.** Do not introduce a dependency on Cloud Functions, Cloud Run, Blaze-only features or paid services. Keep the existing client provisioning path and the separate Cloudflare Worker integrations.
+- Preserve authentication, authorization, role boundaries, Firestore schemas, document IDs and data persistence. Never weaken rules to get a test to pass. Do not replace persistent records with mock data or invent default leave balances.
+- Treat Firebase settings, SDK versions, `firebase.json`, `.firebaserc`, `firestore.rules`, `firestore.indexes.json`, `firebase-messaging-sw.js`, `functions/` and `cloudflare-worker/` as protected. Change them only within explicitly authorized scope. Keep credentials, service accounts, private environment files and user data out of source, frontend bundles and test reports.
+- The configured Firebase project is `poornima-attendance-syst-aa3f1`. Use `demo-campusone` and synthetic data with isolated loopback emulators or controlled doubles. Never use live accounts, production data, external submissions or real notifications for tests. Preserve existing test assertions, historical baselines and recovery material. Do not activate archived scripts or seeders.
 
-## 5. Features done (by role)
-**Admin** (sidebar in `app.js`): Dashboard (charts), Attendance, Attendance History, Lab Problem Reports, Digital Learning, Timetable (master timetable + exceptions), Exam Results, Mid-Term Marks, Holiday Calendar, Digital ID, Exam Form Management, **Students** (CRUD + real-time listener + provisioning + bulk import), **Staff Management** (faculty/lab assistant/librarian), **Admin Management**, Departments, Subjects, Classes, Faculty Assignment, Reports & Analytics, Notifications, Profile, System Settings.
-**Faculty:** Dashboard, Mark Attendance (incl. QR), Attendance History, Digital Learning, Timetable, Mid-Term Marks entry, Holiday Calendar, Digital ID, Notifications, Profile.
-**Student:** Dashboard with **Campus Intelligence** (deterministic attendance %, projections, What-If simulator – `campusIntelligenceService.js`, Spark Plan phases 1–2), Attendance History, QR attendance, Digital Learning, Timetable, Exam Results, Mid-Term Marks, Hall Ticket, Exam Form, Library Portal, Digital ID, Holiday Calendar.
-**Lab Assistant:** Dashboard, Laboratory (labs/equipment), Digital Learning (lab view), Report Problem, My Reports.
-**Librarian:** separate portal – Dashboard, Books & Inventory, Circulation, Members, Reservations, Fines, Reports, Settings, Lost books.
+## React and TypeScript
 
-## 6. Firestore collections in use
-`admins, faculties, authorizedUsers, users, students, departments, subjects, classes, assignments, attendance, attendanceAssignments, timetables, masterTimetables, timetableExceptions, examForms, examPeriods, examResults, hallTickets, midTermMarks, notifications, learningResources, laboratories, equipment, labProblems, instructions, libraryBooks, libraryBookCopies, libraryTransactions, libraryFines, libraryReservations, librarySettings` (+ libraryCategories/Authors/Publishers in rules).
+- `src/main.tsx` installs the overlay bridge, exposes the router as `window.App` and mounts one React root under `#app` in StrictMode. `src/ApplicationShell.tsx` subscribes to the router with `useSyncExternalStore`. Preserve the unresolved session state, login screen, authenticated layouts and the root `data-role` and `data-workspace` attributes.
+- Use named function components in PascalCase `.tsx` files. Type props and events, pass the router's `Screen` where needed and keep business operations in services. Reuse `src/ui/` layouts, headers, sidebars, overlays, dashboard widgets and `Icon`. Keep the existing CSS class names and stylesheet order.
+- Use JSX and React event handlers for application screens. Avoid global view objects, HTML-string rendering and document-wide DOM replacement. The existing `LegacyModalBody` is limited to trusted markup for the public string modal API. Never send untrusted input to it.
+- Keep render functions free of side effects. Scope imperative integrations to refs. Clean up subscriptions, timers, event handlers and charts on unmount or session change. Guard late async responses and test repeated visits, StrictMode remounts and account switches.
+- Keep both compiler projects strict. Use type-only imports for types, narrow unknown values and update declarations in `src/types/` and `src/compatibility/` alongside changed contracts. Do not bypass checks with suppressions or broad casts. Run `npm run typecheck` and `npm run build` for frontend changes.
 
-## 7. Known gaps / tech debt (important for admin portal work)
-- **`firestore.rules` only covers:** admins, faculties, authorizedUsers, users, library*, subjects, classes, departments. Everything else falls to **default deny** — collections like `attendance`, `students`, `timetables`, `examResults`, `midTermMarks`, `notifications`, `labProblems`, etc. need rules added (helpers `isAdmin()`, `isFaculty()`, `isStudent()`, `isLibrarian()`, `isLabAssistant()` already exist).
-- Some services still partly use **localStorage / mock data** (`dataStore.js`, `mockData.js`, `holidayService`, `notificationService`, `reportService`, `qrService`, `academicCalendarService`, `midTermMarksService`) – hybrid state, migrate to Firestore.
-- `faculty` vs `faculties` collection name inconsistency (one stray `collection('faculty')`).
-- Global search in navbar is a stub (`App.handleGlobalSearch`). Academic year "25-26" is hardcoded in the navbar.
-- `roleConfig.js` lists future roles (HOD, Dean, COE, Registrar, Finance, IT Support) not yet implemented.
-- Firebase API key is committed in `js/config.js` (public web key; security relies on rules).
-- Root contains many docs/diagrams (SRS, test cases, bug report, UML PNGs) – reference only.
+## Adding or changing a screen
 
-## 8. Rules for future work
-- Keep vanilla JS + global `window.*` service/view pattern; no build step unless explicitly decided.
-- Stay Spark-plan compatible (no Cloud Functions).
-- Don't break existing auth, RBAC, roles, routes, or collection schemas; extend them.
-- Doc IDs for role collections = lowercase email.
+1. Put role dashboards in `src/dashboards/`, ERP views in `src/erp/` and digital learning, quiz and library pages in `src/modules/`. Shared React controls belong in `src/ui/`.
+2. Register the component in `src/dashboards/RouteContent.tsx`. For ERP routes extend `src/erp/routes.ts` and the typed `pages` map. Other module routes use `remainingPages`. Preserve role-specific dashboard selection and the shared `#view-container`.
+3. Review `getNavigationForRole`, `getPageTitle`, route guards and workspace transitions in `src/routing/router.ts`. Update the appropriate menus, search entries and role layouts. Check student ERP and LMS route lists and preserve the `campusone_student_ws_pref` key. Preserve `#/<viewId>`, direct links, refresh, history, return navigation, access denial and forced password changes. A visible menu entry alone never grants database access.
+4. Import React pages through the component tree. Do not add per-view script tags. Verify authorized and denied roles, logout, session restoration and relevant workflows using the [isolated tests](README.md#testing-without-production-access).
 
-## Modern Web Guidance (For New Code)
+## Build and service contracts
+
+`vite.config.mts` implements the `campusone-classic-frontend` plugin. The root `index.html` defines the synchronous script order and selects active services. The plugin serves and emits a restricted file set. Preserve those restrictions, the utility bundle and the final React shell position. Edit sources under `src/`. Never hand-edit `dist/` or recreate a source `js/` directory.
+
+- Keep independently transformed configuration, catalog and service files compatible with classic script execution. Vite strips TypeScript with Oxc for these files without bundling runtime imports. Preserve single initialization and established `window` bindings. If adding a service, update its contract, ordered script registration and applicable build and runtime tests.
+- Keep reusable logic in `src/utils/`. The utility entry in `src/compatibility/utilities.ts` exposes validation, attendance calculations and QR generation to classic callers. Preserve synchronous access and initialization order.
+- Use existing service APIs and the `FirebaseService` adapter. Preserve local storage keys, catalog object identity, fallback behavior and emulator overrides. Do not silently move data between browser storage and Firestore.
+
+## Identity and provisioning
+
+- The five active portal roles are `ADMIN`, `FACULTY`, `LAB_ASSISTANT`, `LIBRARIAN` and `STUDENT`. Additional labels in `src/config/roleConfig.ts` do not create new portal permissions.
+- Keep Firebase Email/Password login and password reset restricted to `@poornima.org`. `authService.login` delegates to `FirebaseService.loginWithEmailAndPassword`. Login checks `users/{uid}` first, with role-document fallback. Preserve active-status checks, the `pas_session_user` key in localStorage and the `mustChangePassword` gate to `change-password`.
+- Use lowercase email as the role document ID. `admins/{email}` is for admins, `faculties/{email}` holds faculty, lab assistants and librarians by role, and `authorizedUsers/{email}` is for students. Keep restricted student data separate in `studentPrivateProfiles/{email}`.
+- `src/services/cloudFunctionsService.ts` implements client-side `CloudFunctionsService.provisionUser`. Preserve the active-admin check, secondary Firebase app, Web Crypto initial credential, optional password setup email, batched profile writes and rollback or reconciliation on failure. Keep the admin session intact. Preserve the student, staff and admin service callers and Excel import validation in `excelImportService`, `bulkImportValidationService` and `src/erp/BulkImportModal.tsx`.
+
+## Role and data references
+
+| Role | Workflows to preserve |
+|---|---|
+| Admin | Dashboard and charts, attendance and history, lab reports, learning, quizzes, leave, timetable and exceptions, exams and marks, holiday calendar, digital ID, students, staff, admins, bulk import, departments, subjects, classes, faculty assignment, reports, notifications, profile and settings |
+| Faculty | Dashboard, attendance and QR, history, learning and quizzes, timetable, marks, leave and authorized approvals, holidays, digital ID, notifications and profile |
+| Student | ERP and LMS dashboards, Campus Intelligence attendance projections and What-If simulator, attendance and QR, learning, quizzes, timetable, results, marks, hall ticket, exam form, library, digital ID and holidays |
+| Lab assistant | Dashboard, laboratories and equipment, lab learning, problem reports, notifications and profile |
+| Librarian | Separate dashboard, inventory, circulation, settings and information pages for members, reservations, fines and reports |
+
+Consult the actual service queries and `firestore.rules` before assuming a collection or operation is allowed. Unmatched paths are denied. Important collection families include the following.
+
+- Academic and attendance data use `students`, `departments`, `subjects`, `classes`, `assignments`, `facultySubjectAssignments`, `attendanceAssignments`, `attendance`, `timetables`, `masterTimetables`, `timetableExceptions` and `holidays`.
+- Exams and learning use `examForms`, `examPeriods`, `examResults`, `hallTickets`, `midTermMarks`, `learningResources`, `quizzes`, `quizAnswerKeys` and `quizSubmissions`. Preserve answer-key isolation.
+- Operations include `notifications`, `notificationReads`, `laboratories`, `equipment`, `labProblems`, `labProblemReports`, `instructions`, `leaveApplications`, `leavePolicies`, `leaveBalances` and `leaveBalanceLedger`.
+- Library data includes `libraryBooks`, `libraryBookCopies`, `libraryTransactions`, `libraryFines`, `libraryReservations`, `librarySettings`, `libraryCategories`, `libraryAuthors` and `libraryPublishers`.
+
+The student attendance projections and What-If simulator use `src/services/campusIntelligenceService.ts`. Preserve their deterministic calculations.
+
+Keep [known limitations](README.md#known-limitations) separate from unrelated changes. Local migration verification does not authorize a production release.
+
+## Modern Web Guidance for new code
+
 - Target Baseline Widely Available web features.
-- Before writing any new HTML, CSS, or JS UI code, check `modern-web-guidance` and use native web platform APIs instead of legacy JS workarounds.
-- After making new frontend changes, run `modern-web-guidance legacy-scan .` to ensure no new legacy patterns were introduced.
+- Before writing new HTML, CSS or JavaScript UI code, including React TSX, check `modern-web-guidance`. Prefer native web platform APIs over legacy workarounds.
+- After making frontend changes, run `modern-web-guidance legacy-scan .` and check for newly introduced legacy patterns.
