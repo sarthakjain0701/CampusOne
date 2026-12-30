@@ -276,7 +276,7 @@ const AuthorizationService = {
    * PRIVACY CORE: Filter Student Exam Results for Role
    * Faculty must NOT see: complete student result, other subjects' marks, overall CGPA, or overall result.
    */
-  async filterStudentResultForRole(user: Actor, studentResultList: DocumentFields[] | Promise<DocumentFields[]>) {
+  async filterStudentResultForRole(user: Actor, studentResultList: DocumentFields[]) {
     if (!user || !Array.isArray(studentResultList)) return [];
     if (user.role === 'ADMIN' || user.role === 'STUDENT') {
       return studentResultList;

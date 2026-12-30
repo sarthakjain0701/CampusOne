@@ -21,7 +21,7 @@ const external=s=>paths(s).filter(p=>p.startsWith('https:'))
 assert.deepEqual(external(html),external(original))
 assert.doesNotMatch(html,/js\/(?:views|components)\/|\son\w+=|<script(?! src)/i)
 const statics=fs.readdirSync('dist',{recursive:true,withFileTypes:true})
-  .filter(f=>f.isFile()).map(f=>(f.parentPath+'/'+f.name).slice(5)).sort()
+  .filter(f=>f.isFile()).map(f=>(f.parentPath.replaceAll('\\','/')+'/'+f.name).slice(5)).sort()
 assert.equal(statics.length,63)
 const resources=statics.map(file=>{
   assert.match(file,/^(index\.html|assets\/|css\/|firebase-messaging-sw\.js|js\/(?:app\.js|config\.js|services\/|config\/|mock\/mockData\.js|utils\/campusone\.js))/)

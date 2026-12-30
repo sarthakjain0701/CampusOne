@@ -10,6 +10,7 @@ function createQuizState() {
     error: null as string|null,
     mode: 'list' as 'list' | 'create' | 'edit' | 'attempt' | 'submissions' | 'result',
     quizzes: [] as DocumentFields[],
+    unavailableHistory: new Set<string>(),
     submissionsMap: {} as Record<string,DocumentFields>, // quizId -> submission (student)
     activeQuiz: null as DocumentFields|null,
     activeSubmission: null as DocumentFields|null,
@@ -120,7 +121,9 @@ function createPage({refresh,active}:PageActions) {
         state.quizzes = [];
         state.submissionsMap = {};
         const quizzes = await QuizService.getQuizzesForStudent(user);
-        const mySubs = await QuizService.getMySubmissions(user, quizzes);
+        const unavailable = new Set<string>();
+        const mySubs = await QuizService.getMySubmissions(user, quizzes, id => unavailable.add(id));
+        state.unavailableHistory = unavailable;
         const map:Record<string,DocumentFields> = {};
         mySubs.forEach((s:DocumentFields) => { if (s && s.quizId) map[s.quizId] = s; });
         state.quizzes = quizzes;
@@ -409,6 +412,7 @@ function createPage({refresh,active}:PageActions) {
                 {this.display(q.questions ? q.questions.length : 0)} questions &middot; {this.display(q.totalMarks || 0)} marks &middot; Deadline: <strong>{this.display(deadlineText)}</strong>
               </div>
               <div style={{display: "flex", justifyContent: "flex-end", alignItems: "center", marginTop: "4px"}}>
+                {!sub && this.state.unavailableHistory.has(q.quizId) && <small>Submission status unavailable.</small>}
                 {actionHtml}
               </div>
             </div></Fragment>);

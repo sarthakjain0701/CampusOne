@@ -136,7 +136,7 @@ The local Worker defaults to port 8787. The `?uat=1` flag works only on `127.0.0
 
 The frontend migration is complete for continued development. **Production readiness remains blocked.** The [Phase 5B report](migration-docs/PHASE_5B_REPORT.md) records the tested scope and visual differences.
 
-- Existing exam-result creation and staff onboarding failures remain open, including unavailable department choices. Some asynchronous and permission paths need separate review.
+- The [Development Phase 1 follow-up](migration-docs/KNOWN_ISSUES.md#development-phase-1-follow-up) records local fixes for exam results, staff onboarding, quiz history and storage initialization. Deployed behavior remains unverified.
 - The general global-search handler is a stub, one header displays a fixed academic year (`25-26`), and some services still use browser storage or catalog fallbacks. Library members, reservations, fines and reports are informational pages.
 - Historical visual differences remain unresolved. Local tests cannot establish deployed permissions, live messaging, real device behavior or end-to-end external integrations. The separate provisioning package has a missing declared entry point.
 

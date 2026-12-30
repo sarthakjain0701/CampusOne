@@ -797,7 +797,7 @@ const QuizService = {
     return { ...data, id: doc.id };
   },
 
-  async getMySubmissions(actorUser: Actor | null = null, quizzes: DocumentFields[] | null = null) {
+  async getMySubmissions(actorUser: Actor | null = null, quizzes: DocumentFields[] | null = null, onUnavailable?: (quizId: string) => void) {
     const user = this._getActor(actorUser);
     const eligible = quizzes || await this.getQuizzesForStudent(user);
     const submissions = [];
@@ -806,13 +806,13 @@ const QuizService = {
     for (let i = 0; i < eligible.length; i += 10) {
       const results = await Promise.allSettled(eligible.slice(i, i + 10)
         .map(quiz => this.getMySubmission(quiz.quizId, user)));
-      for (const result of results) {
+      for (const [index, result] of results.entries()) {
         if (result.status === 'fulfilled') {
           if (result.value) submissions.push(result.value);
-        } else if (result.reason.code === 'permission-denied') {
+        } else if (result.reason?.code === 'permission-denied') {
           // Missing documents also fail the ownership rule. Never infer write
           // permission or discard the remaining readable history on this result.
-          console.warn('Quiz submission unavailable for this student.', result.reason);
+          onUnavailable?.(eligible[i + index].quizId);
         } else {
           throw result.reason;
         }

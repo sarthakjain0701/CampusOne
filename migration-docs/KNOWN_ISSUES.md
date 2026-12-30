@@ -1,5 +1,19 @@
 # Phase 4 issue register
 
+## Development Phase 1 follow-up
+
+The migration findings below describe the historical baseline. These later corrections were verified locally with synthetic data.
+
+| Issue | Migration ID | Current behavior |
+|---|---|---|
+| BUG-01 | B01 | Result entry uses the loaded roster and subjects. Creation awaits the duplicate lookup and stops on a failed read. |
+| BUG-02 | B02 | Add Staff loads active departments, supports retry and provisions the selected staff role. |
+| BUG-03 | B04 | Result mutations await record and permission checks and use Firestore document IDs. Delete requires an administrator. |
+| BUG-04 | B05 | The quiz list retains readable history and identifies unavailable submissions. Existing rules can deny a missing document, so the client cannot prove absence from a denial. |
+| BUG-05 | B06 | Startup fills missing storage keys and preserves existing records, including intentionally empty lists. |
+
+Run `node --test tests/phase1.mjs` and `node tests/phase1-staff.mjs` for the current expectations. The browser test uses offline Chrome and Playwright Core. Historical migration comparisons in `services32.cjs` and `erp33c.cjs` intentionally assert old defects.
+
 Evidence paths below start at tests/migration/node_modules/.runtime/results/phase4/phase34. A refers to a migration regression, B to an inherited defect, C to normal variation, D to a test problem, E to a live integration and F to an open discrepancy. Severity describes impact independently of origin and resolution.
 
 ## A01 · Medium · corrected and retested

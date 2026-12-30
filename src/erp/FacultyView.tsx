@@ -1,8 +1,45 @@
+import { useEffect, useState } from 'react'
 import { Icon } from '../ui/Icon'
 import { openReactModal } from '../ui/Overlays'
 import { field } from './Catalog'
 import { openImport } from './BulkImportModal'
 import { useRoster } from './useRoster'
+
+function StaffDepartmentField() {
+  const [attempt, setAttempt] = useState(0)
+  const [departments, setDepartments] = useState<DocumentFields[]>([])
+  const [loading, setLoading] = useState(true)
+  const [status, setStatus] = useState('')
+
+  useEffect(() => {
+    let current = true
+    departmentService.getDepartmentsFromFirestore().then(rows => {
+      if (!current) return
+      const active = rows.filter(row => row.status === 'ACTIVE' && row.name)
+      setLoading(false)
+      setDepartments(active)
+      setStatus(active.length ? '' : 'No active departments available.')
+    }).catch(() => {
+      if (!current) return
+      setLoading(false)
+      setStatus('Unable to load departments.')
+    })
+    return () => { current = false }
+  }, [attempt])
+
+  return <>
+    <label className="form-label" htmlFor="m-fac-dept">Department *</label>
+    <select id="m-fac-dept" required disabled={!departments.length} defaultValue="" className="form-select">
+      <option value="" disabled>Select Department ▼</option>
+      {departments.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
+    </select>
+    <span role="status">{loading ? 'Loading departments…' : status}</span>
+    {status && !loading && <button type="button" className="btn btn-secondary" onClick={() => {
+      setLoading(true)
+      setAttempt(value => value + 1)
+    }}>Retry</button>}
+  </>
+}
 
 export function FacultyView() {
   const {rows,setRows,cache,menu,setMenu,drawer,setDrawer,loading,more,hasMore,error,active,load,toggleActionMenu} = useRoster(async cursor=>{
@@ -26,10 +63,6 @@ export function FacultyView() {
   }
 
   function openAddModal() {
-    // The original add dialog reads its unpopulated _depts list.
-    const depts:DocumentFields[] = [];
-
-
     const html = (<><form id="add-fac-form" onSubmit={event => { event.preventDefault() }}>
         <div className="form-section">
           <div className="form-section-title">Personal Information</div>
@@ -57,11 +90,7 @@ export function FacultyView() {
               <input type="text" id="m-fac-empid" className="form-input" placeholder="e.g. EMP-FAC-103" required />
             </div>
             <div className="form-group">
-              <label className="form-label">Department *</label>
-              <select id="m-fac-dept" defaultValue="" className="form-select">
-                <option value="" disabled>Select Department ▼</option>
-                {depts.map(d => (<option key={d.id} value={d.name}>{d.name}</option>))}
-              </select>
+              <StaffDepartmentField />
             </div>
           </div>
           <div className="form-grid-2">
@@ -80,18 +109,8 @@ export function FacultyView() {
               <label className="form-label">System Role *</label>
               <select id="m-fac-role-val" className="form-select">
                 <option value="FACULTY">Faculty</option>
-                <option value="STUDENT">Student</option>
                 <option value="LIBRARIAN">Librarian</option>
                 <option value="LAB_ASSISTANT">Lab Assistant</option>
-                <option value="ADMIN">Administrator</option>
-                <option value="PROCTOR">Proctor</option>
-                <option value="HOD">HOD</option>
-                <option value="DEAN">Dean</option>
-                <option value="REGISTRAR">Registrar</option>
-                <option value="COE">COE</option>
-                <option value="FINANCE_OFFICER">Finance Officer</option>
-                <option value="IT_SUPPORT">IT Support</option>
-                <option value="MANAGEMENT">Management</option>
               </select>
             </div>
           </div>
@@ -169,6 +188,7 @@ export function FacultyView() {
   }
 
   async function saveNewFaculty() {
+    if (!active.current) return
     const fname = field('m-fac-fname').trim();
     const lname = field('m-fac-lname').trim();
     const name = fname + (lname ? ' ' + lname : '');
@@ -184,9 +204,13 @@ export function FacultyView() {
       qualification: field('m-fac-qual'),
       specialization: field('m-fac-spec'),
       status: field('m-fac-status'),
-      role: selectedRole
+      staffRole: selectedRole
     };
 
+    if (!['FACULTY', 'LAB_ASSISTANT', 'LIBRARIAN'].includes(selectedRole)) {
+      UIService.showToast('Select a valid staff role.', 'warning');
+      return;
+    }
     if(!fname || !lname || !data.department || !data.designation || !data.employeeId) {
       UIService.showToast("Please complete all required fields.", "warning");
       return;
@@ -194,6 +218,7 @@ export function FacultyView() {
 
     try {
       const addedFac = await facultyService.addFaculty(data);
+      if (!active.current) return
       if (!active.current) return
       UIService.closeModal();
       const roleLabel = AuthorizationService.getRoleDisplayName(selectedRole);

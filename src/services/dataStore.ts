@@ -4,6 +4,12 @@
    College: POORNIMA GROUP OF EDUCATION
    ========================================================================== */
 
+function seedMissingCampusRecords(key: string, records: DocumentFields[]) {
+  if (localStorage.getItem(key) === null) {
+    localStorage.setItem(key, JSON.stringify(records));
+  }
+}
+
 const DataStore = {
   // Key names in LocalStorage
   STORAGE_KEYS: {
@@ -42,60 +48,39 @@ const DataStore = {
   syncMockData() {
     if (window.MOCK_DATA) {
       if (window.MOCK_DATA.students && window.MOCK_DATA.students.length > 0) {
-        localStorage.setItem(this.STORAGE_KEYS.STUDENTS, JSON.stringify(window.MOCK_DATA.students));
+        seedMissingCampusRecords(this.STORAGE_KEYS.STUDENTS, window.MOCK_DATA.students);
       }
       if (window.MOCK_DATA.faculty && window.MOCK_DATA.faculty.length > 0) {
-        localStorage.setItem(this.STORAGE_KEYS.FACULTY, JSON.stringify(window.MOCK_DATA.faculty));
+        seedMissingCampusRecords(this.STORAGE_KEYS.FACULTY, window.MOCK_DATA.faculty);
       }
-      if (!localStorage.getItem(this.STORAGE_KEYS.NOTIFICATIONS) && window.MOCK_DATA.notifications) {
-        localStorage.setItem(this.STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(window.MOCK_DATA.notifications));
+      if (window.MOCK_DATA.notifications) {
+        seedMissingCampusRecords(this.STORAGE_KEYS.NOTIFICATIONS, window.MOCK_DATA.notifications);
       }
-      const storedTT = localStorage.getItem(this.STORAGE_KEYS.TIMETABLES);
-      if (window.MOCK_DATA.timetables && (!storedTT || !JSON.parse(storedTT).some((t: DocumentFields) => t.date))) {
-        localStorage.setItem(this.STORAGE_KEYS.TIMETABLES, JSON.stringify(window.MOCK_DATA.timetables));
-      }
+      if (window.MOCK_DATA.timetables) seedMissingCampusRecords(this.STORAGE_KEYS.TIMETABLES, window.MOCK_DATA.timetables);
     }
   },
 
   seedBatch1Data() {
     if (window.MOCK_DATA) {
-      if (!localStorage.getItem(this.STORAGE_KEYS.LEARNING_RESOURCES)) {
-        localStorage.setItem(this.STORAGE_KEYS.LEARNING_RESOURCES, JSON.stringify(window.MOCK_DATA.learningResources || []));
-      }
-      if (!localStorage.getItem(this.STORAGE_KEYS.TIMETABLES)) {
-        localStorage.setItem(this.STORAGE_KEYS.TIMETABLES, JSON.stringify(window.MOCK_DATA.timetables || []));
-      }
-      if (!localStorage.getItem(this.STORAGE_KEYS.EXAM_RESULTS)) {
-        localStorage.setItem(this.STORAGE_KEYS.EXAM_RESULTS, JSON.stringify(window.MOCK_DATA.examResults || []));
-      }
-      if (!localStorage.getItem(this.STORAGE_KEYS.HOLIDAYS)) {
-        localStorage.setItem(this.STORAGE_KEYS.HOLIDAYS, JSON.stringify(window.MOCK_DATA.holidays || []));
-      }
+      seedMissingCampusRecords(this.STORAGE_KEYS.LEARNING_RESOURCES, window.MOCK_DATA.learningResources || []);
+      seedMissingCampusRecords(this.STORAGE_KEYS.TIMETABLES, window.MOCK_DATA.timetables || []);
+      seedMissingCampusRecords(this.STORAGE_KEYS.EXAM_RESULTS, window.MOCK_DATA.examResults || []);
+      seedMissingCampusRecords(this.STORAGE_KEYS.HOLIDAYS, window.MOCK_DATA.holidays || []);
     }
   },
 
   seedBatch3Data() {
     if (window.MOCK_DATA) {
-      if (!localStorage.getItem(this.STORAGE_KEYS.LIBRARY_RECORDS)) {
-        localStorage.setItem(this.STORAGE_KEYS.LIBRARY_RECORDS, JSON.stringify(window.MOCK_DATA.libraryRecords || []));
-      }
-      if (!localStorage.getItem(this.STORAGE_KEYS.EXAM_PERIODS)) {
-        localStorage.setItem(this.STORAGE_KEYS.EXAM_PERIODS, JSON.stringify(window.MOCK_DATA.examPeriods || []));
-      }
-      if (!localStorage.getItem(this.STORAGE_KEYS.EXAM_FORMS)) {
-        localStorage.setItem(this.STORAGE_KEYS.EXAM_FORMS, JSON.stringify(window.MOCK_DATA.examForms || []));
-      }
+      seedMissingCampusRecords(this.STORAGE_KEYS.LIBRARY_RECORDS, window.MOCK_DATA.libraryRecords || []);
+      seedMissingCampusRecords(this.STORAGE_KEYS.EXAM_PERIODS, window.MOCK_DATA.examPeriods || []);
+      seedMissingCampusRecords(this.STORAGE_KEYS.EXAM_FORMS, window.MOCK_DATA.examForms || []);
     }
   },
 
   seedBatch4Data() {
     if (window.MOCK_DATA) {
-      if (!localStorage.getItem(this.STORAGE_KEYS.HALL_TICKETS)) {
-        localStorage.setItem(this.STORAGE_KEYS.HALL_TICKETS, JSON.stringify(window.MOCK_DATA.hallTickets || []));
-      }
-      if (!localStorage.getItem(this.STORAGE_KEYS.MID_TERM_MARKS)) {
-        localStorage.setItem(this.STORAGE_KEYS.MID_TERM_MARKS, JSON.stringify(window.MOCK_DATA.midTermMarks || []));
-      }
+      seedMissingCampusRecords(this.STORAGE_KEYS.HALL_TICKETS, window.MOCK_DATA.hallTickets || []);
+      seedMissingCampusRecords(this.STORAGE_KEYS.MID_TERM_MARKS, window.MOCK_DATA.midTermMarks || []);
     }
   },
 
@@ -176,15 +161,15 @@ const DataStore = {
       { id: "notif_3", userId: "usr_admin", title: "New Faculty Registered", message: "Dr. Anjali Mehta signed into the system.", timestamp: "10 Aug, 09:00 AM", read: true, type: "SUCCESS", createdAt: "10 Aug, 09:00 AM" }
     ];
 
-    localStorage.setItem(this.STORAGE_KEYS.DEPARTMENTS, JSON.stringify(departments));
-    localStorage.setItem(this.STORAGE_KEYS.CLASSES, JSON.stringify(classes));
-    localStorage.setItem(this.STORAGE_KEYS.SUBJECTS, JSON.stringify(subjects));
-    localStorage.setItem(this.STORAGE_KEYS.USERS, JSON.stringify(users));
-    localStorage.setItem(this.STORAGE_KEYS.FACULTY, JSON.stringify(faculty));
-    localStorage.setItem(this.STORAGE_KEYS.STUDENTS, JSON.stringify(students));
-    localStorage.setItem(this.STORAGE_KEYS.ASSIGNMENTS, JSON.stringify(assignments));
-    localStorage.setItem(this.STORAGE_KEYS.ATTENDANCE, JSON.stringify(attendance));
-    localStorage.setItem(this.STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(notifications));
+    seedMissingCampusRecords(this.STORAGE_KEYS.DEPARTMENTS, departments);
+    seedMissingCampusRecords(this.STORAGE_KEYS.CLASSES, classes);
+    seedMissingCampusRecords(this.STORAGE_KEYS.SUBJECTS, subjects);
+    seedMissingCampusRecords(this.STORAGE_KEYS.USERS, users);
+    seedMissingCampusRecords(this.STORAGE_KEYS.FACULTY, window.MOCK_DATA?.faculty?.length ? window.MOCK_DATA.faculty : faculty);
+    seedMissingCampusRecords(this.STORAGE_KEYS.STUDENTS, window.MOCK_DATA?.students?.length ? window.MOCK_DATA.students : students);
+    seedMissingCampusRecords(this.STORAGE_KEYS.ASSIGNMENTS, assignments);
+    seedMissingCampusRecords(this.STORAGE_KEYS.ATTENDANCE, attendance);
+    seedMissingCampusRecords(this.STORAGE_KEYS.NOTIFICATIONS, notifications);
   },
 
   // In-Memory Reference Cache for high performance

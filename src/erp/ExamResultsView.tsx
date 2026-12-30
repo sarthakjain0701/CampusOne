@@ -632,8 +632,8 @@ export function ExamResultsView(){
 
   async function openAddModal() {
     const user = authService.getCurrentUser();
-    let students:DocumentFields[] = DataStore.get('STUDENTS') || [];
-    let subjects = subjectService.getSubjects();
+    let students = state.students;
+    let subjects = state.subjects;
 
     if (user && AuthorizationService.isAcademicStaff(user)) {
       const authorizedSubjectIds = state.authorizedSubjectIds || [];
@@ -642,6 +642,7 @@ export function ExamResultsView(){
       students = students.filter(s => authorizedStudentIds.includes(s.id));
     }
 
+    if (!state.active) return;
     if (subjects.length === 0) {
       UIService.showToast("No authorized subjects available for result entry.", "warning");
       return;
@@ -709,6 +710,7 @@ export function ExamResultsView(){
           text: 'Add Result',
           className: 'btn-primary',
           onClick: async () => {
+            if (!state.active) return;
             const studentId = field('res-student');
             const semester = field('res-sem');
             const subjectId = field('res-subject');

@@ -18,21 +18,17 @@ class FirebaseExamResultRepository extends ExamResultRepository {
   }
 
   async getAll() {
-    if (!this.db) return [];
-    try {
-      const snap = await this.db.collection('examResults').get();
-      return snap.docs.map((d): DocumentFields => ({ id: d.id, ...d.data() }));
-    } catch(e) {
-      console.error(e);
-      return [];
-    }
+    // A failed lookup cannot establish that a new result is unique.
+    if (!this.db) throw new Error("Result database unavailable.");
+    const snap = await this.db.collection('examResults').get();
+    return snap.docs.map((d): DocumentFields => ({ ...d.data(), id: d.id }));
   }
 
   async getById(id: string): Promise<DocumentFields | null> {
     if (!this.db) return null;
     try {
       const doc = await this.db.collection('examResults').doc(id).get();
-      return doc.exists ? { id: doc.id, ...doc.data() } : null;
+      return doc.exists ? { ...doc.data(), id: doc.id } : null;
     } catch (e) {
       console.error(e);
       return null;
@@ -51,7 +47,7 @@ class FirebaseExamResultRepository extends ExamResultRepository {
         query = query.where('semester', '==', Number(semester));
       }
       const snap = await query.limit(150).get();
-      return snap.docs.map((d): DocumentFields => ({ id: d.id, ...d.data() }));
+      return snap.docs.map((d): DocumentFields => ({ ...d.data(), id: d.id }));
     } catch (e) {
       console.error(e);
       return [];
@@ -62,7 +58,7 @@ class FirebaseExamResultRepository extends ExamResultRepository {
     if (!this.db) return null;
     try {
       const docRef = await this.db.collection('examResults').add(data);
-      return { id: docRef.id, ...data };
+      return { ...data, id: docRef.id };
     } catch (e) {
       console.error(e);
       return null;
@@ -73,7 +69,7 @@ class FirebaseExamResultRepository extends ExamResultRepository {
     if (!this.db) return null;
     try {
       await this.db.collection('examResults').doc(id).update(data);
-      return { id, ...data };
+      return { ...data, id };
     } catch (e) {
       console.error(e);
       return null;

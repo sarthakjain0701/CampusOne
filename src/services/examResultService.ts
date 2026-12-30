@@ -3,6 +3,15 @@
    With Global Role-Based Access Control & Faculty Subject Privacy
    ========================================================================== */
 
+async function requireResultEditor(user: Actor | null, result: DocumentFields, action: 'create' | 'update' | 'delete' | 'publish' | 'unpublish') {
+  if (!user || (user.role !== 'ADMIN' && user.role !== 'FACULTY') ||
+      (action === 'delete' && user.role !== 'ADMIN') ||
+      typeof AuthorizationService === 'undefined' ||
+      !(await AuthorizationService.canEditResult(user, result.subjectId, result.sectionId))) {
+    throw new Error(`Access Denied: You are not authorized to ${action} results for this subject.`);
+  }
+}
+
 const ExamResultService = {
   // Inject the Data Access Layer (Repository)
   // This allows swapping between Local Database and Firebase without changing business logic
@@ -82,27 +91,21 @@ const ExamResultService = {
   async createResult(data: ResultInput, actorUser: Actor | null = null) {
     const user = actorUser || (typeof authService !== 'undefined' ? authService.getCurrentUser() : null);
 
-    if (user && typeof AuthorizationService !== 'undefined') {
-      if (!(await AuthorizationService.canEditResult(user, data.subjectId, data.sectionId))) {
-        throw new Error("Access Denied: You are not authorized to create result records for this subject.");
-      }
-    }
+    await requireResultEditor(user, data, 'create');
 
     if (!Validation.isRequired(data.studentId)) throw new Error("Student selection is required.");
     if (!Validation.isRequired(data.subjectId)) throw new Error("Subject selection is required.");
     if (!Validation.isRequired(data.semester)) throw new Error("Semester is required.");
 
+    if (!String(data.marks ?? '').trim()) throw new Error("Marks are required.");
     const marks = Number(data.marks);
-    const maxMarks = Number(data.maxMarks || 100);
+    const maxMarks = Number(data.maxMarks ?? 100);
+    if (!Number.isFinite(maxMarks) || maxMarks <= 0) throw new Error("Maximum marks must be positive.");
 
     if (isNaN(marks) || marks < 0) throw new Error("Marks cannot be negative.");
     if (marks > maxMarks) throw new Error(`Marks cannot exceed maximum marks (${maxMarks}).`);
 
-    // Duplicate check
-    // Preserve the legacy synchronous lookup failure. Awaiting here would
-    // allow writes on a path that currently stops before the repository call.
-    const results = this.getAllResults();
-    if (!Array.isArray(results)) throw new TypeError("this.getAllResults(...).find is not a function");
+    const results = await this.getAllResults();
     const existing = results.find((r: DocumentFields) =>
       r.studentId === data.studentId &&
       r.subjectId === data.subjectId &&
@@ -120,6 +123,7 @@ const ExamResultService = {
       semester: Number(data.semester),
       academicYear: data.academicYear || "2026-27",
       subjectId: data.subjectId,
+      ...(data.sectionId ? { sectionId: data.sectionId } : {}),
       marks: marks,
       maxMarks: maxMarks,
       grade: data.grade || this.calculateGrade(marks, maxMarks),
@@ -131,7 +135,8 @@ const ExamResultService = {
     };
 
     const created = await this.repository.create(newResult);
-    if (created && created.status === 'PUBLISHED') {
+    if (!created) throw new Error("Unable to save result.");
+    if (created.status === 'PUBLISHED') {
       this._notifyResultPublished(created).catch(() => {});
     }
     return created;
@@ -149,25 +154,28 @@ const ExamResultService = {
     return 'F';
   },
 
-  updateResult(id: string, data: DocumentFields, actorUser: Actor | null = null) {
+  async updateResult(id: string, data: DocumentFields, actorUser: Actor | null = null) {
     const user = actorUser || (typeof authService !== 'undefined' ? authService.getCurrentUser() : null);
-    const existing = this.getResultById(id);
+    const existing = await this.getResultById(id);
     if (!existing) throw new Error("Result record not found.");
 
-    if (user && typeof AuthorizationService !== 'undefined') {
-      if (!AuthorizationService.canEditResult(user, Reflect.get(existing, 'subjectId'), Reflect.get(existing, 'sectionId'))) {
-        throw new Error("Access Denied: You are not authorized to update results for this subject.");
-      }
-    }
+    await requireResultEditor(user, existing, 'update');
 
+    if (data.subjectId !== undefined || data.sectionId !== undefined) {
+      await requireResultEditor(user, { ...existing, ...data }, 'update');
+    }
     if (data.marks !== undefined) {
+      if (!String(data.marks ?? '').trim()) throw new Error("Marks are required.");
       const marks = Number(data.marks);
-      const maxMarks = Number(data.maxMarks || 100);
+      const maxMarks = Number(data.maxMarks ?? existing.maxMarks ?? 100);
+      if (!Number.isFinite(maxMarks) || maxMarks <= 0) throw new Error("Maximum marks must be positive.");
       if (isNaN(marks) || marks < 0) throw new Error("Marks cannot be negative.");
       if (marks > maxMarks) throw new Error(`Marks cannot exceed maximum marks (${maxMarks}).`);
       data.grade = data.grade || this.calculateGrade(marks, maxMarks);
     }
-    return this.repository.update(id, data);
+    const updated = await this.repository.update(id, data);
+    if (!updated) throw new Error("Unable to update result.");
+    return updated;
   },
 
   async publishResult(id: string, actorUser: Actor | null = null) {
@@ -175,19 +183,14 @@ const ExamResultService = {
     const existing = await this.getResultById(id);
     if (!existing) throw new Error("Result record not found.");
 
-    if (user && typeof AuthorizationService !== 'undefined') {
-      if (!(await AuthorizationService.canEditResult(user, existing.subjectId, existing.sectionId))) {
-        throw new Error("Access Denied: You are not authorized to publish results for this subject.");
-      }
-    }
+    await requireResultEditor(user, existing, 'publish');
 
     const updated = await this.repository.update(id, {
       status: 'PUBLISHED',
       publishedAt: new Date().toISOString().split('T')[0]
     });
-    if (updated) {
-      this._notifyResultPublished({ ...existing, ...updated }).catch(() => {});
-    }
+    if (!updated) throw new Error("Unable to publish result.");
+    this._notifyResultPublished({ ...existing, ...updated }).catch(() => {});
     return updated;
   },
 
@@ -210,59 +213,46 @@ const ExamResultService = {
     });
   },
 
-  unpublishResult(id: string, actorUser: Actor | null = null) {
+  async unpublishResult(id: string, actorUser: Actor | null = null) {
     const user = actorUser || (typeof authService !== 'undefined' ? authService.getCurrentUser() : null);
-    const existing = this.getResultById(id);
+    const existing = await this.getResultById(id);
     if (!existing) throw new Error("Result record not found.");
 
-    if (user && typeof AuthorizationService !== 'undefined') {
-      if (!AuthorizationService.canEditResult(user, Reflect.get(existing, 'subjectId'), Reflect.get(existing, 'sectionId'))) {
-        throw new Error("Access Denied: You are not authorized to unpublish results for this subject.");
-      }
-    }
+    await requireResultEditor(user, existing, 'unpublish');
 
-    return this.repository.update(id, {
+    const updated = await this.repository.update(id, {
       status: 'UNPUBLISHED',
       publishedAt: null
     });
+    if (!updated) throw new Error("Unable to unpublish result.");
+    return updated;
   },
 
   async deleteResult(id: string, actorUser: Actor | null = null) {
     const user = actorUser || (typeof authService !== 'undefined' ? authService.getCurrentUser() : null);
-    const existing = this.getResultById(id);
+    const existing = await this.getResultById(id);
     if (!existing) throw new Error("Result record not found.");
 
-    if (user && typeof AuthorizationService !== 'undefined') {
-      if (!AuthorizationService.canEditResult(user, Reflect.get(existing, 'subjectId'), Reflect.get(existing, 'sectionId'))) {
-        throw new Error("Access Denied: You are not authorized to delete results for this subject.");
-      }
-    }
+    await requireResultEditor(user, existing, 'delete');
 
-    this.repository.delete(id);
+    if (!(await this.repository.delete(id))) throw new Error("Unable to delete result.");
   },
 
   async searchResults({ studentId, semester, subjectId, status }: DocumentFields, actorUser: Actor | null = null) {
     const user = actorUser || (typeof authService !== 'undefined' ? authService.getCurrentUser() : null);
-    let list: DocumentFields[] | Promise<DocumentFields[]> = this.getAllResults();
-
-    if (user && typeof AuthorizationService !== 'undefined') {
-      list = await AuthorizationService.filterStudentResultForRole(user, list);
-    }
+    if (!user || typeof AuthorizationService === 'undefined') return [];
+    let list = await AuthorizationService.filterStudentResultForRole(user, await this.getAllResults());
 
     if (studentId && studentId !== 'ALL') {
-      if (!Array.isArray(list)) throw new TypeError("list.filter is not a function");
       list = list.filter((r: DocumentFields) => r.studentId === studentId);
     }
     if (semester && semester !== 'ALL') {
-      if (!Array.isArray(list)) throw new TypeError("list.filter is not a function");
       list = list.filter((r: DocumentFields) => Number(r.semester) === Number(semester));
     }
     if (subjectId && subjectId !== 'ALL') {
-      if (!Array.isArray(list)) throw new TypeError("list.filter is not a function");
       list = list.filter((r: DocumentFields) => r.subjectId === subjectId);
     }
     if (status && status !== 'ALL') {
-      if (!Array.isArray(list)) throw new TypeError("list.filter is not a function");
       list = list.filter((r: DocumentFields) => r.status === status);
     }
 
