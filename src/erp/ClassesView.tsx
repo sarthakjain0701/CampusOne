@@ -21,9 +21,12 @@ export function ClassesView() {
           </div>
           <div className="form-group">
             <label className="form-label">Academic Year *</label>
-            <select id="m-cls-year" defaultValue="2026-27" className="form-select">
+            <select id="m-cls-year" defaultValue={window.AcademicYear ? window.AcademicYear.resolve(null, '2026-27') : '2026-27'} className="form-select">
               <option value="2025-26">2025-26</option>
               <option value="2026-27">2026-27</option>
+              {window.AcademicYear && window.AcademicYear.getConfigured() && !['2025-26', '2026-27'].includes(window.AcademicYear.getConfigured()!) && (
+                <option value={window.AcademicYear.getConfigured()!}>{window.AcademicYear.getConfigured()!}</option>
+              )}
             </select>
           </div>
         </div>

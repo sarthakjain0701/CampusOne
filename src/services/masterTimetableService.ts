@@ -130,7 +130,7 @@ const MasterTimetableService = {
   /**
    * Resolve today's classes for a specific section, including overrides.
    */
-  async getScheduleForDate(sectionId: string, dateStr: string, academicYear = '2026-27') {
+  async getScheduleForDate(sectionId: string, dateStr: string, academicYear = (window.AcademicYear ? window.AcademicYear.resolve(null, '2026-27') : '2026-27')) {
     const dayOfWeek = this.getDayOfWeekString(dateStr);
 
     // 1. Get Master Timetable for Section
@@ -180,7 +180,7 @@ const MasterTimetableService = {
   /**
    * Resolve today's classes for a specific FACULTY across all master timetables.
    */
-  async getFacultyScheduleForDate(facultyId: string | undefined, dateStr: string, academicYear = '2026-27') {
+  async getFacultyScheduleForDate(facultyId: string | undefined, dateStr: string, academicYear = (window.AcademicYear ? window.AcademicYear.resolve(null, '2026-27') : '2026-27')) {
     const dayOfWeek = this.getDayOfWeekString(dateStr);
 
     // 1. Get ALL Master Timetables (cached or fetched)

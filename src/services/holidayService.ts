@@ -8,6 +8,11 @@ const HolidayService = {
   _holidaysCache: [] as DocumentFields[],
   _loadedFromFirestore: false,
 
+  clearCache() {
+    this._holidaysCache = [];
+    this._loadedFromFirestore = false;
+  },
+
   _getDb() {
     return (window.FirebaseService && window.FirebaseService.db) ? window.FirebaseService.db : null;
   },

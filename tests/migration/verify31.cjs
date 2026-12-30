@@ -2,12 +2,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const {createHash} = require('node:crypto');
-const path = require('node:path');
-const defaultPwPath = path.join(
-  process.env.LOCALAPPDATA || path.join(process.env.HOME || process.env.USERPROFILE || '', '.cache'),
-  'ms-playwright-go', '1.57.0', 'package'
-);
-const {jpegjs} = require((process.env.PLAYWRIGHT_PATH || defaultPwPath) + '/lib/utilsBundle.js');
+const { resolvePlaywrightPath } = require('./playwrightPath.cjs');
+const {jpegjs} = require(resolvePlaywrightPath() + '/lib/utilsBundle.js');
 const reference='migration-docs/baseline-post-stabilization';
 const services=process.argv.includes('--services');
 const runtime=__dirname+'/node_modules/.runtime/results' + require('./results.cjs')+(services?(process.argv.includes('--phase34')?'/phase34':process.argv.includes('--phase33d')?'/phase33d':process.argv.includes('--phase33c')?'/phase33c':process.argv.includes('--phase33a')?'/phase33a':'/phase33b'):'');

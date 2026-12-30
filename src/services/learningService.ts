@@ -370,7 +370,7 @@ const LearningResourceService = {
       mimeType: resourceData.mimeType || "",
       dueDate: resourceData.dueDate || "",
       semester: Number(resourceData.semester) || 2,
-      academicYear: resourceData.academicYear || "2026-27",
+      academicYear: window.AcademicYear ? window.AcademicYear.resolve(resourceData.academicYear, "2026-27") : (resourceData.academicYear || "2026-27"),
       status: resourceData.status || "ACTIVE",
       laboratoryName: resourceData.laboratoryName || "",
       department: resourceData.department || "",

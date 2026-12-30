@@ -3,7 +3,8 @@
 const assert = require('node:assert/strict')
 const {createHash} = require('node:crypto')
 const fs = require('node:fs')
-const {chromium} = require(process.env.PLAYWRIGHT_PATH || process.env.HOME+'/.cache/ms-playwright-go/1.57.0/package')
+const { resolvePlaywrightPath } = require('./playwrightPath.cjs');
+const {chromium} = require(resolvePlaywrightPath())
 const runtime=__dirname+'/node_modules/.runtime'
 const out=runtime+'/results' + require('./results.cjs') + '/phase34/loading'
 const origin='http://127.0.0.1:52749'

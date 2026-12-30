@@ -146,8 +146,13 @@ export function TimetableView(){
         }
       })();
 
-      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Request timed out')), 10000));
-      await Promise.race([fetchPromise, timeoutPromise]);
+      let reqTimeoutId: ReturnType<typeof setTimeout> | undefined;
+      const timeoutPromise = new Promise((_, reject) => {
+        reqTimeoutId = setTimeout(() => reject(new Error('Request timed out')), 10000);
+      });
+      await Promise.race([fetchPromise, timeoutPromise]).finally(() => {
+        if (reqTimeoutId !== undefined) clearTimeout(reqTimeoutId);
+      });
 
       state.loading = false;
       state.error = null;
@@ -373,7 +378,7 @@ export function TimetableView(){
           <div><strong>Program:</strong> B.Tech</div>
           <div><strong>Semester:</strong> {selectedClass ? selectedClass.semester : ''}</div>
           <div><strong>Section:</strong> {selectedClass ? selectedClass.name : ''}</div>
-          <div><strong>Academic Year:</strong> 2025-26</div>
+          <div><strong>Academic Year:</strong> {window.AcademicYear ? window.AcademicYear.resolve(selectedClass && selectedClass.academicYear, '2025-26') : (selectedClass && selectedClass.academicYear || '2025-26')}</div>
         </div>
         {getExportTableHtml(filtered)}
         <div style={{marginTop: "30px", fontSize: "10px", color: "#555", textAlign: "center"}}>
@@ -388,7 +393,7 @@ export function TimetableView(){
 
     const opt = {
       margin:       0.5,
-      filename:     `CampusOne_Timetable_${departmentName}_${selectedClass ? selectedClass.semester : ''}_${selectedClass ? selectedClass.name : ''}_2025-26.pdf`.replace(/\\s+/g, '_'),
+      filename:     `CampusOne_Timetable_${departmentName}_${selectedClass ? selectedClass.semester : ''}_${selectedClass ? selectedClass.name : ''}_${window.AcademicYear ? window.AcademicYear.normalize(window.AcademicYear.resolve(selectedClass && selectedClass.academicYear, '2025-26')) : '2025-26'}.pdf`.replace(/\\s+/g, '_'),
       image:        { type: 'jpeg', quality: 0.98 },
       html2canvas:  { scale: 2 },
       jsPDF:        { unit: 'in', format: 'a4', orientation: 'landscape' }
@@ -482,7 +487,7 @@ export function TimetableView(){
           new Paragraph({ children: [new TextRun({ text: `Program: B.Tech`, size: 24 })] }),
           new Paragraph({ children: [new TextRun({ text: `Semester: ${selectedClass ? selectedClass.semester : ''}`, size: 24 })] }),
           new Paragraph({ children: [new TextRun({ text: `Section: ${selectedClass ? selectedClass.name : ''}`, size: 24 })] }),
-          new Paragraph({ children: [new TextRun({ text: `Academic Year: 2025-26`, size: 24 })] }),
+          new Paragraph({ children: [new TextRun({ text: `Academic Year: ${window.AcademicYear ? window.AcademicYear.resolve(selectedClass && selectedClass.academicYear, '2025-26') : (selectedClass && selectedClass.academicYear || '2025-26')}`, size: 24 })] }),
           new Paragraph({ text: "" }),
           new Table({
             rows: tableRows,
@@ -498,7 +503,7 @@ export function TimetableView(){
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `CampusOne_Timetable_${departmentName}_${selectedClass ? selectedClass.semester : ''}_${selectedClass ? selectedClass.name : ''}_2025-26.docx`.replace(/\\s+/g, '_');
+      a.download = `CampusOne_Timetable_${departmentName}_${selectedClass ? selectedClass.semester : ''}_${selectedClass ? selectedClass.name : ''}_${window.AcademicYear ? window.AcademicYear.normalize(window.AcademicYear.resolve(selectedClass && selectedClass.academicYear, '2025-26')) : '2025-26'}.docx`.replace(/\\s+/g, '_');
       a.click();
       window.URL.revokeObjectURL(url);
     });
@@ -636,7 +641,7 @@ export function TimetableView(){
             try {
               if (window.MasterTimetableService) {
                 // Fetch existing master for section
-                const academicYear = '2026-27'; // Example
+                const academicYear = window.AcademicYear ? window.AcademicYear.resolve(null, '2026-27') : '2026-27';
                 let master = await window.MasterTimetableService.getMasterTimetable(sectionId, academicYear);
 
                 if (!master) {

@@ -33,7 +33,7 @@ const assignmentService = {
     }
   },
 
-  async addAssignment(facultyId: string, subjectId: string, classId: string, academicYear = "2026-27") {
+  async addAssignment(facultyId: string, subjectId: string, classId: string, academicYear = (window.AcademicYear ? window.AcademicYear.resolve(null, "2026-27") : "2026-27")) {
     if (!facultyId || !subjectId || !classId) {
       throw new Error("Faculty, Subject, and Class must be selected.");
     }
@@ -161,7 +161,7 @@ const assignmentService = {
           await targetRef.set({
             facultyUid,
             subjectId,
-            academicYear: String(data.academicYear || '2026-27'),
+            academicYear: window.AcademicYear ? window.AcademicYear.resolve(String(data.academicYear || ''), '2026-27') : String(data.academicYear || '2026-27'),
             sourceAssignmentId: doc.id,
             status: 'ACTIVE',
             backfilledAt: nowIso,

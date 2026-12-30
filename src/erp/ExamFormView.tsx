@@ -125,9 +125,14 @@ export function ExamFormView(){
          }
       })();
 
-      // Timeout Protection: 10s
-      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Request timed out')), 10000));
-      await Promise.race([fetchPromise, timeoutPromise]);
+      // Timeout Protection: 10s (cleared immediately on settle to avoid dangling timers)
+      let reqTimeoutId: ReturnType<typeof setTimeout> | undefined;
+      const timeoutPromise = new Promise((_, reject) => {
+        reqTimeoutId = setTimeout(() => reject(new Error('Request timed out')), 10000);
+      });
+      await Promise.race([fetchPromise, timeoutPromise]).finally(() => {
+        if (reqTimeoutId !== undefined) clearTimeout(reqTimeoutId);
+      });
 
       state._loadedForUid = uidKey;
       state.loading = false;

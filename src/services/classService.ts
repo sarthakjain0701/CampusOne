@@ -56,7 +56,7 @@ const classService = {
       department: clsData.department || "Computer Science & Engineering",
       semester: Number(clsData.semester) || 2,
       section: clsData.section || "A",
-      academicYear: clsData.academicYear || "2026-27",
+      academicYear: window.AcademicYear ? window.AcademicYear.resolve(clsData.academicYear, "2026-27") : (clsData.academicYear || "2026-27"),
       status: clsData.status || "ACTIVE"
     };
     const ref = await db.collection(this._collection()).add(data);

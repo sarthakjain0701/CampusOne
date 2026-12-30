@@ -3,8 +3,8 @@
 const assert = require('node:assert/strict')
 const {createHash} = require('node:crypto')
 const fs = require('node:fs')
-const {jpegjs} = require((process.env.PLAYWRIGHT_PATH ||
-  process.env.HOME+'/.cache/ms-playwright-go/1.57.0/package')+'/lib/utilsBundle.js')
+const { resolvePlaywrightPath } = require('./playwrightPath.cjs');
+const {jpegjs} = require(resolvePlaywrightPath()+'/lib/utilsBundle.js')
 const sha = data => createHash('sha256').update(data).digest('hex')
 const read = path => JSON.parse(fs.readFileSync(path,'utf8'))
 const results = __dirname+'/node_modules/.runtime/results'

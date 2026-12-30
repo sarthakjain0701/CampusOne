@@ -90,8 +90,13 @@ export function HallTicketView(){
         return true;
       })();
 
-      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Request timed out')), 10000));
-      await Promise.race([fetchPromise, timeoutPromise]);
+      let reqTimeoutId: ReturnType<typeof setTimeout> | undefined;
+      const timeoutPromise = new Promise((_, reject) => {
+        reqTimeoutId = setTimeout(() => reject(new Error('Request timed out')), 10000);
+      });
+      await Promise.race([fetchPromise, timeoutPromise]).finally(() => {
+        if (reqTimeoutId !== undefined) clearTimeout(reqTimeoutId);
+      });
 
       state.loading = false;
       state._isFetching = false;

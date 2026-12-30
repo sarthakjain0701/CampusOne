@@ -105,12 +105,17 @@ const ExamResultService = {
     if (isNaN(marks) || marks < 0) throw new Error("Marks cannot be negative.");
     if (marks > maxMarks) throw new Error(`Marks cannot exceed maximum marks (${maxMarks}).`);
 
+    const resolvedYear = window.AcademicYear
+      ? window.AcademicYear.resolve(data.academicYear, "2026-27")
+      : (data.academicYear || "2026-27");
     const results = await this.getAllResults();
     const existing = results.find((r: DocumentFields) =>
       r.studentId === data.studentId &&
       r.subjectId === data.subjectId &&
       Number(r.semester) === Number(data.semester) &&
-      r.academicYear === (data.academicYear || "2026-27")
+      (window.AcademicYear
+        ? window.AcademicYear.matches(r.academicYear, resolvedYear)
+        : r.academicYear === resolvedYear)
     );
 
     if (existing) {
@@ -121,7 +126,7 @@ const ExamResultService = {
       id: "RES_" + String(Date.now()).slice(-6),
       studentId: data.studentId,
       semester: Number(data.semester),
-      academicYear: data.academicYear || "2026-27",
+      academicYear: resolvedYear,
       subjectId: data.subjectId,
       ...(data.sectionId ? { sectionId: data.sectionId } : {}),
       marks: marks,

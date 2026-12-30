@@ -14,6 +14,17 @@ The migration findings below describe the historical baseline. These later corre
 
 Run `node --test tests/phase1.mjs` and `node tests/phase1-staff.mjs` for the current expectations. The browser test uses offline Chrome and Playwright Core. Historical migration comparisons in `services32.cjs` and `erp33c.cjs` intentionally assert old defects.
 
+## Development Phase 2 checkpoint (L01–L05)
+
+| ID | Status | Summary |
+|---|---|---|
+| Playwright portability | FIXED AND VERIFIED | Added shared `tests/migration/playwrightPath.cjs` (Windows `LOCALAPPDATA` + Unix `HOME/.cache` + system Chrome/Edge fallback); updated `browser.cjs`, `compare.cjs`, `loading33a.cjs`, `verify31.cjs`, `verify33a.cjs`, `verify5.cjs`. |
+| L01 Data consistency | FIXED AND VERIFIED | Verified `DataStore` empty/existing record preservation; added `HolidayService.clearCache()` called in `authService.logout()` to prevent cross-account cache leakage. |
+| L02 Dynamic academic year | FIXED AND VERIFIED | Added `src/utils/academicYear.ts` (`window.AcademicYear`) and wired into `classService.ts`, `learningService.ts`, `examResultService.ts`, `assignmentService.ts`, `leaveService.ts`, `midTermMarksService.ts`, `masterTimetableService.ts`, `TimetableView.tsx`, and `ClassesView.tsx` with dash-insensitive duplicate checking and preserved historical values (no guessed rollover month). |
+| L03 Provisioning package | DEFERRED (obsolete inactive stub) | `cloudflare-worker/campusone-provision-user/package.json` declares `main: "index.js"`, which never existed in Git history (`e44ef39`); `src/` is empty. Preserved unchanged as intentionally deferred pending future cleanup. Verified active provisioning (`cloudFunctionsService.ts`) has `0` references to it. |
+| L04 Lifecycle & timers | FIXED AND VERIFIED | Cleared un-disposed 10s `Promise.race` timeout handles in `.finally()` across `ExamFormView.tsx`, `ExamResultsView.tsx`, `HallTicketView.tsx`, and `TimetableView.tsx`; verified 50-cycle `RealtimeSyncService` navigation/logout cleanup with 0 leaked listeners. |
+| L05 Action-level coverage | PARTIALLY RESOLVED | Added `tests/phase2.mjs` (5/5 action-level & lifecycle suites) covering DataStore, logout cache clear, AcademicYear, L03 audit, 50-cycle listener cleanup, timer cleanup, class creation, duplicate result check, LMS metadata-only guard, quiz answer stripping, leave holiday dedupe, and library fine calculation. Full live UI matrix for remaining F01–F10 workflows reserved for Phase 3. |
+
 Evidence paths below start at tests/migration/node_modules/.runtime/results/phase4/phase34. A refers to a migration regression, B to an inherited defect, C to normal variation, D to a test problem, E to a live integration and F to an open discrepancy. Severity describes impact independently of origin and resolution.
 
 ## A01 · Medium · corrected and retested

@@ -67,6 +67,9 @@ const authService = {
     if (window.LearningResourceService && window.LearningResourceService.clearCache) {
       window.LearningResourceService.clearCache();
     }
+    if (window.HolidayService && window.HolidayService.clearCache) {
+      window.HolidayService.clearCache();
+    }
     if (window.FirebaseService) {
       try {
         await window.FirebaseService.signOut();

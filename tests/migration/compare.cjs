@@ -1,7 +1,8 @@
 // Read-only comparison of all Phase 2 pairs. Use the existing Playwright decoder.
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
-const {jpegjs}=require((process.env.PLAYWRIGHT_PATH || process.env.HOME+'/.cache/ms-playwright-go/1.57.0/package')+'/lib/utilsBundle.js');
+const { resolvePlaywrightPath } = require('./playwrightPath.cjs');
+const {jpegjs}=require(resolvePlaywrightPath()+'/lib/utilsBundle.js');
 const original=process.argv[3] || 'migration-docs/baseline';
 const corrected=process.argv[2] || 'migration-docs/baseline-post-fixes';
 function files(root){

@@ -3,7 +3,8 @@ const {spawn} = require('node:child_process');
 const {createHash,randomBytes} = require('node:crypto');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
-const {chromium} = require(process.env.PLAYWRIGHT_PATH);
+const { resolvePlaywrightPath, resolveChromePath } = require('./playwrightPath.cjs');
+const {chromium} = require(resolvePlaywrightPath());
 const emulator = global.fetch;
 require('./guard.cjs');
 const vite=require('./mode.cjs');
@@ -553,7 +554,7 @@ async function run(){
     }
     const health=await emulator('http://127.0.0.1:8787/health',{redirect:'error'});
     assert.equal((await health.json()).projectId,'demo-campusone');
-    browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome',headless:true,
+    browser=await chromium.launch({executablePath:resolveChromePath(),headless:true,
       args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost']});
     safety.browser=browser.version();
     const erpRoles={

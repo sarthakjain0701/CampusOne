@@ -358,7 +358,7 @@ const LeaveService = {
 
   async getLeaveBalance(facultyUid: string, periodKey: string | null = null): Promise<BalanceRecord | null> {
     if (!this.db || !facultyUid) return null;
-    const pk = periodKey || (window.PAMS_CONFIG && window.PAMS_CONFIG.ACADEMIC_YEAR) || '2026-27';
+    const pk = window.AcademicYear ? window.AcademicYear.resolve(periodKey, '2026-27') : (periodKey || '2026-27');
     // The read rule checks resource.data.facultyUid, which a missing document lacks.
     const snapshot = await this.db.collection('leaveBalances')
       .where('facultyUid', '==', facultyUid).get();
@@ -411,7 +411,7 @@ const LeaveService = {
         toDate: payload.toDate,
         dayMode: payload.dayMode || 'FULL_DAY',
         reason: payload.reason,
-        periodKey: payload.periodKey || (window.PAMS_CONFIG && window.PAMS_CONFIG.ACADEMIC_YEAR) || '2026-27'
+        periodKey: window.AcademicYear ? window.AcademicYear.resolve(payload.periodKey, '2026-27') : (payload.periodKey || '2026-27')
       });
     }
     const user = this._getActor(actorUser);
@@ -465,7 +465,7 @@ const LeaveService = {
     const docMeta = this.validateSupportingDocument(payload.supportingDocument || null, policy, duration.chargeableDays);
 
     // Check balance (unless LWP / unpaid or policy explicitly permits negative balance)
-    const periodKey = payload.periodKey || (window.PAMS_CONFIG && window.PAMS_CONFIG.ACADEMIC_YEAR) || '2026-27';
+    const periodKey = window.AcademicYear ? window.AcademicYear.resolve(payload.periodKey, '2026-27') : (payload.periodKey || '2026-27');
     if (policy.isPaid) {
       const balanceDoc = await this.getLeaveBalance(uid, periodKey);
       const catBal = balanceDoc && balanceDoc.categories ? balanceDoc.categories[leaveType] : null;
@@ -830,7 +830,7 @@ const LeaveService = {
         throw new Error('Duplicate deduction prevented: Ledger entry already exists.');
       }
 
-      const balRef = this.db!.collection('leaveBalances').doc(`${data.applicantUid}_${data.periodKey || '2026-27'}`);
+      const balRef = this.db!.collection('leaveBalances').doc(`${data.applicantUid}_${window.AcademicYear ? window.AcademicYear.resolve(data.periodKey, '2026-27') : (data.periodKey || '2026-27')}`);
       const balSnap = await tx.get(balRef);
       let balanceBefore = 0;
       let balanceAfter = 0;

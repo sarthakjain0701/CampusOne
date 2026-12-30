@@ -46,13 +46,21 @@ async function operations(file, count) {
   return calls
 }
 assert.equal(files.length,43)
-// Services intentionally updated by verified Phase 1 corrections (BUG-01..BUG-05):
+// Services intentionally updated by verified Phase 1 (BUG-01..BUG-05) & Phase 2 (L01/L02):
 const correctedServices = new Set([
   'js/services/dataStore.js',
   'js/services/authorizationService.js',
   'js/services/examResultRepository.js',
   'js/services/examResultService.js',
-  'js/services/quizService.js'
+  'js/services/quizService.js',
+  'js/services/authService.js',
+  'js/services/holidayService.js',
+  'js/services/classService.js',
+  'js/services/learningService.js',
+  'js/services/assignmentService.js',
+  'js/services/leaveService.js',
+  'js/services/midTermMarksService.js',
+  'js/services/masterTimetableService.js'
 ])
 const verifiedCorrected = []
 for (const file of files) {
@@ -64,8 +72,22 @@ for (const file of files) {
     } else if (file === 'js/services/examResultService.js') {
       assert.match(distSource, /async function requireResultEditor/)
       assert.match(distSource, /await this\.getAllResults\(\)/)
+      assert.match(distSource, /AcademicYear/)
     } else if (file === 'js/services/quizService.js') {
       assert.match(distSource, /onUnavailable/)
+    } else if (file === 'js/services/authService.js') {
+      assert.match(distSource, /HolidayService\.clearCache/)
+    } else if (file === 'js/services/holidayService.js') {
+      assert.match(distSource, /clearCache\s*\(\)/)
+    } else if (
+      file === 'js/services/classService.js' ||
+      file === 'js/services/learningService.js' ||
+      file === 'js/services/assignmentService.js' ||
+      file === 'js/services/leaveService.js' ||
+      file === 'js/services/midTermMarksService.js' ||
+      file === 'js/services/masterTimetableService.js'
+    ) {
+      assert.match(distSource, /AcademicYear/)
     }
     verifiedCorrected.push(file)
     continue

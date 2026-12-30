@@ -193,7 +193,7 @@ const midTermMarksService = {
         subjectName: sub ? sub.name : m.subjectId,
         subjectCode: sub ? sub.code : 'CS',
         examName: m.examName || 'Mid-Term 1',
-        academicSession: m.academicSession || '2026-27'
+        academicSession: window.AcademicYear ? window.AcademicYear.resolve(m.academicSession, '2026-27') : (m.academicSession || '2026-27')
       };
     });
   },
@@ -232,7 +232,7 @@ const midTermMarksService = {
       throw new Error(`Obtained marks (${parsedObt}) cannot exceed maximum marks (${parsedMax}).`);
     }
 
-    const sessionStr = academicSession || '2026-27';
+    const sessionStr = window.AcademicYear ? window.AcademicYear.resolve(academicSession, '2026-27') : (academicSession || '2026-27');
     const actorName = user!.name || user!.email || 'Faculty/Admin';
     const now = new Date().toISOString().split('T')[0];
 
@@ -247,7 +247,9 @@ const midTermMarksService = {
     snapshot.forEach(doc => {
       const d = doc.data();
       if ((d.examName || 'Mid-Term 1').toLowerCase() === examName.toLowerCase() &&
-          (d.academicSession || '2026-27') === sessionStr &&
+          (window.AcademicYear
+            ? window.AcademicYear.matches(d.academicSession || '2026-27', sessionStr)
+            : (d.academicSession || '2026-27') === sessionStr) &&
           d.status !== 'DELETED') {
         existingRecord = { id: doc.id, ...d };
         existingRef = doc.ref;
