@@ -855,6 +855,26 @@ export function createFirestoreRestStore({ projectId, accessToken, fetchImpl = f
 
       const res = await commitWrites(writes);
       if (!res.ok) throw new Error(`finalizeLeaveApprovalAtomic failed: HTTP ${res.status}`);
+    },
+    getQuizAttempt: async attemptId => getDoc(`quizAttempts/${attemptId}`),
+    createQuizAttemptIfAbsent: async (attemptId, obj) => createIfAbsent(`quizAttempts/${attemptId}`, obj),
+    updateQuizAttemptDraft: async (attemptId, patch) => patchFields(`quizAttempts/${attemptId}`, patch),
+    markQuizAttemptFinalized: async (attemptId, patch) => patchFields(`quizAttempts/${attemptId}`, patch),
+    listExpiredQuizAttempts: async (nowMs, limit = 50) => {
+      const rows = await runStructuredQuery({
+        from: [{ collectionId: 'quizAttempts' }],
+        where: {
+          compositeFilter: {
+            op: 'AND',
+            filters: [
+              { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'IN_PROGRESS' } } },
+              { fieldFilter: { field: { fieldPath: 'effectiveDeadlineEpochMs' }, op: 'LESS_THAN_OR_EQUAL', value: { integerValue: String(Math.floor(nowMs)) } } }
+            ]
+          }
+        },
+        limit
+      });
+      return rows.map(d => ({ id: d.id, ...d.data }));
     }
   };
 }
@@ -1562,6 +1582,15 @@ export async function handleQuizSubmission({ store, authUser, quizId, answers, n
   await store.cancelRemindersForStudentQuiz(quizId, uid, nowIso);
   await store.markQuizHasSubmission(quizId);
 
+  if (typeof store.markQuizAttemptFinalized === 'function') {
+    await store.markQuizAttemptFinalized(submissionId, {
+      status: 'FINALIZED',
+      finalizedAt: nowIso,
+      finalizationMode: 'MANUAL_SUBMIT',
+      submissionId
+    }).catch(() => {});
+  }
+
   return {
     status: 201,
     body: {
@@ -1575,6 +1604,234 @@ export async function handleQuizSubmission({ store, authUser, quizId, answers, n
       remindersCancelled: true
     }
   };
+}
+
+/**
+ * Trusted Quiz Attempt Start Handler (F09).
+ * Establishes server-authoritative startedAtEpochMs and effectiveDeadlineEpochMs.
+ */
+export async function handleQuizAttemptStart({ store, authUser, quizId, nowMs = Date.now() }) {
+  if (!authUser || !authUser.uid || !authUser.email) {
+    return { status: 401, body: { error: 'Authentication required.' } };
+  }
+  const email = String(authUser.email).toLowerCase().trim();
+  const uid = String(authUser.uid).trim();
+  if (!quizId || typeof quizId !== 'string') {
+    return { status: 400, body: { error: 'Valid quizId is required.' } };
+  }
+
+  const student = await store.getStudentByEmail(email);
+  if (!student || student.status !== 'ACTIVE' || student.role !== 'STUDENT') {
+    return { status: 403, body: { error: 'Only active students may start quizzes.' } };
+  }
+  const quiz = await store.getQuiz(quizId);
+  if (!quiz) return { status: 404, body: { error: 'Quiz not found.' } };
+  if (quiz.status !== 'PUBLISHED') return { status: 403, body: { error: 'Quiz is not published or has been cancelled.' } };
+  if (!isStudentEligibleForQuiz(student, quiz)) return { status: 403, body: { error: 'You are not eligible for this quiz.' } };
+
+  const attemptId = `${quizId}_${uid}`;
+  if (await store.hasSubmission(attemptId)) {
+    return { status: 409, body: { error: 'You have already submitted this quiz.' } };
+  }
+
+  const existing = await store.getQuizAttempt(attemptId);
+  if (existing) {
+    return {
+      status: 200,
+      body: {
+        attemptId,
+        quizId,
+        status: existing.status,
+        startedAtEpochMs: Number(existing.startedAtEpochMs),
+        effectiveDeadlineEpochMs: Number(existing.effectiveDeadlineEpochMs),
+        draftAnswers: existing.draftAnswers || {},
+        serverEpochMs: nowMs
+      }
+    };
+  }
+
+  const quizDeadlineMs = Number(quiz.deadlineEpochMs);
+  if (nowMs >= quizDeadlineMs) {
+    return { status: 403, body: { error: 'QUIZ IS OVER' } };
+  }
+  const durationMs = Math.max(1, Number(quiz.durationMinutes) || 30) * 60 * 1000;
+  const effectiveDeadlineEpochMs = Math.min(nowMs + durationMs, quizDeadlineMs);
+  const nowIso = new Date(nowMs).toISOString();
+
+  const doc = {
+    attemptId,
+    quizId,
+    quizVersion: Number(quiz.version) || 1,
+    studentUid: uid,
+    studentEmail: email,
+    studentName: String(student.name || email),
+    department: String(student.department || ''),
+    semester: Number(student.semester || 0),
+    section: String(student.section || ''),
+    programme: String(student.programme || ''),
+    startedAtEpochMs: nowMs,
+    durationMinutes: Math.max(1, Number(quiz.durationMinutes) || 30),
+    quizDeadlineEpochMs: quizDeadlineMs,
+    effectiveDeadlineEpochMs,
+    draftAnswers: {},
+    status: 'IN_PROGRESS',
+    createdAt: nowIso,
+    updatedAt: nowIso
+  };
+  await store.createQuizAttemptIfAbsent(attemptId, doc);
+
+  return {
+    status: 201,
+    body: {
+      attemptId,
+      quizId,
+      status: 'IN_PROGRESS',
+      startedAtEpochMs: nowMs,
+      effectiveDeadlineEpochMs,
+      draftAnswers: {},
+      serverEpochMs: nowMs
+    }
+  };
+}
+
+/**
+ * Trusted Quiz Draft Persistence Handler (F09).
+ * Saves validated answers before effectiveDeadlineEpochMs; never accepts scores/deadlines.
+ */
+export async function handleQuizDraftSave({ store, authUser, quizId, answers, nowMs = Date.now() }) {
+  if (!authUser || !authUser.uid || !authUser.email) {
+    return { status: 401, body: { error: 'Authentication required.' } };
+  }
+  const uid = String(authUser.uid).trim();
+  const email = String(authUser.email).toLowerCase().trim();
+  if (!quizId || typeof quizId !== 'string') {
+    return { status: 400, body: { error: 'Valid quizId is required.' } };
+  }
+  const answerCheck = validateAnswerStructure(answers);
+  if (!answerCheck.ok) return { status: 400, body: { error: answerCheck.error } };
+
+  const attemptId = `${quizId}_${uid}`;
+  const attempt = await store.getQuizAttempt(attemptId);
+  if (!attempt) return { status: 404, body: { error: 'Quiz attempt not started.' } };
+  if (attempt.studentUid !== uid || attempt.studentEmail !== email) {
+    return { status: 403, body: { error: 'Attempt ownership mismatch.' } };
+  }
+  if (attempt.status !== 'IN_PROGRESS') {
+    return { status: 409, body: { error: 'Attempt is already finalized.' } };
+  }
+  if (nowMs >= Number(attempt.effectiveDeadlineEpochMs)) {
+    return { status: 403, body: { error: 'Attempt deadline expired; draft rejected.' } };
+  }
+
+  const nowIso = new Date(nowMs).toISOString();
+  await store.updateQuizAttemptDraft(attemptId, {
+    draftAnswers: answerCheck.clean,
+    draftUpdatedAtEpochMs: nowMs,
+    updatedAt: nowIso
+  });
+
+  return {
+    status: 200,
+    body: {
+      attemptId,
+      savedCount: Object.keys(answerCheck.clean).length,
+      draftUpdatedAtEpochMs: nowMs,
+      effectiveDeadlineEpochMs: Number(attempt.effectiveDeadlineEpochMs)
+    }
+  };
+}
+
+/**
+ * Idempotent Background Finalizer for Expired Quiz Attempts (F09).
+ * Grades last successfully saved draft answers using protected answer keys.
+ */
+export async function finalizeExpiredQuizAttempts({ store, nowMs = Date.now(), pageSize = 50 }) {
+  const stats = { scanned: 0, finalized: 0, alreadySubmitted: 0, errors: 0 };
+  if (typeof store.listExpiredQuizAttempts !== 'function') return stats;
+
+  const expired = await store.listExpiredQuizAttempts(nowMs, pageSize);
+  stats.scanned = expired.length;
+  const nowIso = new Date(nowMs).toISOString();
+
+  for (const att of expired) {
+    try {
+      const attemptId = att.attemptId || att.id || `${att.quizId}_${att.studentUid}`;
+      const submissionId = `${att.quizId}_${att.studentUid}`;
+      if (await store.hasSubmission(submissionId)) {
+        await store.markQuizAttemptFinalized(attemptId, {
+          status: 'FINALIZED',
+          finalizedAt: nowIso,
+          finalizationMode: 'RECONCILED_EXISTING_SUBMISSION',
+          submissionId
+        });
+        stats.alreadySubmitted++;
+        continue;
+      }
+
+      const quiz = await store.getQuiz(att.quizId);
+      const answerKeyDoc = await store.getQuizAnswerKey(att.quizId);
+      if (!quiz || !answerKeyDoc) {
+        stats.errors++;
+        continue;
+      }
+
+      const draftAnswers = (att.draftAnswers && typeof att.draftAnswers === 'object') ? att.draftAnswers : {};
+      const grading = calculateQuizScore(quiz.questions, answerKeyDoc, draftAnswers);
+      const submissionDoc = {
+        submissionId,
+        quizId: att.quizId,
+        quizTitle: quiz.title || '',
+        subjectId: quiz.subjectId || '',
+        subjectCode: quiz.subjectCode || '',
+        subjectName: quiz.subjectName || '',
+        studentUid: att.studentUid,
+        studentEmail: att.studentEmail,
+        studentName: String(att.studentName || att.studentEmail),
+        programme: String(att.programme || ''),
+        department: String(att.department || ''),
+        semester: Number(att.semester || 0),
+        section: String(att.section || ''),
+        quizVersion: Number(att.quizVersion || quiz.version || 1),
+        quizDeadlineEpochMs: Number(quiz.deadlineEpochMs),
+        answers: draftAnswers,
+        status: 'GRADED',
+        gradingStatus: 'GRADED',
+        finalizationMode: 'AUTO_EXPIRED_DRAFT',
+        score: grading.score,
+        totalMarks: grading.totalMarks,
+        percentage: grading.percentage,
+        passed: grading.passed,
+        correctCount: grading.correctCount,
+        wrongCount: grading.wrongCount,
+        unansweredCount: grading.unansweredCount,
+        submittedAt: new Date(Number(att.effectiveDeadlineEpochMs || nowMs)).toISOString(),
+        submittedAtEpochMs: Number(att.effectiveDeadlineEpochMs || nowMs),
+        gradedAt: nowIso,
+        gradedBy: 'campusone-trusted-worker',
+        remindersCancelled: true
+      };
+
+      const created = await store.createSubmissionIfAbsent(submissionId, submissionDoc);
+      if (created) {
+        await store.cancelRemindersForStudentQuiz(att.quizId, att.studentUid, nowIso);
+        await store.markQuizHasSubmission(att.quizId);
+        stats.finalized++;
+      } else {
+        stats.alreadySubmitted++;
+      }
+
+      await store.markQuizAttemptFinalized(attemptId, {
+        status: 'FINALIZED',
+        finalizedAt: nowIso,
+        finalizationMode: created ? 'AUTO_EXPIRED_DRAFT' : 'RECONCILED_EXISTING_SUBMISSION',
+        submissionId
+      });
+    } catch (_) {
+      stats.errors++;
+    }
+  }
+
+  return stats;
 }
 
 // ============================================================
@@ -1801,12 +2058,13 @@ export default {
       return;
     }
 
-    const [reminderStats, pushStats, recoveryStats] = await Promise.all([
+    const [reminderStats, pushStats, recoveryStats, expiredAttemptStats] = await Promise.all([
       processQuizDeadlineReminders({ store, fcmSender: null, nowMs }), // Decoupled batched in-app creation
       processQueuedQuizPushes({ store, fcmSender, nowMs }),             // Resumable FCM HTTP v1 queue
-      processPendingSubmissions({ store, nowMs })
+      processPendingSubmissions({ store, nowMs }),
+      finalizeExpiredQuizAttempts({ store, nowMs })                     // Auto-finalize expired saved drafts
     ]);
-    console.log('[CampusOne Scheduler] Quiz cycle complete:', JSON.stringify({ reminderStats, pushStats, recoveryStats }));
+    console.log('[CampusOne Scheduler] Quiz cycle complete:', JSON.stringify({ reminderStats, pushStats, recoveryStats, expiredAttemptStats }));
   },
 
   async fetch(request, env) {
@@ -1836,7 +2094,7 @@ export default {
       }), { status: 200, headers });
     }
 
-    if (url.pathname === '/api/quiz/submit' && request.method === 'POST') {
+    if ((url.pathname === '/api/quiz/submit' || url.pathname === '/api/quiz/start' || url.pathname === '/api/quiz/draft') && request.method === 'POST') {
       if (!env || !env.FIREBASE_PROJECT_ID || !env.FIREBASE_CLIENT_EMAIL || !env.FIREBASE_PRIVATE_KEY) {
         return new Response(JSON.stringify({
           error: 'Trusted grading backend secrets are not configured on this Worker.'
@@ -1866,13 +2124,11 @@ export default {
       try {
         const accessToken = await getGoogleAccessToken(env);
         const store = createFirestoreRestStore({ projectId: env.FIREBASE_PROJECT_ID, accessToken });
-        const result = await handleQuizSubmission({
-          store,
-          authUser,
-          quizId: body.quizId,
-          answers: body.answers,
-          nowMs: Date.now()
-        });
+        const result = url.pathname === '/api/quiz/start'
+          ? await handleQuizAttemptStart({ store, authUser, quizId: body.quizId, nowMs: Date.now() })
+          : url.pathname === '/api/quiz/draft'
+            ? await handleQuizDraftSave({ store, authUser, quizId: body.quizId, answers: body.answers, nowMs: Date.now() })
+            : await handleQuizSubmission({ store, authUser, quizId: body.quizId, answers: body.answers, nowMs: Date.now() });
         return new Response(JSON.stringify(result.body), { status: result.status, headers });
       } catch (err) {
         return new Response(JSON.stringify({ error: `Submission infrastructure error: ${err.message}` }), { status: 503, headers });

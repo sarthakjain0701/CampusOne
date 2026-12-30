@@ -435,7 +435,24 @@ service cloud.firestore {
                     resource.data.userId == getUserEmail() ||
                     resource.data.userId == request.auth.uid));
 
-      allow write: if isAdmin() || isLibrarian();
+      allow create, delete: if isAdmin() || isLibrarian();
+      // Waiving fines requires ADMIN role only; librarians may record payments (PARTIAL/PAID).
+      allow update: if isAdmin() ||
+                    (isLibrarian() &&
+                     request.resource.data.status != 'WAIVED' &&
+                     resource.data.status != 'WAIVED');
+    }
+
+    match /libraryFineLedger/{ledgerId} {
+      allow read: if isAdmin() ||
+                  isLibrarian() ||
+                  (isAuthenticated() &&
+                   (resource.data.memberEmail == getUserEmail() ||
+                    resource.data.userId == request.auth.uid));
+
+      allow create: if (isAdmin() && request.resource.data.type in ['PAYMENT', 'WAIVER']) ||
+                    (isLibrarian() && request.resource.data.type == 'PAYMENT');
+      allow update, delete: if false;
     }
 
     match /libraryReservations/{docId} {
@@ -445,10 +462,24 @@ service cloud.firestore {
                    (resource.data.memberEmail == getUserEmail() ||
                     resource.data.userId == request.auth.uid));
 
-      allow create, update: if isAdmin() ||
-                            isLibrarian() ||
-                            (isStudent() &&
-                             request.resource.data.memberEmail == getUserEmail());
+      allow create: if isAdmin() ||
+                    isLibrarian() ||
+                    ((isStudent() || isFaculty() || isLabAssistant()) &&
+                     request.resource.data.memberEmail == getUserEmail() &&
+                     request.resource.data.userId == request.auth.uid &&
+                     request.resource.data.status == 'PENDING' &&
+                     request.resource.data.bookId is string);
+
+      allow update: if isAdmin() ||
+                    isLibrarian() ||
+                    ((isStudent() || isFaculty() || isLabAssistant()) &&
+                     resource.data.memberEmail == getUserEmail() &&
+                     resource.data.userId == request.auth.uid &&
+                     resource.data.status in ['PENDING', 'READY'] &&
+                     request.resource.data.status == 'CANCELLED' &&
+                     request.resource.data.bookId == resource.data.bookId &&
+                     request.resource.data.memberEmail == resource.data.memberEmail &&
+                     request.resource.data.userId == resource.data.userId);
 
       allow delete: if isAdmin() || isLibrarian();
     }
@@ -948,6 +979,164 @@ service cloud.firestore {
 
     match /quizCronLocks/{lockName} {
       allow read, write: if isAdmin();
+    }
+
+    // Trusted server-authoritative quiz attempt records (F09).
+    // Only the Cloudflare Worker service account may write start/draft/finalization state.
+    match /quizAttempts/{attemptId} {
+      allow read: if isAdmin() ||
+                  (isFaculty() && isQuizOwner(resource.data.quizId)) ||
+                  (isStudent() &&
+                   resource.data.studentUid == request.auth.uid &&
+                   resource.data.studentEmail == getUserEmail() &&
+                   attemptId == (resource.data.quizId + '_' + request.auth.uid));
+      allow write: if false;
+    }
+
+    // ============================================================
+    // Phase 3B (F06-F08): Assignment Submissions, Versions & Evaluations
+    // ============================================================
+
+    function isAssignmentOpenAndActive(assignmentId) {
+      return assignmentId is string &&
+             exists(/databases/$(database)/documents/learningResources/$(assignmentId)) &&
+             get(/databases/$(database)/documents/learningResources/$(assignmentId)).data.resourceType == 'ASSIGNMENT' &&
+             get(/databases/$(database)/documents/learningResources/$(assignmentId)).data.status == 'ACTIVE' &&
+             (
+               !get(/databases/$(database)/documents/learningResources/$(assignmentId)).data.keys().hasAny(['dueDate']) ||
+               get(/databases/$(database)/documents/learningResources/$(assignmentId)).data.dueDate == '' ||
+               get(/databases/$(database)/documents/learningResources/$(assignmentId)).data.get('allowLateSubmissions', false) == true ||
+               isExamPeriodEndDateUnexpiredIST(get(/databases/$(database)/documents/learningResources/$(assignmentId)).data.dueDate)
+             );
+    }
+
+    function isAssignmentSubAllowedFields(data) {
+      return data.keys().hasOnly([
+        'submissionId', 'assignmentId', 'assignmentTitle', 'subjectId', 'courseId',
+        'facultyId', 'academicYear', 'studentUid', 'studentEmail', 'studentName',
+        'textContent', 'attachmentMeta', 'currentVersion', 'status',
+        'isLate', 'submittedAt', 'createdAt', 'updatedAt'
+      ]) &&
+      !data.keys().hasAny([
+        'marks', 'maxMarks', 'feedback', 'gradedAt', 'gradedBy',
+        'evaluationStatus', 'feedbackPublished', 'fileContent', 'base64', 'blobData'
+      ]);
+    }
+
+    match /assignmentSubmissions/{submissionId} {
+      allow read: if isAdmin() ||
+                  (isFaculty() && isFacultyAssignedToSubject(resource.data.subjectId)) ||
+                  (isStudent() &&
+                   resource.data.studentUid == request.auth.uid &&
+                   resource.data.studentEmail == getUserEmail() &&
+                   submissionId == (resource.data.assignmentId + '_' + request.auth.uid));
+
+      allow create: if isStudent() &&
+                    request.resource.data.assignmentId is string &&
+                    submissionId == (request.resource.data.assignmentId + '_' + request.auth.uid) &&
+                    !exists(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)) &&
+                    isAssignmentOpenAndActive(request.resource.data.assignmentId) &&
+                    request.resource.data.studentUid == request.auth.uid &&
+                    request.resource.data.studentEmail == getUserEmail() &&
+                    request.resource.data.subjectId == get(/databases/$(database)/documents/learningResources/$(request.resource.data.assignmentId)).data.subjectId &&
+                    request.resource.data.currentVersion == 1 &&
+                    request.resource.data.status == 'SUBMITTED' &&
+                    request.resource.data.submittedAt == request.time &&
+                    request.resource.data.updatedAt == request.time &&
+                    isAssignmentSubAllowedFields(request.resource.data);
+
+      allow update: if (
+                      // Student resubmission (allowed before deadline or if faculty reopened)
+                      isStudent() &&
+                      resource.data.studentUid == request.auth.uid &&
+                      resource.data.studentEmail == getUserEmail() &&
+                      resource.data.status in ['SUBMITTED', 'REOPENED'] &&
+                      (resource.data.status == 'REOPENED' || isAssignmentOpenAndActive(resource.data.assignmentId)) &&
+                      request.resource.data.assignmentId == resource.data.assignmentId &&
+                      request.resource.data.subjectId == resource.data.subjectId &&
+                      request.resource.data.studentUid == resource.data.studentUid &&
+                      request.resource.data.studentEmail == resource.data.studentEmail &&
+                      request.resource.data.createdAt == resource.data.createdAt &&
+                      request.resource.data.currentVersion == resource.data.currentVersion + 1 &&
+                      request.resource.data.status == 'SUBMITTED' &&
+                      request.resource.data.submittedAt == request.time &&
+                      request.resource.data.updatedAt == request.time &&
+                      isAssignmentSubAllowedFields(request.resource.data)
+                    ) || (
+                      // Authorized faculty or admin status transitions (GRADED / REOPENED / UNDER_REVIEW)
+                      (isAdmin() || (isFaculty() && isFacultyAssignedToSubject(resource.data.subjectId))) &&
+                      request.resource.data.assignmentId == resource.data.assignmentId &&
+                      request.resource.data.subjectId == resource.data.subjectId &&
+                      request.resource.data.studentUid == resource.data.studentUid &&
+                      request.resource.data.studentEmail == resource.data.studentEmail &&
+                      request.resource.data.currentVersion == resource.data.currentVersion &&
+                      request.resource.data.status in ['SUBMITTED', 'UNDER_REVIEW', 'GRADED', 'REOPENED'] &&
+                      request.resource.data.updatedAt == request.time
+                    );
+
+      allow delete: if false;
+
+      // Immutable version history snapshots
+      match /versions/{versionId} {
+        allow read: if isAdmin() ||
+                    (isFaculty() &&
+                     exists(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)) &&
+                     isFacultyAssignedToSubject(get(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)).data.subjectId)) ||
+                    (isStudent() &&
+                     exists(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)) &&
+                     get(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)).data.studentUid == request.auth.uid);
+
+        allow create: if isStudent() &&
+                      exists(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)) &&
+                      get(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)).data.studentUid == request.auth.uid &&
+                      request.resource.data.studentUid == request.auth.uid &&
+                      request.resource.data.studentEmail == getUserEmail() &&
+                      request.resource.data.versionNumber is int &&
+                      request.resource.data.versionNumber >= 1 &&
+                      request.resource.data.submittedAt == request.time &&
+                      !request.resource.data.keys().hasAny(['marks', 'feedback', 'fileContent', 'base64', 'blobData']);
+
+        allow update, delete: if false;
+      }
+    }
+
+    // Separate protected evaluation docs: unpublished feedback/marks NEVER readable by students.
+    match /assignmentEvaluations/{evaluationId} {
+      allow read: if isAdmin() ||
+                  (isFaculty() && isFacultyAssignedToSubject(resource.data.subjectId)) ||
+                  (isStudent() &&
+                   resource.data.studentUid == request.auth.uid &&
+                   resource.data.studentEmail == getUserEmail() &&
+                   resource.data.feedbackPublished == true);
+
+      allow create, update: if (isAdmin() || (isFaculty() && isFacultyAssignedToSubject(request.resource.data.subjectId))) &&
+                            request.resource.data.assignmentId is string &&
+                            request.resource.data.studentUid is string &&
+                            evaluationId == (request.resource.data.assignmentId + '_' + request.resource.data.studentUid) &&
+                            request.resource.data.maxMarks is number &&
+                            request.resource.data.maxMarks > 0 &&
+                            (request.resource.data.marks == null ||
+                             (request.resource.data.marks is number &&
+                              request.resource.data.marks >= 0 &&
+                              request.resource.data.marks <= request.resource.data.maxMarks)) &&
+                            request.resource.data.feedbackPublished is bool &&
+                            request.resource.data.evaluatedAt == request.time;
+
+      allow delete: if false;
+
+      match /history/{entryId} {
+        allow read: if isAdmin() ||
+                    (isFaculty() &&
+                     exists(/databases/$(database)/documents/assignmentEvaluations/$(evaluationId)) &&
+                     isFacultyAssignedToSubject(get(/databases/$(database)/documents/assignmentEvaluations/$(evaluationId)).data.subjectId));
+
+        allow create: if isAdmin() ||
+                      (isFaculty() &&
+                       exists(/databases/$(database)/documents/assignmentEvaluations/$(evaluationId)) &&
+                       isFacultyAssignedToSubject(get(/databases/$(database)/documents/assignmentEvaluations/$(evaluationId)).data.subjectId));
+
+        allow update, delete: if false;
+      }
     }
 
     // ============================================================

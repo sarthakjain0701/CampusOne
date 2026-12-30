@@ -16,8 +16,21 @@ const post=phase25==='post';
 const out = process.env.AUDIT34 ? process.env.TEST_RESULTS+'/phase34/'+process.env.AUDIT34 : process.env.TEST_RESULTS+(vite?'/phase34/vite-'+vite:['settled','collapsed','erp','independent','reopen','records'].includes(phase25)?'/phase34/original':'')+(phase25?'/'+phase25:'')+(phase25==='erp'?'/'+(process.env.ERP_GROUP||'catalog'):'');
 fs.mkdirSync(out,{recursive:true});
 assert.equal(process.env.TEST_RESULTS, __dirname+'/node_modules/.runtime/results' + require('./results.cjs'));
-const origin = 'http://127.0.0.1:52749';
-const base = origin+'/?uat=1';
+const net = require('node:net');
+let port = Number(process.env.CAMPUS_BROWSER_PORT || 0);
+let origin = port ? 'http://127.0.0.1:'+port : 'http://127.0.0.1:0';
+let base = origin+'/?uat=1';
+function allocatePort(preferred){
+  return new Promise((resolve,reject)=>{
+    const srv=net.createServer();
+    srv.unref();
+    srv.on('error',reject);
+    srv.listen(preferred||0,'127.0.0.1',()=>{
+      const addr=srv.address();
+      srv.close(()=>resolve(typeof addr==='object'&&addr?addr.port:0));
+    });
+  });
+}
 const password = randomBytes(18).toString('hex');
 const roles = ['ADMIN','FACULTY','STUDENT','LAB_ASSISTANT','LIBRARIAN'];
 const screens = [[1440,900],[1920,1080],[1366,768],[1024,768],[768,1024],[390,844],[360,800]];
@@ -528,13 +541,16 @@ async function exercise(browser,role) {
   } finally {flush();await context.close();}
 }
 async function run(){
-  const http=vite?spawn(process.execPath,['node_modules/vite/bin/vite.js',...(vite==='preview'?['preview']:[]),'--port','52749','--strictPort'],{stdio:'inherit'}):require('node:http').createServer((req,res)=>{
+  port = port || await allocatePort(0);
+  origin = 'http://127.0.0.1:'+port;
+  base = origin+'/?uat=1';
+  const http=vite?spawn(process.execPath,['node_modules/vite/bin/vite.js',...(vite==='preview'?['preview']:[]),'--port',String(port),'--strictPort'],{stdio:'inherit'}):require('node:http').createServer((req,res)=>{
     const file=new URL(req.url,origin).pathname.slice(1)||'index.html'
     if(req.method!=='GET'||!reference.has(file)){res.writeHead(404);res.end();return}
     const types={js:'application/javascript',css:'text/css',html:'text/html',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg'}
     res.setHeader('Content-Type',types[file.split('.').pop()])
     res.end(reference.get(file))
-  }).listen(52749,'127.0.0.1');
+  }).listen(port,'127.0.0.1');
   const worker=spawn(process.execPath,['--require','./tests/migration/guard.cjs','tests/uat_local_worker.mjs'],{stdio:'ignore',env:{...process.env,UAT_WORKER_PORT:'8787'}});
   let browser;
   try {

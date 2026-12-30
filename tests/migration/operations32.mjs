@@ -60,7 +60,8 @@ const correctedServices = new Set([
   'js/services/assignmentService.js',
   'js/services/leaveService.js',
   'js/services/midTermMarksService.js',
-  'js/services/masterTimetableService.js'
+  'js/services/masterTimetableService.js',
+  'js/services/libraryService.js'
 ])
 const verifiedCorrected = []
 for (const file of files) {
@@ -79,6 +80,12 @@ for (const file of files) {
       assert.match(distSource, /HolidayService\.clearCache/)
     } else if (file === 'js/services/holidayService.js') {
       assert.match(distSource, /clearCache\s*\(\)/)
+    } else if (file === 'js/services/libraryService.js') {
+      assert.match(distSource, /async getMembers\s*\(/)
+      assert.match(distSource, /async recordFinePayment\s*\(/)
+      assert.match(distSource, /async getReportData\s*\(/)
+      assert.match(distSource, /async createReservation\s*\(/)
+      assert.match(distSource, /async deleteBook\s*\(/)
     } else if (
       file === 'js/services/classService.js' ||
       file === 'js/services/learningService.js' ||

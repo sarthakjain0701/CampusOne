@@ -9,6 +9,10 @@ function createPage({refresh}:PageActions) {
   dispose(){clearTimeout(this.timeout)},
   transactions: [] as DocumentFields[],
   fines: [] as DocumentFields[],
+  reservations: [] as DocumentFields[],
+  catalogBooks: [] as DocumentFields[],
+  catalogSearch: '',
+  savingReservation: false,
   errorMessage: null as string | null,
 
   enter() {
@@ -45,14 +49,18 @@ function createPage({refresh}:PageActions) {
         db.collection('libraryFines').where('userId', '==', studentId).get().then(snap => {
           if (!snap.empty) return snap;
           return userEmail ? db.collection('libraryFines').where('memberEmail', '==', userEmail).get() : snap;
-        })
+        }),
+        LibraryService.getMemberReservations(userEmail, user.uid || studentId).catch(() => []),
+        LibraryService.getBooks(50).catch(() => ({ books: [] as DocumentFields[] }))
       ]);
 
       const timeoutPromise = new Promise<never>((_, reject) => {this.timeout=setTimeout(() => reject(new Error('Request timed out after 8 seconds')), 8000)});
-      const [transSnapshot, fineSnapshot] = await Promise.race([fetchPromise, timeoutPromise]);
+      const [transSnapshot, fineSnapshot, reservations, catalogRes] = await Promise.race([fetchPromise, timeoutPromise]);
 
       this.transactions = transSnapshot.docs.map(d => ({ id: d.id, ...d.data() }));
       this.fines = fineSnapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      this.reservations = reservations || [];
+      this.catalogBooks = ((catalogRes && catalogRes.books) || []).filter(b => String(b.status || 'ACTIVE').toUpperCase() === 'ACTIVE');
     } catch (err) {
       console.error("LibraryView fetch error:", err);
       this.errorMessage = message(err) || "Failed to load library records.";
@@ -68,6 +76,47 @@ function createPage({refresh}:PageActions) {
     this.errorMessage = null;
     refresh();
     this.enter();
+  },
+
+  async reserveBook(bookId: string) {
+    const user = authService.getCurrentUser();
+    if (!user || this.savingReservation) return;
+    const role = String(user.role || '').toUpperCase();
+    if (!['STUDENT', 'FACULTY', 'LAB_ASSISTANT'].includes(role)) {
+      UIService.showToast('Please ask the Librarian to place a reservation for this account.', 'info');
+      return;
+    }
+    this.savingReservation = true;
+    try {
+      await LibraryService.createReservation(bookId, {
+        memberEmail: user.email,
+        userId: user.uid || user.id,
+        memberName: user.name || user.email,
+        memberRole: user.role
+      });
+      UIService.showToast('Book reservation requested!', 'success');
+      this.loading = true;
+      refresh();
+      await this.fetchData();
+    } catch (err) {
+      UIService.showToast(message(err) || 'Could not reserve book.', 'danger');
+    } finally {
+      this.savingReservation = false;
+    }
+  },
+
+  cancelMyReservation(reservationId: string) {
+    UIService.showConfirm('Cancel Reservation', 'Cancel this book reservation request?', async () => {
+      try {
+        await LibraryService.cancelReservation(reservationId, 'Cancelled by student');
+        UIService.showToast('Reservation cancelled.', 'info');
+        this.loading = true;
+        refresh();
+        await this.fetchData();
+      } catch (err) {
+        UIService.showToast(message(err) || 'Failed to cancel reservation.', 'danger');
+      }
+    });
   },
 
   content() {
@@ -207,6 +256,89 @@ function createPage({refresh}:PageActions) {
               </tbody>
             </table>
           </div></>)}
+      </div>
+
+      <div className="card" style={{marginBottom: "1.25rem"}}>
+        <div className="card-header" style={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
+          <h3 className="card-title"><Icon name="calendar-clock" /> My Reservations ({this.reservations.length})</h3>
+        </div>
+        {this.reservations.length === 0 ? (
+          <div style={{padding: "1.5rem", textAlign: "center", color: "var(--color-text-muted)"}}>You have no book reservations.</div>
+        ) : (
+          <div className="table-responsive">
+            <table className="data-table">
+              <thead><tr><th>Book</th><th>Requested</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                {this.reservations.map(r => {
+                  const st = String(r.status || 'PENDING').toUpperCase();
+                  return (
+                    <tr key={String(r.id)}>
+                      <td><strong>{String(r.bookTitle || 'Untitled')}</strong></td>
+                      <td>{r.createdAt ? new Date(String(r.createdAt)).toLocaleDateString('en-IN') : '-'}</td>
+                      <td><span className={`status-badge ${st === 'READY' || st === 'FULFILLED' ? 'present' : st === 'CANCELLED' ? 'danger' : 'warning'}`}>{st}</span></td>
+                      <td>
+                        {(st === 'PENDING' || st === 'READY') ? (
+                          <button type="button" className="btn-xs btn-secondary" style={{color: "var(--color-danger)"}} onClick={() => this.cancelMyReservation(String(r.id))}>Cancel</button>
+                        ) : '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <div className="card">
+        <div className="card-header" style={{display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem"}}>
+          <h3 className="card-title"><Icon name="library" /> Browse &amp; Reserve Books</h3>
+          <input
+            type="search"
+            className="form-input"
+            style={{width: "240px"}}
+            placeholder="Filter catalog by title or author..."
+            value={this.catalogSearch}
+            onInput={e => { this.catalogSearch = e.currentTarget.value; refresh(); }}
+          />
+        </div>
+        {(() => {
+          const q = this.catalogSearch.trim().toLowerCase();
+          const list = q
+            ? this.catalogBooks.filter(b => [b.title, b.author, b.category, b.isbn].filter(Boolean).join(' ').toLowerCase().includes(q))
+            : this.catalogBooks;
+          const activeResBookIds = new Set(this.reservations.filter(r => r.status === 'PENDING' || r.status === 'READY').map(r => String(r.bookId)));
+          if (list.length === 0) {
+            return <div style={{padding: "1.5rem", textAlign: "center", color: "var(--color-text-muted)"}}>No matching books found in catalog.</div>;
+          }
+          return (
+            <div className="table-responsive">
+              <table className="data-table">
+                <thead><tr><th>Title</th><th>Author</th><th>Category</th><th>Available</th><th>Action</th></tr></thead>
+                <tbody>
+                  {list.slice(0, 25).map(b => {
+                    const reserved = activeResBookIds.has(String(b.id));
+                    return (
+                      <tr key={String(b.id)}>
+                        <td><strong>{String(b.title)}</strong><br /><small style={{color: "var(--color-text-muted)"}}>ISBN: {String(b.isbn || 'N/A')}</small></td>
+                        <td>{String(b.author || '-')}</td>
+                        <td>{String(b.category || 'General')}</td>
+                        <td><strong style={{color: Number(b.availableCopies || 0) > 0 ? 'var(--color-success)' : 'var(--color-danger)'}}>{Number(b.availableCopies || 0)}</strong> / {Number(b.totalCopies || 0)}</td>
+                        <td>
+                          {reserved ? (
+                            <span className="status-badge warning">Reserved</span>
+                          ) : (
+                            <button type="button" className="btn-xs btn-primary" disabled={this.savingReservation} onClick={() => void this.reserveBook(String(b.id))}>Reserve</button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          );
+        })()}
       </div></>);
   }
 

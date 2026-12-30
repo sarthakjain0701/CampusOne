@@ -25,6 +25,15 @@ Run `node --test tests/phase1.mjs` and `node tests/phase1-staff.mjs` for the cur
 | L04 Lifecycle & timers | FIXED AND VERIFIED | Cleared un-disposed 10s `Promise.race` timeout handles in `.finally()` across `ExamFormView.tsx`, `ExamResultsView.tsx`, `HallTicketView.tsx`, and `TimetableView.tsx`; verified 50-cycle `RealtimeSyncService` navigation/logout cleanup with 0 leaked listeners. |
 | L05 Action-level coverage | PARTIALLY RESOLVED | Added `tests/phase2.mjs` (5/5 action-level & lifecycle suites) covering DataStore, logout cache clear, AcademicYear, L03 audit, 50-cycle listener cleanup, timer cleanup, class creation, duplicate result check, LMS metadata-only guard, quiz answer stripping, leave holiday dedupe, and library fine calculation. Full live UI matrix for remaining F01–F10 workflows reserved for Phase 3. |
 
+## Development Phase 3 Final Continuation checkpoint (F01–F10)
+
+- **F01, F02, F03, F05, F07, F08:** `IMPLEMENTED AND VERIFIED` locally & against `demo-campusone` Firestore Emulator (`37/37` checks in `tests/phase3_emulator.mjs`, `10/10` in `tests/phase3.mjs`).
+- **F04 (Book Reservations):** `IMPLEMENTED AND VERIFIED` locally for `STUDENT`, `FACULTY`, `LAB_ASSISTANT`, `LIBRARIAN`, `ADMIN` (FIFO, max 3 active/member, 48h `READY` hold expiry reconciled on queue reads). Background auto-expiry awaits Worker cron deployment.
+- **F06 (Assignment Submission):** `IMPLEMENTED WITH DOCUMENTED LIMITATIONS` (text submissions + validated HTTPS attachment links ≤ 10 MB, zero Base64). Direct binary upload requires Cloud Storage (Blaze for post-Oct 2024 default buckets) or Cloudflare R2.
+- **F09 (Quiz Auto-Submit):** `IMPLEMENTED WITH DOCUMENTED LIMITATIONS` (client timer + Worker `/api/quiz/start`, `/api/quiz/draft`, `/api/quiz/submit`, `finalizeExpiredQuizAttempts` verified in `tests/phase3_worker_quiz.mjs` `2/2` + `quizAttempts` rules). Live closed-browser finalization awaits Worker deployment; unsaved offline answers cannot be recovered.
+- **F10 (Global Search):** `IMPLEMENTED WITH DOCUMENTED LIMITATIONS` (normalized lowercase prefix matching + legacy fallback, enrollment/roll/assignment/course/book/faculty/student search, dry-run backfill `tests/backfill_search_fields.mjs`). Prefix matching only (no full-text index).
+- **Windows Browser Port Blocker:** **FIXED AND VERIFIED** — `tests/migration/browser.cjs` now uses OS-assigned free loopback ports (`CAMPUS_BROWSER_PORT` override supported); full 5-role Chromium suite exited `0`.
+
 Evidence paths below start at tests/migration/node_modules/.runtime/results/phase4/phase34. A refers to a migration regression, B to an inherited defect, C to normal variation, D to a test problem, E to a live integration and F to an open discrepancy. Severity describes impact independently of origin and resolution.
 
 ## A01 · Medium · corrected and retested

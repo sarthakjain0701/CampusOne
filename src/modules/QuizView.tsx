@@ -1,5 +1,13 @@
 import {Fragment, useLayoutEffect} from 'react'
 import { usePage, message } from './usePage'
+import {
+  loadAttemptState,
+  saveAttemptState,
+  clearAttemptState,
+  computeRemainingTime,
+  formatCountdown,
+  type PersistedQuizAttempt
+} from '../utils/quizAttemptStorage'
 
 import type {PageActions} from './usePage'
 type Draft={id:string;prompt:string;type:string;options:string[];correctOptionIndex:number;marks:string|number}
@@ -7,6 +15,14 @@ function createQuizState() {
   return {
     loading: false,
     submitting:false,
+    inFlightSubmit: null as Promise<void> | null,
+    autoSubmitTriggered: false,
+    pendingRetry: false,
+    submitModeLabel: null as 'MANUAL' | 'AUTO' | null,
+    attemptStartedAtMs: null as number | null,
+    attemptDurationMinutes: 30,
+    attemptRemainingMs: null as number | null,
+    attemptExpiredReason: null as 'DURATION' | 'DEADLINE' | null,
     error: null as string|null,
     mode: 'list' as 'list' | 'create' | 'edit' | 'attempt' | 'submissions' | 'result',
     quizzes: [] as DocumentFields[],
@@ -384,6 +400,8 @@ function createPage({refresh,active}:PageActions) {
           const expired = QuizService.isQuizExpired(q, nowMs);
           const deadlineText = q.deadlineIstDisplay || QuizService.formatDeadlineIst(q.deadlineEpochMs);
           const remaining = QuizService.getTimeRemainingLabel(q, nowMs);
+          const curUser = this._getCurrentUser();
+          const savedAttempt = (!sub && curUser) ? loadAttemptState(String(curUser.uid || curUser.id || ''), q.quizId) : null;
 
           let actionHtml:React.ReactNode = '';
           let statusPill:React.ReactNode = '';
@@ -396,8 +414,8 @@ function createPage({refresh,active}:PageActions) {
             statusPill = (<Fragment key={q.quizId}><span className="badge" style={{background: "#FEE2E2", color: "#991B1B", fontWeight: "700"}}>QUIZ IS OVER</span></Fragment>);
             actionHtml = (<Fragment key={q.quizId}><span style={{fontWeight: "700", color: "#991B1B", fontSize: "13px"}}>QUIZ IS OVER</span></Fragment>);
           } else {
-            statusPill = (<Fragment key={q.quizId}><span className="badge" style={{background: "#FEF3C7", color: "#92400E"}}>{this.display(remaining)}</span></Fragment>);
-            actionHtml = (<Fragment key={q.quizId}><button type="button" className="btn btn-primary" data-action="QuizView.startAttempt" onClick={() => { this.startAttempt(this.display(q.quizId)) }}>Attempt Quiz</button></Fragment>);
+            statusPill = (<Fragment key={q.quizId}><span className="badge" style={{background: savedAttempt ? "#DBEAFE" : "#FEF3C7", color: savedAttempt ? "#1E40AF" : "#92400E"}}>{savedAttempt ? 'IN PROGRESS' : this.display(remaining)}</span></Fragment>);
+            actionHtml = (<Fragment key={q.quizId}><button type="button" className="btn btn-primary" data-action="QuizView.startAttempt" onClick={() => { this.startAttempt(this.display(q.quizId)) }}>{savedAttempt ? 'Resume Attempt' : 'Attempt Quiz'}</button></Fragment>);
           }
 
           return (<Fragment key={q.quizId}><div className="card" style={{padding: "18px", display: "flex", flexDirection: "column", gap: "10px"}}>
@@ -433,8 +451,19 @@ function createPage({refresh,active}:PageActions) {
   },
 
   _renderStudentAttempt(quiz:DocumentFields) {
-    const expired = QuizService.isQuizExpired(quiz);
-    if (expired) {
+    const nowMs = QuizService.getAuthoritativeNowMs();
+    const startedAt = this.state.attemptStartedAtMs || nowMs;
+    const durationMin = Math.max(1, Number(quiz.durationMinutes) || this.state.attemptDurationMinutes || 30);
+    const timeInfo = computeRemainingTime({
+      startedAtEpochMs: startedAt,
+      durationMinutes: durationMin,
+      deadlineEpochMs: Number(quiz.deadlineEpochMs),
+      nowEpochMs: nowMs
+    });
+    const isLocked = this.state.submitting || timeInfo.expired;
+    const deadlineExpired = nowMs >= Number(quiz.deadlineEpochMs);
+
+    if (deadlineExpired && !this.state.submitting && !this.state.pendingRetry) {
       return (<><div className="card" style={{padding: "32px", textAlign: "center"}}>
           <h2 style={{color: "#991B1B", margin: "0 0 8px"}}>QUIZ IS OVER</h2>
           <p style={{color: "var(--text-muted)", margin: "0 0 16px"}}>The deadline ({this.display(quiz.deadlineIstDisplay || '')}) has passed. Submissions are closed.</p>
@@ -442,31 +471,51 @@ function createPage({refresh,active}:PageActions) {
         </div></>);
     }
 
+    const countdownText = formatCountdown(timeInfo.remainingMs);
+    const urgent = timeInfo.remainingMs <= 120_000;
+    const critical = timeInfo.remainingMs <= 30_000;
+    const timerBg = critical ? '#FEE2E2' : urgent ? '#FEF3C7' : '#EFF6FF';
+    const timerColor = critical ? '#991B1B' : urgent ? '#92400E' : '#1E40AF';
+
     const qHtml = (quiz.questions || []).map((q:Draft, idx:number) => (<Fragment key={q.id}><div className="card" style={{padding: "16px", marginBottom: "12px"}}>
         <div style={{display: "flex", justifyContent: "space-between", marginBottom: "8px"}}>
           <strong>Q{idx + 1}. {this.display(q.prompt)}</strong>
           <span style={{fontSize: "12px", color: "var(--text-muted)"}}>{this.display(q.marks)} mark(s)</span>
         </div>
         <div style={{display: "flex", flexDirection: "column", gap: "6px"}}>
-          {(q.options || []).map((opt, oi) => (<Fragment key={oi}><label style={{display: "flex", alignItems: "center", gap: "8px", padding: "8px 10px", border: "1px solid var(--border-color, #E2E8F0)", borderRadius: "6px", cursor: "pointer"}}>
-              <input type="radio" name={`q_${this.display(q.id)}`} defaultValue={oi} defaultChecked={(this.state.attemptAnswers[q.id] === oi)} onChange={() => { this.selectAnswer(this.display(q.id), oi) }} />
+          {(q.options || []).map((opt, oi) => (<Fragment key={oi}><label style={{display: "flex", alignItems: "center", gap: "8px", padding: "8px 10px", border: "1px solid var(--border-color, #E2E8F0)", borderRadius: "6px", cursor: isLocked ? "not-allowed" : "pointer", opacity: isLocked ? 0.7 : 1}}>
+              <input type="radio" name={`q_${this.display(q.id)}`} value={oi} checked={this.state.attemptAnswers[q.id] === oi} disabled={isLocked} onChange={() => { this.selectAnswer(this.display(q.id), oi) }} />
               <span>{this.display(opt)}</span>
             </label></Fragment>))}
         </div>
       </div></Fragment>));
 
     return (<><div>
-        <div className="card" style={{padding: "16px 20px", marginBottom: "16px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px"}}>
+        <div className="card" style={{padding: "16px 20px", marginBottom: "16px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px"}}>
           <div>
             <h2 style={{margin: "0", fontSize: "18px"}}>{this.display(quiz.title)}</h2>
-            <div style={{fontSize: "12px", color: "var(--text-muted)"}}>Deadline: <strong>{this.display(quiz.deadlineIstDisplay || '')}</strong> &middot; {this.display(QuizService.getTimeRemainingLabel(quiz))}</div>
+            <div style={{fontSize: "12px", color: "var(--text-muted)"}}>Deadline: <strong>{this.display(quiz.deadlineIstDisplay || '')}</strong> &middot; Duration: {durationMin} min &middot; Answers auto-saved locally</div>
           </div>
-          <button type="button" className="btn btn-secondary" data-action="QuizView.backToList" onClick={() => { this.backToList() }}>&larr; Cancel</button>
+          <div style={{display: "flex", alignItems: "center", gap: "10px"}}>
+            <span role="timer" aria-live={urgent ? "assertive" : "off"} style={{padding: "6px 12px", borderRadius: "8px", fontWeight: "800", fontVariantNumeric: "tabular-nums", background: timerBg, color: timerColor}}>
+              {timeInfo.expired ? 'TIME UP' : `Time Left: ${countdownText}`}
+            </span>
+            <button type="button" className="btn btn-secondary" disabled={this.state.submitting} data-action="QuizView.backToList" onClick={() => { this.backToList() }}>&larr; Back</button>
+          </div>
+        </div>
+        {this.state.pendingRetry ? (
+          <div className="card" style={{padding: "12px 16px", marginBottom: "12px", borderLeft: "4px solid #D97706", background: "#FFFBEB", color: "#92400E", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px"}}>
+            <span>Connection issue: your answers are preserved locally. Retry before the authoritative deadline.</span>
+            <button type="button" className="btn btn-primary" disabled={this.state.submitting || deadlineExpired} onClick={() => { void this.submitAttempt(this.state.submitModeLabel || 'AUTO') }}>Retry Submission</button>
+          </div>
+        ) : ''}
+        <div style={{fontSize: "12px", color: "var(--text-muted)", marginBottom: "10px"}}>
+          When time expires, this tab automatically submits your saved answers using server-validated timestamps. Keep this tab open until confirmation; closed-browser or offline finalization requires backend support.
         </div>
         {qHtml}
         <div style={{display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "16px"}}>
-          <button type="button" className="btn btn-secondary" data-action="QuizView.backToList" onClick={() => { this.backToList() }}>Cancel</button>
-          <button type="button" className="btn btn-primary" data-action="QuizView.submitAttempt" onClick={() => { this.submitAttempt() }}>Submit Quiz</button>
+          <button type="button" className="btn btn-secondary" disabled={this.state.submitting} data-action="QuizView.backToList" onClick={() => { this.backToList() }}>Back</button>
+          <button type="button" className="btn btn-primary" disabled={this.state.submitting || (deadlineExpired && !this.state.pendingRetry)} data-action="QuizView.submitAttempt" onClick={() => { void this.submitAttempt('MANUAL') }}>{this.state.submitting ? 'Submitting...' : 'Submit Quiz'}</button>
         </div>
       </div></>);
   },
@@ -636,6 +685,27 @@ function createPage({refresh,active}:PageActions) {
     if (state === this.state) this._rerender();
   },
 
+  _persistCurrentAttempt() {
+    const user = this._getCurrentUser();
+    const quiz = this.state.activeQuiz;
+    if (!user || !quiz || !this.state.attemptStartedAtMs) return;
+    const uid = String(user.uid || user.id || '');
+    if (!uid) return;
+    const record: PersistedQuizAttempt = {
+      quizId: quiz.quizId,
+      uid,
+      quizVersion: Number(quiz.version) || 1,
+      startedAtEpochMs: this.state.attemptStartedAtMs,
+      durationMinutes: this.state.attemptDurationMinutes,
+      deadlineEpochMs: Number(quiz.deadlineEpochMs),
+      answers: { ...this.state.attemptAnswers },
+      pendingRetry: this.state.pendingRetry,
+      lastError: this.state.error,
+      updatedAtEpochMs: Date.now()
+    };
+    saveAttemptState(record);
+  },
+
   startAttempt(quizId:string) {
     const quiz = this.state.quizzes.find(q => q.quizId === quizId);
     if (!quiz) return;
@@ -648,36 +718,148 @@ function createPage({refresh,active}:PageActions) {
       this._rerender();
       return;
     }
+    const user = this._getCurrentUser();
+    const uid = user ? String(user.uid || user.id || '') : '';
+    const saved = uid ? loadAttemptState(uid, quizId) : null;
+    const nowMs = QuizService.getAuthoritativeNowMs();
+    const durationMin = Math.max(1, Number(quiz.durationMinutes) || 30);
+
     this.state.activeQuiz = quiz;
-    this.state.attemptAnswers = {};
+    this.state.error = null;
+    this.state.autoSubmitTriggered = false;
+    this.state.pendingRetry = Boolean(saved && saved.pendingRetry);
+    this.state.attemptDurationMinutes = durationMin;
+    if (saved && Number(saved.quizVersion) === (Number(quiz.version) || 1)) {
+      this.state.attemptStartedAtMs = saved.startedAtEpochMs;
+      this.state.attemptAnswers = { ...saved.answers };
+    } else {
+      this.state.attemptStartedAtMs = nowMs;
+      this.state.attemptAnswers = {};
+    }
+    this.state.attemptRemainingMs = computeRemainingTime({
+      startedAtEpochMs: this.state.attemptStartedAtMs,
+      durationMinutes: durationMin,
+      deadlineEpochMs: Number(quiz.deadlineEpochMs),
+      nowEpochMs: nowMs
+    }).remainingMs;
     this.state.mode = 'attempt';
+    this._persistCurrentAttempt();
     this._rerender();
+
+    // Sync trusted server-authoritative start time & draft when Worker URL is configured.
+    void this._syncWorkerAttempt('start', quizId);
+  },
+
+  async _syncWorkerAttempt(kind: 'start' | 'draft', quizId: string) {
+    const workerUrl = window.PAMS_CONFIG && window.PAMS_CONFIG.QUIZ_WORKER_URL;
+    if (!workerUrl || !window.firebase || !firebase.auth || !firebase.auth().currentUser) return;
+    try {
+      const token = await firebase.auth().currentUser!.getIdToken();
+      const resp = await fetch(`${String(workerUrl).replace(/\/$/, '')}/api/quiz/${kind}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify(kind === 'start' ? { quizId } : { quizId, answers: this.state.attemptAnswers })
+      });
+      if (!resp.ok) return;
+      const body = await resp.json().catch(() => null);
+      if (kind === 'start' && body && typeof body.startedAtEpochMs === 'number' && this.state.activeQuiz?.quizId === quizId) {
+        this.state.attemptStartedAtMs = body.startedAtEpochMs;
+        if (body.draftAnswers && typeof body.draftAnswers === 'object') {
+          this.state.attemptAnswers = { ...body.draftAnswers, ...this.state.attemptAnswers };
+        }
+        this._persistCurrentAttempt();
+        this._rerender();
+      }
+    } catch {
+      // Non-fatal: local draft remains active; server enforces deadline on submit/finalize.
+    }
   },
 
   selectAnswer(qId:string, optIdx:number) {
+    if (this.state.submitting) return;
     this.state.attemptAnswers[qId] = Number(optIdx);
+    this._persistCurrentAttempt();
+    this._rerender();
+    if (this.state.activeQuiz) {
+      void this._syncWorkerAttempt('draft', this.state.activeQuiz.quizId);
+    }
   },
 
-  async submitAttempt() {
+  reconcileAttemptTimer() {
     const state = this.state;
-    if (!state.activeQuiz || state.submitting || state.mode!=='attempt') return;
-    const quizId=state.activeQuiz.quizId
-    state.submitting=true
-    try {
-      const res = await QuizService.submitQuizAttempt(
-        state.activeQuiz.quizId,
-        state.attemptAnswers
-      );
-      if (state !== session || state.activeQuiz?.quizId!==quizId) return;
-      state.submissionsMap[quizId] = res;
-      state.activeSubmission = res;
-      state.mode = 'result';
-      if (active() && window.UIService) UIService.showToast('Quiz submitted successfully.', 'success');
-      this._rerender();
-    } catch (err) {
-      state.error = message(err) || 'Submission failed.';
-      if (state === this.state) this._rerender();
-    } finally {state.submitting=false}
+    if (state !== session || state.mode !== 'attempt' || !state.activeQuiz || !state.attemptStartedAtMs) return;
+    const info = computeRemainingTime({
+      startedAtEpochMs: state.attemptStartedAtMs,
+      durationMinutes: state.attemptDurationMinutes,
+      deadlineEpochMs: Number(state.activeQuiz.deadlineEpochMs),
+      nowEpochMs: QuizService.getAuthoritativeNowMs()
+    });
+    state.attemptRemainingMs = info.remainingMs;
+    state.attemptExpiredReason = info.expiredReason;
+    if (info.expired && !state.autoSubmitTriggered && !state.submitting && !state.inFlightSubmit) {
+      state.autoSubmitTriggered = true;
+      void this.submitAttempt('AUTO');
+      return;
+    }
+    this._rerender();
+  },
+
+  async submitAttempt(trigger: 'MANUAL' | 'AUTO' = 'MANUAL') {
+    const state = this.state;
+    if (!state.activeQuiz || state.mode !== 'attempt') return;
+    // Atomic single-flight guard: prevents manual click + auto-submit racing into duplicate submissions.
+    if (state.inFlightSubmit) return state.inFlightSubmit;
+    if (state.submitting) return;
+
+    const quizId = state.activeQuiz.quizId;
+    const user = this._getCurrentUser();
+    const uid = user ? String(user.uid || user.id || '') : '';
+    state.submitting = true;
+    state.submitModeLabel = trigger;
+    state.error = null;
+    this._rerender();
+
+    const task = (async () => {
+      try {
+        const res = await QuizService.submitQuizAttempt(
+          quizId,
+          state.attemptAnswers
+        );
+        if (state !== session || state.activeQuiz?.quizId !== quizId) return;
+        if (uid) clearAttemptState(uid, quizId);
+        state.submissionsMap[quizId] = res;
+        state.activeSubmission = res;
+        state.pendingRetry = false;
+        state.autoSubmitTriggered = false;
+        state.attemptStartedAtMs = null;
+        state.attemptRemainingMs = null;
+        state.mode = 'result';
+        if (active() && window.UIService) {
+          UIService.showToast(trigger === 'AUTO' ? 'Time expired — quiz submitted automatically.' : 'Quiz submitted successfully.', 'success');
+        }
+        this._rerender();
+      } catch (err) {
+        const msg = message(err) || 'Submission failed.';
+        const isAlreadyOrExpired = /already submitted|QUIZ IS OVER|deadline has passed/i.test(msg);
+        if (isAlreadyOrExpired) {
+          state.pendingRetry = false;
+          if (uid) clearAttemptState(uid, quizId);
+          state.error = msg;
+        } else {
+          // Network or transient error: preserve answers locally for safe retry before deadline.
+          state.pendingRetry = true;
+          state.error = `${msg} Your answers remain saved locally.`;
+          this._persistCurrentAttempt();
+        }
+        if (state === this.state) this._rerender();
+      } finally {
+        state.submitting = false;
+        state.inFlightSubmit = null;
+      }
+    })();
+
+    state.inFlightSubmit = task;
+    return task;
   },
 
   openStudentResult(quizId:string) {
@@ -693,6 +875,10 @@ function createPage({refresh,active}:PageActions) {
     this.state.activeQuiz = null;
     this.state.activeSubmission = null;
     this.state.editingQuizId = null;
+    this.state.attemptStartedAtMs = null;
+    this.state.attemptRemainingMs = null;
+    this.state.autoSubmitTriggered = false;
+    this.state.pendingRetry = false;
     this.state.error = null;
     this._rerender();
   }
@@ -707,7 +893,36 @@ export function QuizView() {
   const {model}=usePage(createPage)
   useLayoutEffect(()=>{
     current=model
-    return ()=>{if(current===model)current=undefined}
+    const timer = window.setInterval(()=>{
+      if (current === model && model.state.mode === 'attempt') {
+        model.reconcileAttemptTimer()
+      }
+    }, 1000)
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible' && current === model && model.state.mode === 'attempt') {
+        model.reconcileAttemptTimer()
+      }
+    }
+    const onFocus = () => {
+      if (current === model && model.state.mode === 'attempt') {
+        model.reconcileAttemptTimer()
+      }
+    }
+    const onOnline = () => {
+      if (current === model && model.state.mode === 'attempt' && model.state.pendingRetry && !model.state.submitting) {
+        void model.submitAttempt(model.state.submitModeLabel || 'AUTO')
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    window.addEventListener('focus', onFocus)
+    window.addEventListener('online', onOnline)
+    return ()=>{
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
+      window.removeEventListener('focus', onFocus)
+      window.removeEventListener('online', onOnline)
+      if(current===model)current=undefined
+    }
   },[model])
   return model.content()
 }

@@ -4,6 +4,7 @@ import { openReactModal } from '../ui/Overlays'
 import { router } from '../routing/router'
 import { input, message } from './usePage'
 import { useLayoutEffect } from 'react'
+import { StudentAssignmentPanel, FacultyAssignmentReviewPanel } from './AssignmentSubmissionModal'
 
 import type {Screen} from '../routing/router'
 type PageInfo={total:number;totalPages:number;items:DocumentFields[];startIdx:number;endIdx:number}
@@ -428,6 +429,11 @@ function createLearning() {
       const pageInfo = this._paginateList(filtered);
 
       bodyHtml = <>
+        {this.lmsSection === 'assignments' ? (
+          <div style={{background: "#EFF6FF", border: "1px solid #BFDBFE", borderRadius: "10px", padding: "0.7rem 1rem", marginBottom: "1rem", fontSize: "0.82rem", color: "#1E40AF"}}>
+            <strong>Assignment Submissions Active:</strong> Click <strong>Submit / View</strong> on any assignment to submit text or an HTTPS attachment link (PDF/DOCX/image metadata), view version history, and read published faculty feedback. Binary uploads require Blaze Cloud Storage or R2.
+          </div>
+        ) : ''}
         {this._renderFilterBarHtml({
           placeholder,
           showSubjectFilter: true,
@@ -570,9 +576,15 @@ function createLearning() {
           <button type="button" className="btn-primary btn-sm" style={{flex: "1", justifyContent: "center"}} data-action="DigitalLearningView.downloadResource" onClick={() => { this.downloadResource(this.display(resource.id)) }}>
             <Icon name="download" style={{width: "14px", height: "14px"}} aria-hidden="true" /> Download
           </button>
-          <button type="button" className="btn-secondary btn-sm" data-action="DigitalLearningView.toggleReviewed" onClick={() => { this.toggleReviewed(this.display(resource.id)) }} aria-pressed={isReviewed ? 'true' : 'false'}>
-            {isReviewed ? 'Reviewed ✓' : 'Mark Done'}
-          </button>
+          {resource.resourceType === 'ASSIGNMENT' ? (
+            <button type="button" className="btn-primary btn-sm" style={{width: "100%", justifyContent: "center"}} onClick={() => { this.openAssignmentSubmissionModal(resource) }}>
+              <Icon name="send" style={{width: "14px", height: "14px"}} aria-hidden="true" /> Submit / View Work
+            </button>
+          ) : (
+            <button type="button" className="btn-secondary btn-sm" data-action="DigitalLearningView.toggleReviewed" onClick={() => { this.toggleReviewed(this.display(resource.id)) }} aria-pressed={isReviewed ? 'true' : 'false'}>
+              {isReviewed ? 'Reviewed ✓' : 'Mark Done'}
+            </button>
+          )}
         </div>
       </article></>);
   },
@@ -650,6 +662,9 @@ function createLearning() {
                       <td>{this.display(r.uploadedAt)}</td>
                       <td><span className="status-badge">{this.display(r.status)}</span></td>
                       <td>
+                        {r.resourceType === 'ASSIGNMENT' ? (
+                          <button type="button" className="btn-xs btn-primary" style={{marginRight: "4px"}} onClick={() => { this.openFacultyAssignmentReview(r) }}>Review</button>
+                        ) : null}
                         <button type="button" className="btn-icon" title="Edit" data-action="DigitalLearningView.openEditModal" onClick={() => { this.openEditModal(this.display(r.id)) }}><Icon name="edit-2" /></button>
                         <button type="button" className="btn-icon" style={{color: "var(--color-danger)"}} title="Delete" data-action="DigitalLearningView.deleteResource" onClick={() => { this.deleteResource(this.display(r.id)) }}><Icon name="trash-2" /></button>
                       </td>
@@ -841,6 +856,22 @@ function createLearning() {
     const nowReviewed = LearningResourceService.toggleResourceReviewed(resourceId, user);
     UIService.showToast(nowReviewed ? 'Marked as reviewed in Learning Progress.' : 'Unmarked from Learning Progress.', 'info');
     refresh();
+  },
+
+  openAssignmentSubmissionModal(assignment: DocumentFields) {
+    openReactModal(
+      `ASSIGNMENT — ${this.display(assignment.title || 'Submission')}`,
+      <StudentAssignmentPanel assignment={assignment} onClose={() => UIService.closeModal()} />,
+      []
+    );
+  },
+
+  openFacultyAssignmentReview(assignment: DocumentFields) {
+    openReactModal(
+      `SUBMISSIONS — ${this.display(assignment.title || 'Review')}`,
+      <FacultyAssignmentReviewPanel assignment={assignment} onClose={() => UIService.closeModal()} />,
+      []
+    );
   },
 
   async openResourceModal(resourceId:string) {

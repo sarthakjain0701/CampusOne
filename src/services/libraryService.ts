@@ -220,8 +220,787 @@ const LibraryService = {
 
   async updateBook(bookId: string, updates: DocumentFields) {
     const db = this._getDb();
-    const payload: DocumentFields = { ...updates, updatedAt: new Date().toISOString() };
+    if (!bookId) throw new Error("Book ID is required.");
+    if (updates.title !== undefined && !String(updates.title).trim()) {
+      throw new Error("Book title cannot be empty.");
+    }
+    if (updates.author !== undefined && !String(updates.author).trim()) {
+      throw new Error("Book author cannot be empty.");
+    }
+    const sanitized: DocumentFields = { ...updates };
+    if (sanitized.title !== undefined) sanitized.title = String(sanitized.title).trim();
+    if (sanitized.author !== undefined) sanitized.author = String(sanitized.author).trim();
+    if (sanitized.isbn !== undefined) sanitized.isbn = String(sanitized.isbn).trim();
+    if (sanitized.publisher !== undefined) sanitized.publisher = String(sanitized.publisher).trim();
+    if (sanitized.category !== undefined) sanitized.category = String(sanitized.category).trim();
+    const payload: DocumentFields = { ...sanitized, updatedAt: new Date().toISOString() };
     await db.collection('libraryBooks').doc(bookId).update(payload);
+    return { id: bookId, ...payload };
+  },
+
+  async archiveBook(bookId: string) {
+    const db = this._getDb();
+    if (!bookId) throw new Error("Book ID is required.");
+    const now = new Date().toISOString();
+    await db.collection('libraryBooks').doc(bookId).update({
+      status: 'ARCHIVED',
+      archivedAt: now,
+      updatedAt: now
+    });
+    return { id: bookId, status: 'ARCHIVED', archivedAt: now };
+  },
+
+  async restoreBook(bookId: string) {
+    const db = this._getDb();
+    if (!bookId) throw new Error("Book ID is required.");
+    const now = new Date().toISOString();
+    await db.collection('libraryBooks').doc(bookId).update({
+      status: 'ACTIVE',
+      archivedAt: null,
+      updatedAt: now
+    });
+    return { id: bookId, status: 'ACTIVE' };
+  },
+
+  async getBookDependencies(bookId: string) {
+    const db = this._getDb();
+    if (!bookId) throw new Error("Book ID is required.");
+    const [txSnap, resSnap, fineSnap] = await Promise.all([
+      db.collection('libraryTransactions').where('bookId', '==', bookId).limit(100).get(),
+      db.collection('libraryReservations').where('bookId', '==', bookId).limit(100).get(),
+      db.collection('libraryFines').where('bookId', '==', bookId).limit(100).get()
+    ]);
+    const activeTransactions = txSnap.docs.filter(d => {
+      const s = String(d.data().status || '').toUpperCase();
+      return s === 'ISSUED' || s === 'OVERDUE';
+    }).length;
+    const totalTransactions = txSnap.size || txSnap.docs.length;
+    const activeReservations = resSnap.docs.filter(d => {
+      const s = String(d.data().status || '').toUpperCase();
+      return s === 'PENDING' || s === 'READY';
+    }).length;
+    const pendingFines = fineSnap.docs.filter(d => String(d.data().status || '').toUpperCase() === 'PENDING').length;
+    return {
+      activeTransactions,
+      totalTransactions,
+      activeReservations,
+      pendingFines,
+      canHardDelete: activeTransactions === 0 && activeReservations === 0 && pendingFines === 0 && totalTransactions === 0
+    };
+  },
+
+  async deleteBook(bookId: string) {
+    const db = this._getDb();
+    if (!bookId) throw new Error("Book ID is required.");
+    const bookRef = db.collection('libraryBooks').doc(bookId);
+    const bookDoc = await bookRef.get();
+    if (!bookDoc.exists) throw new Error("Book not found.");
+
+    const deps = await this.getBookDependencies(bookId);
+    if (!deps.canHardDelete) {
+      const reasons: string[] = [];
+      if (deps.activeTransactions > 0) reasons.push(`${deps.activeTransactions} active loan(s)`);
+      if (deps.activeReservations > 0) reasons.push(`${deps.activeReservations} active reservation(s)`);
+      if (deps.pendingFines > 0) reasons.push(`${deps.pendingFines} pending fine(s)`);
+      if (deps.totalTransactions > 0 && deps.activeTransactions === 0) {
+        reasons.push(`${deps.totalTransactions} historical transaction(s)`);
+      }
+      throw new Error(`Cannot permanently delete this book because it has ${reasons.join(', ')}. Archive it instead to preserve library records.`);
+    }
+
+    const copiesSnap = await db.collection('libraryBookCopies').where('bookId', '==', bookId).limit(500).get();
+    const batch = db.batch();
+    copiesSnap.docs.forEach(doc => {
+      batch.delete(doc.ref);
+    });
+    batch.delete(bookRef);
+    await batch.commit();
+    return { id: bookId, deletedCopies: copiesSnap.docs.length };
+  },
+
+  // ------------------------------------------------------------------------
+  // F01: MEMBERS (REUSES authorizedUsers & faculties — NO DUPLICATE RECORDS)
+  // ------------------------------------------------------------------------
+  async getMembers(limitPerRole = 150) {
+    const db = this._getDb();
+    const [stuSnap, facSnap, txSnap, fineSnap] = await Promise.all([
+      db.collection('authorizedUsers').limit(limitPerRole).get(),
+      db.collection('faculties').limit(limitPerRole).get(),
+      db.collection('libraryTransactions').where('status', 'in', ['ISSUED', 'OVERDUE']).limit(500).get(),
+      db.collection('libraryFines').where('status', '==', 'PENDING').limit(300).get()
+    ]);
+
+    const activeByKey = new Map<string, number>();
+    const bumpMap = (map: Map<string, number>, key: string, amt = 1) => {
+      const norm = String(key || '').toLowerCase().trim();
+      if (!norm) return;
+      map.set(norm, (map.get(norm) || 0) + amt);
+    };
+    txSnap.docs.forEach(d => {
+      const data = d.data();
+      const emailKey = String(data.memberEmail || '').toLowerCase().trim();
+      const uidKey = String(data.userId || '').toLowerCase().trim();
+      if (emailKey) bumpMap(activeByKey, emailKey, 1);
+      else if (uidKey) bumpMap(activeByKey, uidKey, 1);
+    });
+
+    const finesByKey = new Map<string, number>();
+    fineSnap.docs.forEach(d => {
+      const data = d.data();
+      const amt = Number(data.amount || 0);
+      const emailKey = String(data.memberEmail || '').toLowerCase().trim();
+      const uidKey = String(data.userId || '').toLowerCase().trim();
+      if (emailKey) bumpMap(finesByKey, emailKey, amt);
+      else if (uidKey) bumpMap(finesByKey, uidKey, amt);
+    });
+
+    const maxBooks = LibraryPolicy.MAX_BOOKS_PER_STUDENT;
+    const toMember = (doc: QueryDocument, fallbackRole: string): DocumentFields => {
+      const d = doc.data();
+      const email = String(d.email || doc.id || '').toLowerCase().trim();
+      const uid = String(d.uid || doc.id || '').trim();
+      const role = String(d.role || fallbackRole).toUpperCase();
+      const status = String(d.status || 'ACTIVE').toUpperCase();
+      const activeLoans = (activeByKey.get(email) || 0) + (uid.toLowerCase() !== email ? (activeByKey.get(uid.toLowerCase()) || 0) : 0);
+      const pendingFinesTotal = (finesByKey.get(email) || 0) + (uid.toLowerCase() !== email ? (finesByKey.get(uid.toLowerCase()) || 0) : 0);
+      const limit = role === 'STUDENT' ? maxBooks : null;
+      const eligibleToBorrow = status === 'ACTIVE' && (limit === null || activeLoans < limit);
+      return {
+        id: doc.id,
+        uid,
+        email,
+        name: String(d.name || email || doc.id),
+        role,
+        department: String(d.department || d.branch || 'General'),
+        semester: d.semester ?? d.currentSemester ?? null,
+        section: String(d.section || ''),
+        identifier: String(d.rollNumber || d.rollNo || d.registrationNumber || d.employeeId || ''),
+        accountStatus: status,
+        activeLoans,
+        borrowLimit: limit,
+        pendingFinesTotal: Math.round(pendingFinesTotal * 100) / 100,
+        eligibleToBorrow
+      };
+    };
+
+    const students = stuSnap.docs
+      .filter(d => String(d.data().role || 'STUDENT').toUpperCase() === 'STUDENT')
+      .map(d => toMember(d, 'STUDENT'));
+    const staff = facSnap.docs
+      .filter(d => String(d.data().role || 'FACULTY').toUpperCase() === 'FACULTY')
+      .map(d => toMember(d, 'FACULTY'));
+
+    return [...students, ...staff].toSorted((a, b) => String(a.name).localeCompare(String(b.name)));
+  },
+
+  async getMemberHistory(memberEmail: string, memberUid = '') {
+    const db = this._getDb();
+    const normEmail = String(memberEmail || '').toLowerCase().trim();
+    const normUid = String(memberUid || '').trim();
+    if (!normEmail && !normUid) return { transactions: [], fines: [], reservations: [] };
+
+    const dedupe = (snaps: Array<{ docs: QueryDocument[] }>): DocumentFields[] => {
+      const map = new Map<string, DocumentFields>();
+      snaps.forEach(s => s.docs.forEach(d => {
+        if (!map.has(d.id)) map.set(d.id, { id: d.id, ...d.data() });
+      }));
+      return Array.from(map.values());
+    };
+
+    const txQueries: Promise<{ docs: QueryDocument[] }>[] = [];
+    const fineQueries: Promise<{ docs: QueryDocument[] }>[] = [];
+    const resQueries: Promise<{ docs: QueryDocument[] }>[] = [];
+    if (normEmail) {
+      txQueries.push(db.collection('libraryTransactions').where('memberEmail', '==', normEmail).limit(100).get());
+      txQueries.push(db.collection('libraryTransactions').where('userId', '==', normEmail).limit(100).get());
+      fineQueries.push(db.collection('libraryFines').where('memberEmail', '==', normEmail).limit(100).get());
+      fineQueries.push(db.collection('libraryFines').where('userId', '==', normEmail).limit(100).get());
+      resQueries.push(db.collection('libraryReservations').where('memberEmail', '==', normEmail).limit(100).get());
+    }
+    if (normUid && normUid !== normEmail) {
+      txQueries.push(db.collection('libraryTransactions').where('userId', '==', normUid).limit(100).get());
+      fineQueries.push(db.collection('libraryFines').where('userId', '==', normUid).limit(100).get());
+      resQueries.push(db.collection('libraryReservations').where('userId', '==', normUid).limit(100).get());
+    }
+
+    const [txSnaps, fineSnaps, resSnaps] = await Promise.all([
+      Promise.all(txQueries),
+      Promise.all(fineQueries),
+      Promise.all(resQueries)
+    ]);
+
+    return {
+      transactions: dedupe(txSnaps).toSorted((a, b) => String(b.issueDate || b.createdAt || '').localeCompare(String(a.issueDate || a.createdAt || ''))),
+      fines: dedupe(fineSnaps).toSorted((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))),
+      reservations: dedupe(resSnaps).toSorted((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))
+    };
+  },
+
+  // ------------------------------------------------------------------------
+  // F02: FINES & PAYMENT RECORDS (PARTIAL/FULL, PAISES SAFE, ADMIN WAIVER)
+  // ------------------------------------------------------------------------
+  async getFines(limitCount = 300) {
+    const db = this._getDb();
+    const snap = await db.collection('libraryFines').limit(limitCount).get();
+    return snap.docs
+      .map((d): DocumentFields => ({ id: d.id, ...d.data() }))
+      .toSorted((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  },
+
+  async getActiveLoansForFinePreview(limitCount = 200) {
+    const db = this._getDb();
+    const snap = await db.collection('libraryTransactions')
+      .where('status', 'in', ['ISSUED', 'OVERDUE'])
+      .limit(limitCount)
+      .get();
+    return snap.docs.map((d): DocumentFields => ({ id: d.id, ...d.data() }));
+  },
+
+  async getFineLedger(fineId: string) {
+    const db = this._getDb();
+    if (!fineId) return [];
+    const snap = await db.collection('libraryFineLedger').where('fineId', '==', fineId).limit(100).get();
+    return snap.docs
+      .map((d): DocumentFields => ({ id: d.id, ...d.data() }))
+      .toSorted((a, b) => String(b.recordedAt || '').localeCompare(String(a.recordedAt || '')));
+  },
+
+  async recordFinePayment(fineId: string, paymentDetails: DocumentFields = {}) {
+    const db = this._getDb();
+    if (!fineId) throw new Error("Fine ID is required.");
+    const allowedMethods = ['CASH', 'UPI', 'CARD', 'BANK_TRANSFER'];
+    const method = String(paymentDetails.paymentMethod || 'CASH').toUpperCase().trim();
+    if (!allowedMethods.includes(method)) {
+      throw new Error("Invalid payment method.");
+    }
+    const actor = (typeof authService !== 'undefined' && authService.getCurrentUser) ? authService.getCurrentUser() : null;
+    const paidBy = actor ? String(actor.email || actor.name || actor.uid || 'LIBRARIAN') : 'LIBRARIAN';
+    const paymentRef = String(paymentDetails.paymentReference || '').trim();
+    const requestedAmount = paymentDetails.amount !== undefined && paymentDetails.amount !== null && paymentDetails.amount !== ''
+      ? Number(paymentDetails.amount)
+      : null;
+
+    if (requestedAmount !== null && (!Number.isFinite(requestedAmount) || requestedAmount <= 0)) {
+      throw new Error("Payment amount must be greater than zero.");
+    }
+
+    const toPaise = (v: number) => Math.round(v * 100);
+    const fromPaise = (p: number) => Math.round(p) / 100;
+
+    const paidResult: DocumentFields = await db.runTransaction(async (transaction): Promise<DocumentFields> => {
+      const fineRef = db.collection('libraryFines').doc(fineId);
+      const fineDoc = await transaction.get(fineRef);
+      if (!fineDoc.exists) throw new Error("Fine record not found.");
+
+      const fData = fineDoc.data();
+      const curStatus = String(fData.status || 'PENDING').toUpperCase();
+      if (curStatus === 'PAID') {
+        throw new Error("This fine has already been paid. Duplicate payment prevented.");
+      }
+      if (curStatus === 'WAIVED') {
+        throw new Error("This fine has been waived and cannot accept payments.");
+      }
+
+      const totalPaise = toPaise(Number(fData.amount || 0));
+      if (!Number.isFinite(totalPaise) || totalPaise <= 0) {
+        throw new Error("Invalid fine amount on record.");
+      }
+      const alreadyPaidPaise = toPaise(Number(fData.amountPaid || 0));
+      const remainingBeforePaise = Math.max(0, totalPaise - alreadyPaidPaise);
+      if (remainingBeforePaise <= 0) {
+        throw new Error("This fine has already been paid. Duplicate payment prevented.");
+      }
+
+      const payPaise = requestedAmount !== null ? toPaise(requestedAmount) : remainingBeforePaise;
+      if (payPaise > remainingBeforePaise) {
+        throw new Error(`Payment amount (₹${fromPaise(payPaise)}) exceeds remaining balance (₹${fromPaise(remainingBeforePaise)}).`);
+      }
+
+      const newPaidPaise = alreadyPaidPaise + payPaise;
+      const newRemainingPaise = remainingBeforePaise - payPaise;
+      const newStatus = newRemainingPaise === 0 ? 'PAID' : 'PARTIAL';
+
+      const nowIso = new Date().toISOString();
+      const dateTag = nowIso.slice(0, 10).replace(/-/g, '');
+      const existingHistory = Array.isArray(fData.paymentHistory) ? fData.paymentHistory : [];
+      const seq = existingHistory.length + 1;
+      const receiptNo = `LIB-${dateTag}-${fineId.replace(/[^a-zA-Z0-9]/g, '').slice(-5).toUpperCase()}-${seq}`;
+
+      const paymentEntry: DocumentFields = {
+        receiptNo,
+        amount: fromPaise(payPaise),
+        paymentMethod: method,
+        paymentReference: paymentRef,
+        notes: String(paymentDetails.notes || '').trim(),
+        recordedBy: paidBy,
+        recordedAt: nowIso
+      };
+
+      const updatePayload: DocumentFields = {
+        status: newStatus,
+        amountPaid: fromPaise(newPaidPaise),
+        remainingBalance: fromPaise(newRemainingPaise),
+        paymentMethod: method,
+        paymentReference: paymentRef,
+        receiptNo,
+        lastPaymentAmount: fromPaise(payPaise),
+        paymentHistory: [...existingHistory, paymentEntry],
+        paidAt: newStatus === 'PAID' ? nowIso : (fData.paidAt || null),
+        paidBy,
+        notes: String(paymentDetails.notes || '').trim(),
+        updatedAt: nowIso
+      };
+
+      const ledgerRef = db.collection('libraryFineLedger').doc(`${fineId}_PAY_${seq}`);
+      transaction.update(fineRef, updatePayload);
+      transaction.set(ledgerRef, {
+        fineId,
+        type: 'PAYMENT',
+        userId: String(fData.userId || ''),
+        memberEmail: String(fData.memberEmail || ''),
+        bookTitle: String(fData.bookTitle || ''),
+        amount: fromPaise(payPaise),
+        balanceAfter: fromPaise(newRemainingPaise),
+        receiptNo,
+        paymentMethod: method,
+        paymentReference: paymentRef,
+        notes: String(paymentDetails.notes || '').trim(),
+        recordedBy: paidBy,
+        recordedAt: nowIso
+      });
+      const merged: DocumentFields = { id: fineId, ...fData, ...updatePayload };
+      return merged;
+    });
+
+    if (window.notificationService && window.notificationService.createDeterministicNotification) {
+      const recipient = paidResult.memberEmail || paidResult.userId;
+      if (recipient) {
+        const seqKey = Array.isArray(paidResult.paymentHistory) ? paidResult.paymentHistory.length : 1;
+        window.notificationService.createDeterministicNotification(`lib-fine-paid-${fineId}-${seqKey}`, {
+          title: paidResult.status === 'PAID' ? 'Library Fine Settled' : 'Library Partial Fine Payment',
+          message: `Payment of ₹${paidResult.lastPaymentAmount} received for '${paidResult.bookTitle || 'Library Item'}'. Remaining: ₹${paidResult.remainingBalance}. Receipt: ${paidResult.receiptNo}.`,
+          recipientId: recipient,
+          recipientEmail: paidResult.memberEmail || '',
+          recipientRole: 'STUDENT',
+          type: 'SUCCESS',
+          priority: 'LOW',
+          category: 'LIBRARY_REMINDER_FINE',
+          relatedModule: 'library'
+        }).catch(() => {});
+      }
+    }
+
+    return paidResult;
+  },
+
+  async waiveFine(fineId: string, reason: string) {
+    const db = this._getDb();
+    if (!fineId) throw new Error("Fine ID is required.");
+    const actor = (typeof authService !== 'undefined' && authService.getCurrentUser) ? authService.getCurrentUser() : null;
+    if (!actor || String(actor.role || '').toUpperCase() !== 'ADMIN') {
+      throw new Error("Access Denied: Only Administrators can waive library fines.");
+    }
+    const cleanReason = String(reason || '').trim();
+    if (cleanReason.length < 3) {
+      throw new Error("A mandatory waiver reason (at least 3 characters) is required.");
+    }
+    const waivedBy = String(actor.email || actor.name || actor.uid || 'ADMIN');
+
+    const result: DocumentFields = await db.runTransaction(async (transaction): Promise<DocumentFields> => {
+      const fineRef = db.collection('libraryFines').doc(fineId);
+      const fineDoc = await transaction.get(fineRef);
+      if (!fineDoc.exists) throw new Error("Fine record not found.");
+      const fData = fineDoc.data();
+      const curStatus = String(fData.status || 'PENDING').toUpperCase();
+      if (curStatus === 'PAID') throw new Error("Paid fines cannot be waived.");
+      if (curStatus === 'WAIVED') throw new Error("This fine is already waived.");
+
+      const totalPaise = Math.round(Number(fData.amount || 0) * 100);
+      const paidPaise = Math.round(Number(fData.amountPaid || 0) * 100);
+      const waivedAmount = Math.max(0, totalPaise - paidPaise) / 100;
+      const nowIso = new Date().toISOString();
+      const existingAdj = Array.isArray(fData.adjustments) ? fData.adjustments : [];
+      const adjEntry: DocumentFields = {
+        type: 'WAIVER',
+        amount: waivedAmount,
+        reason: cleanReason,
+        recordedBy: waivedBy,
+        recordedAt: nowIso
+      };
+
+      const patch: DocumentFields = {
+        status: 'WAIVED',
+        remainingBalance: 0,
+        waivedAmount,
+        waiverReason: cleanReason,
+        waivedBy,
+        waivedAt: nowIso,
+        adjustments: [...existingAdj, adjEntry],
+        updatedAt: nowIso
+      };
+
+      const ledgerRef = db.collection('libraryFineLedger').doc(`${fineId}_WAIVE`);
+      transaction.update(fineRef, patch);
+      transaction.set(ledgerRef, {
+        fineId,
+        type: 'WAIVER',
+        userId: String(fData.userId || ''),
+        memberEmail: String(fData.memberEmail || ''),
+        bookTitle: String(fData.bookTitle || ''),
+        amount: waivedAmount,
+        balanceAfter: 0,
+        reason: cleanReason,
+        recordedBy: waivedBy,
+        recordedAt: nowIso
+      });
+      const merged: DocumentFields = { id: fineId, ...fData, ...patch };
+      return merged;
+    });
+
+    return result;
+  },
+
+  // ------------------------------------------------------------------------
+  // F03: LIBRARY REPORTS (REAL FIRESTORE AGGREGATIONS)
+  // ------------------------------------------------------------------------
+  async getReportData(filters: DocumentFields = {}) {
+    const db = this._getDb();
+    const [booksSnap, txSnap, fineSnap, resSnap] = await Promise.all([
+      db.collection('libraryBooks').limit(300).get(),
+      db.collection('libraryTransactions').limit(500).get(),
+      db.collection('libraryFines').limit(300).get(),
+      db.collection('libraryReservations').limit(300).get()
+    ]);
+
+    const books = booksSnap.docs.map((d): DocumentFields => ({ id: d.id, ...d.data() }));
+    const allTx = txSnap.docs.map((d): DocumentFields => ({ id: d.id, ...d.data() }));
+    const allFines = fineSnap.docs.map((d): DocumentFields => ({ id: d.id, ...d.data() }));
+    const allRes = resSnap.docs.map((d): DocumentFields => ({ id: d.id, ...d.data() }));
+
+    const from = filters.dateFrom ? String(filters.dateFrom).slice(0, 10) : '';
+    const to = filters.dateTo ? String(filters.dateTo).slice(0, 10) : '';
+    const inRange = (iso: unknown) => {
+      if (!from && !to) return true;
+      const day = String(iso || '').slice(0, 10);
+      if (!day) return false;
+      if (from && day < from) return false;
+      if (to && day > to) return false;
+      return true;
+    };
+
+    const transactions = allTx
+      .filter(t => inRange(t.issueDate || t.createdAt))
+      .toSorted((a, b) => String(b.issueDate || b.createdAt || '').localeCompare(String(a.issueDate || a.createdAt || '')));
+    const fines = allFines
+      .filter(f => inRange(f.createdAt))
+      .toSorted((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    const reservations = allRes
+      .filter(r => inRange(r.createdAt))
+      .toSorted((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+    const categoryMap = new Map<string, { category: string; titles: number; totalCopies: number; availableCopies: number; issuedCopies: number }>();
+    let activeTitles = 0;
+    let archivedTitles = 0;
+    let totalCopies = 0;
+    let availableCopies = 0;
+    let issuedCopies = 0;
+    books.forEach(b => {
+      if (String(b.status || 'ACTIVE').toUpperCase() === 'ARCHIVED') archivedTitles++;
+      else activeTitles++;
+      const tc = Number(b.totalCopies || 0);
+      const ac = Number(b.availableCopies || 0);
+      const ic = Number(b.issuedCopies || 0);
+      totalCopies += tc;
+      availableCopies += ac;
+      issuedCopies += ic;
+      const cat = String(b.category || 'General');
+      const cur = categoryMap.get(cat) || { category: cat, titles: 0, totalCopies: 0, availableCopies: 0, issuedCopies: 0 };
+      cur.titles += 1;
+      cur.totalCopies += tc;
+      cur.availableCopies += ac;
+      cur.issuedCopies += ic;
+      categoryMap.set(cat, cur);
+    });
+
+    const now = new Date();
+    let activeLoans = 0;
+    let overdueLoans = 0;
+    let returnedLoans = 0;
+    transactions.forEach(t => {
+      const s = String(t.status || '').toUpperCase();
+      if (s === 'RETURNED') {
+        returnedLoans++;
+      } else {
+        activeLoans++;
+        if (s === 'OVERDUE' || (t.dueDate && LibraryPolicy.daysRemaining(t.dueDate, now) < 0)) {
+          overdueLoans++;
+        }
+      }
+    });
+
+    let pendingFinesCount = 0;
+    let pendingFinesTotal = 0;
+    let collectedFinesCount = 0;
+    let collectedFinesTotal = 0;
+    fines.forEach(f => {
+      const amt = Number(f.amount || 0);
+      if (String(f.status || '').toUpperCase() === 'PAID') {
+        collectedFinesCount++;
+        collectedFinesTotal += Number(f.amountPaid || amt);
+      } else {
+        pendingFinesCount++;
+        pendingFinesTotal += amt;
+      }
+    });
+
+    const reservationsByStatus: Record<string, number> = { PENDING: 0, READY: 0, FULFILLED: 0, CANCELLED: 0 };
+    reservations.forEach(r => {
+      const s = String(r.status || 'PENDING').toUpperCase();
+      reservationsByStatus[s] = (reservationsByStatus[s] || 0) + 1;
+    });
+
+    return {
+      summary: {
+        totalTitles: books.length,
+        activeTitles,
+        archivedTitles,
+        totalCopies,
+        availableCopies,
+        issuedCopies,
+        activeLoans,
+        overdueLoans,
+        returnedLoans,
+        pendingFinesCount,
+        pendingFinesTotal: Math.round(pendingFinesTotal * 100) / 100,
+        collectedFinesCount,
+        collectedFinesTotal: Math.round(collectedFinesTotal * 100) / 100,
+        reservationsByStatus
+      },
+      categoryBreakdown: Array.from(categoryMap.values()).toSorted((a, b) => b.totalCopies - a.totalCopies),
+      transactions,
+      fines,
+      reservations,
+      truncated: {
+        books: booksSnap.docs.length >= 300,
+        transactions: txSnap.docs.length >= 500,
+        fines: fineSnap.docs.length >= 300,
+        reservations: resSnap.docs.length >= 300
+      }
+    };
+  },
+
+  // ------------------------------------------------------------------------
+  // F04: BOOK RESERVATIONS (DUPLICATE-SAFE, ROLE-COMPATIBLE)
+  // ------------------------------------------------------------------------
+  async getReservations(statusFilter = 'ALL', limitCount = 200) {
+    const db = this._getDb();
+    let query: CompatQuery = db.collection('libraryReservations');
+    const norm = String(statusFilter || 'ALL').toUpperCase();
+    if (norm !== 'ALL') {
+      query = query.where('status', '==', norm);
+    }
+    const snap = await query.limit(limitCount).get();
+    const list = snap.docs.map((d): DocumentFields => ({ id: d.id, ...d.data() }));
+    if (norm === 'PENDING') {
+      return list.toSorted((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+    }
+    return list.toSorted((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  },
+
+  async getMemberReservations(memberEmail: string, memberUid = '') {
+    const db = this._getDb();
+    const normEmail = String(memberEmail || '').toLowerCase().trim();
+    const normUid = String(memberUid || '').trim();
+    if (!normEmail && !normUid) return [];
+    const queries: Promise<{ docs: QueryDocument[] }>[] = [];
+    if (normEmail) {
+      queries.push(db.collection('libraryReservations').where('memberEmail', '==', normEmail).limit(100).get());
+    }
+    if (normUid) {
+      queries.push(db.collection('libraryReservations').where('userId', '==', normUid).limit(100).get());
+    }
+    const snaps = await Promise.all(queries);
+    const map = new Map<string, DocumentFields>();
+    snaps.forEach(s => s.docs.forEach(d => {
+      if (!map.has(d.id)) map.set(d.id, { id: d.id, ...d.data() });
+    }));
+    return Array.from(map.values()).toSorted((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  },
+
+  async createReservation(bookId: string, memberInfo: DocumentFields = {}) {
+    const db = this._getDb();
+    if (!bookId) throw new Error("Please select a book to reserve.");
+    const memberEmail = String(memberInfo.memberEmail || memberInfo.email || '').toLowerCase().trim();
+    if (!memberEmail || !memberEmail.includes('@')) {
+      throw new Error("A valid member email address is required.");
+    }
+    const actor = (typeof authService !== 'undefined' && authService.getCurrentUser) ? authService.getCurrentUser() : null;
+    const isStaff = Boolean(actor && (String(actor.role).toUpperCase() === 'ADMIN' || String(actor.role).toUpperCase() === 'LIBRARIAN'));
+
+    const bookRef = db.collection('libraryBooks').doc(bookId);
+    const bookDoc = await bookRef.get();
+    if (!bookDoc.exists) throw new Error("Book not found.");
+    const bData = bookDoc.data();
+    if (String(bData.status || 'ACTIVE').toUpperCase() !== 'ACTIVE') {
+      throw new Error("Archived books cannot be reserved.");
+    }
+
+    // Duplicate prevention + max 3 active reservations per member (FIFO queue)
+    const maxActive = 3;
+    const memberResSnap = await db.collection('libraryReservations')
+      .where('memberEmail', '==', memberEmail)
+      .limit(50)
+      .get();
+    const activeMemberRes = memberResSnap.docs.filter(d => {
+      const s = String(d.data().status || '').toUpperCase();
+      return s === 'PENDING' || s === 'READY';
+    });
+    if (activeMemberRes.some(d => String(d.data().bookId) === String(bookId))) {
+      throw new Error("An active reservation already exists for this member and book.");
+    }
+    if (activeMemberRes.length >= maxActive) {
+      throw new Error(`Reservation limit reached (${maxActive} active reservations maximum per member).`);
+    }
+
+    const nowIso = new Date().toISOString();
+    const userId = String(memberInfo.userId || memberInfo.uid || memberEmail).trim();
+    const allowedMemberRoles = ['STUDENT', 'FACULTY', 'LAB_ASSISTANT'];
+    const normRole = String(memberInfo.memberRole || memberInfo.role || 'STUDENT').toUpperCase();
+    const resolvedRole = allowedMemberRoles.includes(normRole) ? normRole : 'STUDENT';
+    const payload: DocumentFields = {
+      bookId,
+      bookTitle: String(bData.title || ''),
+      bookIsbn: String(bData.isbn || ''),
+      memberEmail,
+      userId,
+      memberName: String(memberInfo.memberName || memberInfo.name || memberEmail),
+      memberRole: resolvedRole,
+      status: 'PENDING',
+      readyExpiresAt: null,
+      notes: String(memberInfo.notes || '').trim(),
+      createdAt: nowIso,
+      updatedAt: nowIso
+    };
+
+    if (isStaff) {
+      return await db.runTransaction(async (transaction) => {
+        const latestBook = await transaction.get(bookRef);
+        const resRef = db.collection('libraryReservations').doc();
+        transaction.set(resRef, payload);
+        if (latestBook.exists) {
+          transaction.update(bookRef, {
+            reservedCopies: Math.max(0, Number(latestBook.data().reservedCopies || 0)) + 1,
+            updatedAt: nowIso
+          });
+        }
+        return { id: resRef.id, ...payload };
+      });
+    }
+
+    // Student rule allows writing to libraryReservations only (not libraryBooks).
+    const resRef = db.collection('libraryReservations').doc();
+    await resRef.set(payload);
+    return { id: resRef.id, ...payload };
+  },
+
+  async updateReservationStatus(reservationId: string, newStatus: string, notes = '') {
+    const db = this._getDb();
+    if (!reservationId) throw new Error("Reservation ID is required.");
+    const next = String(newStatus || '').toUpperCase().trim();
+    const transitions: Record<string, string[]> = {
+      PENDING: ['READY', 'FULFILLED', 'CANCELLED'],
+      READY: ['FULFILLED', 'CANCELLED', 'EXPIRED'],
+      FULFILLED: [],
+      CANCELLED: [],
+      EXPIRED: []
+    };
+    const READY_HOLD_MS = 48 * 60 * 60 * 1000;
+    const actor = (typeof authService !== 'undefined' && authService.getCurrentUser) ? authService.getCurrentUser() : null;
+    const isStaff = Boolean(actor && (String(actor.role).toUpperCase() === 'ADMIN' || String(actor.role).toUpperCase() === 'LIBRARIAN'));
+
+    const resRef = db.collection('libraryReservations').doc(reservationId);
+    const updated: DocumentFields = await db.runTransaction(async (transaction): Promise<DocumentFields> => {
+      const resDoc = await transaction.get(resRef);
+      if (!resDoc.exists) throw new Error("Reservation not found.");
+      const rData = resDoc.data();
+      const cur = String(rData.status || 'PENDING').toUpperCase();
+      if (!(transitions[cur] || []).includes(next)) {
+        throw new Error(`Invalid reservation transition from ${cur} to ${next}.`);
+      }
+      if (!isStaff && next !== 'CANCELLED') {
+        throw new Error("Only Librarian or Admin can mark reservations as ready, fulfilled, or expired.");
+      }
+
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      const patch: DocumentFields = {
+        status: next,
+        updatedAt: nowIso
+      };
+      if (notes) patch.notes = String(notes).trim();
+      if (next === 'READY') {
+        patch.readyAt = nowIso;
+        patch.readyExpiresAt = new Date(nowMs + READY_HOLD_MS).toISOString();
+      }
+      if (next === 'FULFILLED') patch.fulfilledAt = nowIso;
+      if (next === 'CANCELLED') patch.cancelledAt = nowIso;
+      if (next === 'EXPIRED') patch.expiredAt = nowIso;
+      if (actor && actor.email) patch.updatedBy = String(actor.email).toLowerCase();
+
+      transaction.update(resRef, patch);
+
+      if (isStaff && (next === 'FULFILLED' || next === 'CANCELLED' || next === 'EXPIRED') && rData.bookId) {
+        const bookRef = db.collection('libraryBooks').doc(String(rData.bookId));
+        const bookDoc = await transaction.get(bookRef);
+        if (bookDoc.exists) {
+          transaction.update(bookRef, {
+            reservedCopies: Math.max(0, Number(bookDoc.data().reservedCopies || 0) - 1),
+            updatedAt: nowIso
+          });
+        }
+      }
+
+      const merged: DocumentFields = { id: reservationId, ...rData, ...patch };
+      return merged;
+    });
+
+    if (isStaff && next === 'READY' && window.notificationService && window.notificationService.createDeterministicNotification) {
+      window.notificationService.createDeterministicNotification(`lib-res-ready-${reservationId}`, {
+        title: 'Reserved Book Ready for Pickup',
+        message: `Your reserved book '${updated.bookTitle}' is now ready for pickup at the library.`,
+        recipientId: updated.memberEmail || updated.userId,
+        recipientEmail: updated.memberEmail || '',
+        recipientRole: updated.memberRole || 'STUDENT',
+        type: 'INFO',
+        priority: 'MEDIUM',
+        category: 'LIBRARY_TRANSACTION',
+        relatedModule: 'library'
+      }).catch(() => {});
+    }
+
+    return updated;
+  },
+
+  async cancelReservation(reservationId: string, reason = '') {
+    return this.updateReservationStatus(reservationId, 'CANCELLED', reason);
+  },
+
+  async reconcileExpiredReservations(asOfMs = Date.now()) {
+    const db = this._getDb();
+    const snap = await db.collection('libraryReservations')
+      .where('status', '==', 'READY')
+      .limit(100)
+      .get();
+    let expiredCount = 0;
+    for (const d of snap.docs) {
+      const data = d.data();
+      const expMs = data.readyExpiresAt ? Date.parse(String(data.readyExpiresAt)) : NaN;
+      if (Number.isFinite(expMs) && asOfMs >= expMs) {
+        await this.updateReservationStatus(d.id, 'EXPIRED', '48-hour collection window elapsed');
+        expiredCount++;
+      }
+    }
+    return { expiredCount };
   },
 
   // ------------------------------------------------------------------------

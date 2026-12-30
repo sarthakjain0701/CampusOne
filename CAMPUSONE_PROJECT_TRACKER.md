@@ -57,7 +57,26 @@
 - `tests/phase_b_emulator_and_unit_tests.mjs` — **19/19 blocks PASSED** (Scenarios 1–21).
 - `tests/req5_quiz_emulator_and_unit_tests.mjs` — **21/21 scenarios PASSED** (Scenarios 22–42).
 - `tests/faculty_leave_emulator_tests.mjs` — **12/12 scenarios PASSED** (incl. Scenario 12 real `createFirestoreRestStore` Emulator integration).
+- `tests/phase1.mjs` (**6/6 PASS**), `tests/phase2.mjs` (**6/6 PASS**), `tests/phase3.mjs` (**7/7 PASS**), `tests/phase1-staff.mjs` (**PASS**).
+- `tests/phase3_emulator.mjs` — **18/18 checks PASSED** against live `demo-campusone` Firestore Emulator (`F01–F05` + `F06–F08` default-deny).
+- `tests/migration/services32.cjs` (**PASS**, 43 files / 45 globals / 519 methods), `tests/migration/operations32.mjs` (**PASS**, 29 strict AST parity + 14 verified corrected).
 - Static syntax checks (`node --check`) & JSON config validation — **PASS**.
+
+## 6. Development Phase 3 Final Continuation Checkpoint (F01–F10)
+
+| Feature | Status | Key Notes |
+|---|---|---|
+| F01 Library Members | IMPLEMENTED AND VERIFIED | Reuses `authorizedUsers` & `faculties`; search/filter, loans, fines, eligibility, history modal. |
+| F02 Fines & Payments | IMPLEMENTED AND VERIFIED | Preserves ₹2/day; partial & full payments (integer paise math), overpayment/duplicate blocks, Admin-only waivers with mandatory reason, immutable `libraryFineLedger`, receipts. |
+| F03 Library Reports | IMPLEMENTED AND VERIFIED | Live Firestore totals, date filters, category breakdown, CSV exports & print. Bounded reads for Spark. |
+| F04 Book Reservations | IMPLEMENTED AND VERIFIED (Local) | Eligible `STUDENT`, `FACULTY`, `LAB_ASSISTANT` self-create/cancel rules; FIFO queue, max 3 active/member, 48h `READY` hold expiry (`reconcileExpiredReservations`); scheduled background auto-expiry requires Worker cron deployment. |
+| F05 Book Edit & Delete | IMPLEMENTED AND VERIFIED | Metadata validation, edit modal, archive/restore, dependency-blocked hard delete, clean batch delete. |
+| F06 Assignment Submission | IMPLEMENTED WITH DOCUMENTED LIMITATIONS | `assignmentSubmissions/{assignmentId}_{uid}` rules + UI + text & validated HTTPS attachment links (PDF/DOCX/image ≤ 10 MB, zero Base64). Direct binary upload requires Blaze Cloud Storage or R2. |
+| F07 Assignment Resubmission | IMPLEMENTED AND VERIFIED | Transactional version increments + immutable `versions/v{n}` snapshots; graded submissions locked unless faculty explicitly reopens. |
+| F08 Assignment Feedback | IMPLEMENTED AND VERIFIED | Separate protected `assignmentEvaluations/{assignmentId}_{uid}` docs (unpublished feedback physically denied `403` to students), bounded marks, immutable `history` audit trail, reopen preserves prior grades. |
+| F09 Quiz Auto-Submission | IMPLEMENTED WITH DOCUMENTED LIMITATIONS | Client persisted timer + single-flight lock + **trusted Worker** `/api/quiz/start`, `/api/quiz/draft`, `/api/quiz/submit`, and `finalizeExpiredQuizAttempts` (wired to `*/10 * * * *` cron) + `quizAttempts` rules. Requires Worker deployment & secrets for live closed-browser finalization; unsaved offline answers cannot be recovered. |
+| F10 Global Search | IMPLEMENTED WITH DOCUMENTED LIMITATIONS | Case-insensitive normalized prefix search across all 5 roles & 3 headers (students, enrollment/roll no., faculty, books/ISBN, courses/subjects, assignments, labs, nav); legacy fallback + idempotent dry-run backfill `tests/backfill_search_fields.mjs`. Prefix-only (no full-text search engine). |
+| Browser Harness Port | FIXED AND VERIFIED | `tests/migration/browser.cjs` allocates OS-assigned free loopback ports dynamically (override via `CAMPUS_BROWSER_PORT`). |
 
 ---
 

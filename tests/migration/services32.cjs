@@ -231,11 +231,23 @@ async function exercise(dist){
   const migrated=await exercise(true);
   // Compare all APIs strictly; for batch 6 (intentionally corrected ExamResults + DataStore preservation),
   // compare return values strictly while excluding expected auth-check & preservation ops from raw defect equality.
-  // Allow only the single intentionally added Phase 2 L01 cache-clear method on HolidayService
+  // Allow only the intentionally added Phase 2 L01 cache-clear method on HolidayService
+  // and Phase 3 F01-F05 methods on LibraryService.
   const refApi = JSON.parse(JSON.stringify(reference.api));
   const migApi = JSON.parse(JSON.stringify(migrated.api));
   assert.ok(migApi.HolidayService.some(([m]) => m === 'clearCache'), 'HolidayService.clearCache must exist (L01)');
   migApi.HolidayService = migApi.HolidayService.filter(([m]) => m !== 'clearCache');
+  const phase3LibraryMethods = new Set([
+    'archiveBook','restoreBook','getBookDependencies','deleteBook',
+    'getMembers','getMemberHistory','getFines','getActiveLoansForFinePreview',
+    'getFineLedger','recordFinePayment','waiveFine','getReportData',
+    'getReservations','getMemberReservations','createReservation',
+    'updateReservationStatus','cancelReservation','reconcileExpiredReservations'
+  ]);
+  for (const name of phase3LibraryMethods) {
+    assert.ok(migApi.LibraryService.some(([m]) => m === name), `LibraryService.${name} must exist (Phase 3A)`);
+  }
+  migApi.LibraryService = migApi.LibraryService.filter(([m]) => !phase3LibraryMethods.has(m));
   assert.deepEqual(migApi, refApi);
   assert.equal(migrated.checked.length,reference.checked.length);
   for(let i=0;i<migrated.checked.length;i++){

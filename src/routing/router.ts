@@ -1,4 +1,5 @@
 import { resetQuizSession } from '../modules/QuizView'
+import { clearGlobalSearchCache } from '../utils/globalSearch'
 import { learning, prepareLearning, resetLearning } from '../modules/DigitalLearningView'
 import { adminDashboard } from '../dashboards/AdminDashboard'
 import { studentDashboard } from '../dashboards/StudentData'
@@ -508,8 +509,7 @@ export class Router {
   }
 
   handleGlobalSearch(query: string) {
-    if (!query) return;
-    console.log("Global search query:", query);
+    this.updateMenu({ search: query.trim().toLowerCase() });
   }
 
 
@@ -852,6 +852,7 @@ export class Router {
     this.studentSubmenus = { attendance: false, examination: true, lmsResources: true };
     resetQuizSession();
     resetLearning()
+    clearGlobalSearchCache()
     studentDashboard.resetSessionState()
   }
 
@@ -939,7 +940,7 @@ function dismiss(e: MouseEvent) {
   if (!(e.target instanceof Element)) return
   if (!e.target.closest('#pams-notif-dropdown,.nav-icon-btn')) router.closeNotificationDropdown()
   if (!e.target.closest('.admin-profile-wrap,.stu-profile-wrap')) router.closeAdminProfileMenu()
-  if (!e.target.closest('.admin-module-search,.stu-search-wrap')) router.closeAdminSearchResults()
+  if (!e.target.closest('.admin-module-search,.stu-search-wrap,.search-box')) router.closeAdminSearchResults()
 }
 
 function escapeMenus(e: KeyboardEvent) {

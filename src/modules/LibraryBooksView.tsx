@@ -122,9 +122,26 @@ function createPage({refresh, showDialog, closeDialog}:PageActions) {
                     <td><strong style={{color: b.availableCopies > 0 ? 'var(--color-success)' : 'var(--color-danger)'}}>{b.availableCopies}</strong></td>
                     <td><span className={`status-badge ${b.status === 'ACTIVE' ? 'present' : 'danger'}`}>{b.status}</span></td>
                     <td>
-                      <button className="btn-xs btn-secondary" data-action="LibraryBooksView.openAddCopiesModal" onClick={() => { this.openAddCopiesModal(b.id) }} title="Add Physical Copies">
-                        <Icon name="plus-circle" style={{width: "14px", height: "14px"}} />
-                      </button>
+                      <div style={{display: "flex", gap: "0.35rem", flexWrap: "wrap"}}>
+                        <button className="btn-xs btn-secondary" data-action="LibraryBooksView.openAddCopiesModal" onClick={() => { this.openAddCopiesModal(b.id) }} title="Add Physical Copies">
+                          <Icon name="plus-circle" style={{width: "14px", height: "14px"}} />
+                        </button>
+                        <button className="btn-xs btn-secondary" data-action="LibraryBooksView.openEditBookModal" onClick={() => { this.openEditBookModal(b.id) }} title="Edit Book">
+                          <Icon name="edit-2" style={{width: "14px", height: "14px"}} />
+                        </button>
+                        {b.status === 'ARCHIVED' ? (
+                          <button className="btn-xs btn-secondary" data-action="LibraryBooksView.restoreBook" onClick={() => { this.restoreBook(b.id) }} title="Restore Book">
+                            <Icon name="rotate-ccw" style={{width: "14px", height: "14px"}} />
+                          </button>
+                        ) : (
+                          <button className="btn-xs btn-secondary" data-action="LibraryBooksView.archiveBook" onClick={() => { this.archiveBook(b.id) }} title="Archive Book">
+                            <Icon name="archive" style={{width: "14px", height: "14px"}} />
+                          </button>
+                        )}
+                        <button className="btn-xs btn-secondary" style={{color: "var(--color-danger)"}} data-action="LibraryBooksView.deleteBook" onClick={() => { this.deleteBook(b.id) }} title="Delete Book">
+                          <Icon name="trash-2" style={{width: "14px", height: "14px"}} />
+                        </button>
+                      </div>
                     </td>
                   </tr>))}
               </tbody>
@@ -308,6 +325,155 @@ function createPage({refresh, showDialog, closeDialog}:PageActions) {
       UIService.showToast(message(err) || "Failed to add copies.", "danger");
       console.error(err);
     } finally {this.saving=false}
+  },
+
+  openEditBookModal(bookId:string) {
+    const book = this.books.find(b => b.id === bookId);
+    if (!book) return;
+    const categories = ['Computer Science', 'Engineering', 'Mathematics', 'Physics', 'Management', 'Electronics', 'General'];
+    if (book.category && !categories.includes(String(book.category))) {
+      categories.push(String(book.category));
+    }
+
+    showDialog(
+      <div style={{position: "fixed", inset: 0, background: "rgba(15,23,42,0.8)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: "1rem"}}>
+        <div style={{background: "white", borderRadius: "16px", width: "600px", maxWidth: "100%", boxShadow: "0 20px 40px rgba(0,0,0,0.3)", overflow: "hidden", display: "flex", flexDirection: "column", maxHeight: "90vh"}}>
+          <div style={{background: "var(--color-navy-dark)", color: "white", padding: "1.25rem 1.5rem", display: "flex", justifyContent: "space-between", alignItems: "center"}}>
+            <div style={{display: "flex", alignItems: "center", gap: "0.6rem"}}>
+              <Icon name="edit-2" style={{color: "#60A5FA"}} />
+              <h3 style={{margin: 0, fontSize: "1.1rem", fontWeight: 800}}>EDIT BOOK</h3>
+            </div>
+            <button type="button" onClick={() => { closeDialog() }} style={{background: "none", border: "none", color: "white", cursor: "pointer"}} aria-label="Close">✕</button>
+          </div>
+          <div style={{padding: "1.5rem", overflowY: "auto"}}>
+            <form onSubmit={event => { this.submitEditBookForm(event, bookId) }}>
+              <div style={{display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "1rem"}}>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="edit-book-isbn">ISBN *</label>
+                  <input type="text" id="edit-book-isbn" className="form-input" defaultValue={String(book.isbn || '')} required />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="edit-book-category">Category *</label>
+                  <select id="edit-book-category" className="form-select" defaultValue={String(book.category || 'General')} required>
+                    {categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="form-group" style={{marginBottom: "1rem"}}>
+                <label className="form-label" htmlFor="edit-book-title">Book Title *</label>
+                <input type="text" id="edit-book-title" className="form-input" defaultValue={String(book.title || '')} required />
+              </div>
+              <div style={{display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "1.5rem"}}>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="edit-book-author">Author *</label>
+                  <input type="text" id="edit-book-author" className="form-input" defaultValue={String(book.author || '')} required />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="edit-book-publisher">Publisher</label>
+                  <input type="text" id="edit-book-publisher" className="form-input" defaultValue={String(book.publisher || '')} />
+                </div>
+              </div>
+              <div style={{display: "flex", justifyContent: "flex-end", gap: "0.75rem"}}>
+                <button type="button" className="btn-secondary" onClick={() => { closeDialog() }}>Cancel</button>
+                <button type="submit" className="btn-primary"><Icon name="check" /> Save Changes</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  },
+
+  async submitEditBookForm(e:React.FormEvent, bookId:string) {
+    e.preventDefault();
+    if (this.saving) return;
+    const payload = {
+      isbn: input('edit-book-isbn').value,
+      title: input('edit-book-title').value,
+      author: input('edit-book-author').value,
+      publisher: input('edit-book-publisher').value,
+      category: input('edit-book-category').value
+    };
+    this.saving = true;
+    try {
+      await LibraryService.updateBook(bookId, payload);
+      UIService.showToast("Book details updated successfully!", "success");
+      closeDialog();
+      this.loading = true;
+      refresh();
+      await this.fetchBooks();
+    } catch (err) {
+      UIService.showToast(message(err) || "Failed to update book.", "danger");
+    } finally {
+      this.saving = false;
+    }
+  },
+
+  archiveBook(bookId:string) {
+    const book = this.books.find(b => b.id === bookId);
+    UIService.showConfirm("Archive Book", `Archive "${book ? book.title : 'this book'}"? It will remain in historical records but cannot be newly reserved.`, async () => {
+      try {
+        await LibraryService.archiveBook(bookId);
+        UIService.showToast("Book archived.", "info");
+        this.loading = true;
+        refresh();
+        await this.fetchBooks();
+      } catch (err) {
+        UIService.showToast(message(err) || "Failed to archive book.", "danger");
+      }
+    });
+  },
+
+  restoreBook(bookId:string) {
+    UIService.showConfirm("Restore Book", "Restore this archived book back to the active catalog?", async () => {
+      try {
+        await LibraryService.restoreBook(bookId);
+        UIService.showToast("Book restored to active catalog.", "success");
+        this.loading = true;
+        refresh();
+        await this.fetchBooks();
+      } catch (err) {
+        UIService.showToast(message(err) || "Failed to restore book.", "danger");
+      }
+    });
+  },
+
+  async deleteBook(bookId:string) {
+    const book = this.books.find(b => b.id === bookId);
+    try {
+      const deps = await LibraryService.getBookDependencies(bookId);
+      if (!deps.canHardDelete) {
+        UIService.showConfirm(
+          "Cannot Permanently Delete",
+          `"${book ? book.title : 'This book'}" has existing transactions/reservations/fines (${deps.activeTransactions} active loans, ${deps.totalTransactions} total loans, ${deps.activeReservations} active reservations, ${deps.pendingFines} pending fines). Archive it instead to preserve history?`,
+          async () => {
+            await LibraryService.archiveBook(bookId);
+            UIService.showToast("Book archived safely instead of deleting.", "info");
+            this.loading = true;
+            refresh();
+            await this.fetchBooks();
+          }
+        );
+        return;
+      }
+      UIService.showConfirm(
+        "Delete Book Permanently",
+        `Permanently delete "${book ? book.title : 'this book'}" and all its physical copy records? This cannot be undone.`,
+        async () => {
+          try {
+            await LibraryService.deleteBook(bookId);
+            UIService.showToast("Book deleted permanently.", "success");
+            this.loading = true;
+            refresh();
+            await this.fetchBooks();
+          } catch (err) {
+            UIService.showToast(message(err) || "Failed to delete book.", "danger");
+          }
+        }
+      );
+    } catch (err) {
+      UIService.showToast(message(err) || "Could not check book dependencies.", "danger");
+    }
   }
 
   }

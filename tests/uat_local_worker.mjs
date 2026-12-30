@@ -12,6 +12,10 @@ import {
   QUIZ_TIMEZONE,
   formatDeadlineIst,
   createFirestoreRestStore,
+  handleQuizAttemptStart,
+  handleQuizDraftSave,
+  handleQuizSubmission,
+  finalizeExpiredQuizAttempts,
   handleLeaveSubmission,
   handleLeaveDecision
 } from '../cloudflare-worker/campusone-scheduler/worker.js';
@@ -61,6 +65,34 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/time' && req.method === 'GET') {
     const nowMs = Date.now();
     return sendJson(res, 200, { serverEpochMs: nowMs, timezone: QUIZ_TIMEZONE, istDisplay: formatDeadlineIst(nowMs) }, origin);
+  }
+
+  if ((url.pathname === '/api/quiz/start' || url.pathname === '/api/quiz/draft' || url.pathname === '/api/quiz/submit') && req.method === 'POST') {
+    let authUser;
+    try { authUser = parseEmulatorJwt(req.headers.authorization); } catch (err) { return sendJson(res, 401, { error: err.message }, origin); }
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    let body = {};
+    try { body = raw ? JSON.parse(raw) : {}; } catch (_) { return sendJson(res, 400, { error: 'Invalid JSON body.' }, origin); }
+    try {
+      const result = url.pathname === '/api/quiz/start'
+        ? await handleQuizAttemptStart({ store: realStore, authUser, quizId: body.quizId, nowMs: Date.now() })
+        : url.pathname === '/api/quiz/draft'
+          ? await handleQuizDraftSave({ store: realStore, authUser, quizId: body.quizId, answers: body.answers, nowMs: Date.now() })
+          : await handleQuizSubmission({ store: realStore, authUser, quizId: body.quizId, answers: body.answers, nowMs: Date.now() });
+      return sendJson(res, result.status, result.body, origin);
+    } catch (err) {
+      return sendJson(res, 503, { error: err.message }, origin);
+    }
+  }
+
+  if (url.pathname === '/api/quiz/finalize-expired' && req.method === 'POST') {
+    try {
+      const stats = await finalizeExpiredQuizAttempts({ store: realStore, nowMs: Date.now() });
+      return sendJson(res, 200, stats, origin);
+    } catch (err) {
+      return sendJson(res, 503, { error: err.message }, origin);
+    }
   }
 
   if ((url.pathname === '/api/leave/submit' || url.pathname === '/api/leave/decision') && req.method === 'POST') {

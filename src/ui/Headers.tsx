@@ -1,7 +1,16 @@
+import { useEffect, useState } from 'react'
 import { adminDashboard } from '../dashboards/AdminDashboard'
 import { studentDashboard } from '../dashboards/StudentData'
 import { router, type Screen } from '../routing/router'
 import { Icon, logoFallback } from './Icon'
+import {
+  filterLocalSearchItems,
+  runRoleScopedRemoteSearch,
+  mergeSearchResults,
+  nextSearchRequestToken,
+  isLatestSearchToken,
+  type GlobalSearchResultItem
+} from '../utils/globalSearch'
 
 type HeaderProps = {user: Screen['user']; unreadCount: number; badgeText: string}
 type Workspace = NonNullable<Screen['workspace']>
@@ -61,7 +70,7 @@ export function AdminHeader({user, unreadCount, badgeText}: HeaderProps) {
                 onFocus={event => { router.handleAdminModuleSearch(event.currentTarget.value) }}
                 onKeyDown={event => { router.handleAdminSearchKeydown(event.nativeEvent) }}
                />
-              <SearchResults prefix="admin" />
+              <SearchResults prefix="admin" user={user} />
             </div>
 
             <div className="admin-header-actions">
@@ -241,7 +250,7 @@ export function StudentHeader({user, ws, unreadCount, badgeText}: HeaderProps & 
                 onFocus={event => { router.handleStudentSearch(event.currentTarget.value) }}
                 onKeyDown={event => { router.handleStudentSearchKeydown(event.nativeEvent) }}
                />
-              <SearchResults prefix="stu" />
+              <SearchResults prefix="stu" user={user} />
             </div>
 
             <div className="stu-header-actions">
@@ -328,9 +337,26 @@ export function StaffHeader({user, unreadCount, badgeText}: HeaderProps) {
             </div>
 
               <div className="navbar-right">
-              <div className="search-box">
-                <Icon name="search" />
-                <input type="text" className="search-input" placeholder="Global search..." onKeyUp={event => { router.handleGlobalSearch(event.currentTarget.value) }} />
+              <div className="search-box" role="search" style={{position: "relative"}}>
+                <Icon name="search" aria-hidden="true" />
+                <input
+                  type="search"
+                  id="staff-global-search-input"
+                  className="search-input"
+                  placeholder="Search modules, books, records..."
+                  autoComplete="off"
+                  aria-autocomplete="list"
+                  aria-controls="staff-search-results"
+                  onInput={event => { router.handleGlobalSearch(event.currentTarget.value) }}
+                  onFocus={event => { router.handleGlobalSearch(event.currentTarget.value) }}
+                  onKeyDown={event => {
+                    if (event.key === 'Escape') {
+                      router.closeAdminSearchResults()
+                      event.currentTarget.blur()
+                    }
+                  }}
+                />
+                <SearchResults prefix="staff" user={user} />
               </div>
 
 
@@ -403,38 +429,175 @@ export function NotificationItems({user}: Pick<HeaderProps,'user'>) {
 
 
 
-function SearchResults({prefix}: {prefix: 'admin' | 'stu'}) {
+function buildLocalItems(prefix: 'admin' | 'stu' | 'staff', user?: Screen['user']): GlobalSearchResultItem[] {
+  if (prefix === 'admin') {
+    return adminDashboard.getSearchableModules().map(m => ({
+      id: m.id,
+      label: m.title,
+      category: m.categoryTitle,
+      subtitle: m.description,
+      route: m.id,
+      keywords: `${m.title} ${m.categoryTitle} ${m.description} ${m.id}`
+    }))
+  }
+  if (prefix === 'stu') {
+    return router.getStudentSearchCatalog().map((m, i) => ({
+      id: `${m.route || 'stu'}-${i}`,
+      label: m.label,
+      category: m.category,
+      route: m.route,
+      keywords: m.keywords,
+      action: () => router.chooseStudentResult(m)
+    }))
+  }
+  const role = user ? user.role : ''
+  return router.getNavigationForRole(role).map(item => ({
+    id: item.id,
+    label: item.label,
+    category: 'Navigation',
+    route: item.id,
+    keywords: `${item.label} ${item.id}`
+  }))
+}
+
+function SearchResults({prefix, user}: {prefix: 'admin' | 'stu' | 'staff'; user?: Screen['user']}) {
   const admin = prefix === 'admin'
+  const staff = prefix === 'staff'
   const query = router.menu.search
-  const items = !query ? [] : admin
-    ? adminDashboard.getSearchableModules()
-        .filter(m => [m.title, m.categoryTitle, m.description, m.id].some(v => v.toLowerCase().includes(query)))
-        .map(m => ({label:m.title, category:m.categoryTitle, action:() => router.navigateTo(m.id)}))
-    : router.getStudentSearchCatalog()
-        .filter(m => [m.label, m.category, m.keywords].some(v => v.toLowerCase().includes(query)))
-        .slice(0,10).map(m => ({...m, action:() => router.chooseStudentResult(m)}))
+  const [remote, setRemote] = useState<{query: string; items: GlobalSearchResultItem[]; loading: boolean}>({
+    query: '',
+    items: [],
+    loading: false
+  })
+  const [activeIndex, setActiveIndex] = useState(-1)
+
+  const localItems = query ? filterLocalSearchItems(buildLocalItems(prefix, user), query, 10) : []
+  const remoteItems = (query && remote.query === query) ? remote.items : []
+  const items = query ? mergeSearchResults(localItems, remoteItems, 18) : []
+  const loading = Boolean(query && query.length >= 2 && remote.loading && remote.query !== query)
+
+  useEffect(() => {
+    if (!query || query.length < 2 || !user) return
+    const token = nextSearchRequestToken()
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await runRoleScopedRemoteSearch(query, {
+          uid: user.uid,
+          role: user.role,
+          workspace: prefix === 'stu' ? (router.getStudentWorkspace ? router.getStudentWorkspace() : null) : null,
+          localItems: []
+        })
+        if (!isLatestSearchToken(token)) return
+        setRemote({ query, items: res, loading: false })
+        setActiveIndex(-1)
+      } catch {
+        if (!isLatestSearchToken(token)) return
+        setRemote({ query, items: [], loading: false })
+      }
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [query, prefix, user])
+
+  useEffect(() => {
+    const inputId = admin ? 'admin-module-search-input' : staff ? 'staff-global-search-input' : 'stu-global-search-input'
+    const el = document.getElementById(inputId)
+    if (!el || !query) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        setActiveIndex(prev => items.length ? (prev + 1) % items.length : -1)
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        setActiveIndex(prev => items.length ? (prev <= 0 ? items.length - 1 : prev - 1) : -1)
+      } else if (e.key === 'Enter' && activeIndex >= 0 && items[activeIndex]) {
+        e.preventDefault()
+        const target = items[activeIndex]
+        if (el instanceof HTMLInputElement) el.value = ''
+        router.closeStudentSearchResults()
+        if (target.action) target.action()
+        else if (target.route) router.navigateTo(target.route)
+      }
+    }
+    el.addEventListener('keydown', onKey)
+    return () => el.removeEventListener('keydown', onKey)
+  }, [query, items, activeIndex, admin, staff])
+
   const count = items.length
-  const noun = admin ? 'module' : 'result'
-  const status = count ? `${count} ${noun}${count === 1 ? '' : 's'} found.`
-    : admin ? '0 matching modules found.' : '0 matching items found.'
+  const status = loading
+    ? 'Searching...'
+    : count
+      ? `${count} result${count === 1 ? '' : 's'} found.`
+      : '0 matching items found.'
+
+  const panelClass = staff ? 'admin-search-results' : `${prefix}-search-results`
+  const itemClass = staff ? 'admin-search-item' : `${prefix}-search-item`
+  const staffPanelStyle = staff ? {
+    position: 'absolute' as const,
+    top: 'calc(100% + 6px)',
+    right: 0,
+    width: '320px',
+    maxWidth: '90vw',
+    maxHeight: '360px',
+    overflowY: 'auto' as const,
+    background: 'white',
+    border: '1px solid var(--color-border)',
+    borderRadius: '12px',
+    boxShadow: '0 16px 32px rgba(15,23,42,0.18)',
+    zIndex: 1200,
+    padding: '0.35rem'
+  } : undefined
+
+  const pick = (item: GlobalSearchResultItem) => {
+    const inputId = admin ? 'admin-module-search-input' : staff ? 'staff-global-search-input' : 'stu-global-search-input'
+    const el = document.getElementById(inputId)
+    if (el instanceof HTMLInputElement) el.value = ''
+    setActiveIndex(-1)
+    router.closeStudentSearchResults()
+    if (item.action) item.action()
+    else if (item.route) router.navigateTo(item.route)
+  }
+
   return <>
-    <div id={prefix+'-search-results'} className={prefix+'-search-results'} hidden={!query}>
-      {query && !count ? <div className={prefix+'-search-empty'}>
-        {admin ? 'No matching Admin modules found.' : 'No matching modules or courses found.'}
-      </div> : items.map((item,index) => {
-        const title = <span className={prefix+'-search-item-title'}>{item.label}</span>
-        return <button key={item.category+item.label+index} type="button" className={prefix+'-search-item'}
-          onClick={() => {
-            const input = document.getElementById(admin ? 'admin-module-search-input' : 'stu-global-search-input')
-            if (input instanceof HTMLInputElement) input.value = ''
-            router.closeStudentSearchResults()
-            item.action()
-          }}>
-          {admin ? <span className="admin-search-item-main">{title}</span> : title}
-          <span className={admin ? 'admin-search-item-cat' : 'stu-search-item-badge'}>{item.category}</span>
-        </button>
+    <div
+      id={prefix + '-search-results'}
+      className={panelClass}
+      role="listbox"
+      hidden={!query}
+      style={staffPanelStyle}
+    >
+      {query && !count && !loading ? (
+        <div className={staff ? 'admin-search-empty' : `${prefix}-search-empty`} style={staff ? { padding: '0.75rem', fontSize: '0.84rem', color: 'var(--color-text-muted)', textAlign: 'center' } : undefined}>
+          No matching modules or records found.
+        </div>
+      ) : items.map((item, index) => {
+        const isActive = index === activeIndex
+        const title = (
+          <span className={staff ? 'admin-search-item-title' : `${prefix}-search-item-title`}>
+            {item.label}
+            {item.subtitle ? <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 400, color: 'var(--color-text-muted)' }}>{item.subtitle}</span> : null}
+          </span>
+        )
+        return (
+          <button
+            key={`${item.category}-${item.id}-${index}`}
+            type="button"
+            role="option"
+            aria-selected={isActive}
+            className={itemClass}
+            style={isActive ? { background: '#EFF6FF', outline: '2px solid #2563EB', outlineOffset: '-2px' } : (staff ? { width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', padding: '0.55rem 0.65rem', border: 'none', background: 'transparent', borderRadius: '8px', cursor: 'pointer', textAlign: 'left' } : undefined)}
+            onClick={() => pick(item)}
+          >
+            {admin || staff ? <span className="admin-search-item-main">{title}</span> : title}
+            <span className={admin || staff ? 'admin-search-item-cat' : `${prefix}-search-item-badge`} style={staff ? { fontSize: '0.68rem', fontWeight: 700, color: '#475569', background: '#F1F5F9', padding: '0.15rem 0.45rem', borderRadius: '999px', whiteSpace: 'nowrap' } : undefined}>
+              {item.category}
+            </span>
+          </button>
+        )
       })}
+      {loading ? (
+        <div style={{ padding: '0.45rem 0.65rem', fontSize: '0.74rem', color: 'var(--color-text-muted)', textAlign: 'center' }}>Searching records...</div>
+      ) : null}
     </div>
-    <span id={prefix+'-search-status'} className={prefix+'-sr-only'} aria-live="polite">{query ? status : ''}</span>
+    <span id={prefix + '-search-status'} className={admin ? 'admin-sr-only' : 'stu-sr-only'} aria-live="polite">{query ? status : ''}</span>
   </>
 }
