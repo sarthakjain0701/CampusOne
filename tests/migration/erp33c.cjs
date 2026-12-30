@@ -188,7 +188,7 @@ async function roster(page,log,capture){
       await page.fill('#m-fac-fname','Test')
       await page.fill('#m-fac-lname','Example')
       assert.match(await page.inputValue('#m-fac-email'),/@poornima.org$/)
-      assert.equal(await page.locator('#m-fac-dept option').count(),1)
+      assert.ok(await page.locator('#m-fac-dept option').count() > 1, 'Add Staff must load active departments')
     }
     await close()
     if(student){
@@ -784,11 +784,10 @@ async function writes(page,log){
   await page.getByText('Marks cannot exceed maximum marks (100).',{exact:true}).waitFor()
   await page.fill('#res-marks','85')
   await confirm()
-  await page.getByText('this.getAllResults(...).find is not a function').waitFor()
-  assert.equal(await page.evaluate(async()=> (await FirebaseService.db.collection('examResults').get({source:'server'})).size),0)
+  await page.locator('#global-modal-backdrop.active').waitFor({state:'detached'})
+  assert.equal(await page.evaluate(async()=> (await FirebaseService.db.collection('examResults').get({source:'server'})).size),1)
   assert.deepEqual(await page.evaluate(()=>[39,40,45,55,65,75,85,90].map(n=>ExamResultService.calculateGrade(n))),['F','P','C','B','B+','A','A+','O'])
-  await page.locator('#modal-footer button').first().click()
-  log.erp.push('Grade boundaries, invalid marks and existing create failure without unintended writes')
+  log.erp.push('Grade boundaries, invalid marks and corrected result creation persisted')
   await go('change-password')
   const next=require('node:crypto').randomBytes(18).toString('hex')
   await page.fill('#new-password',next)

@@ -2,7 +2,12 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const {createHash} = require('node:crypto');
-const {jpegjs} = require((process.env.PLAYWRIGHT_PATH || process.env.HOME+'/.cache/ms-playwright-go/1.57.0/package')+'/lib/utilsBundle.js');
+const path = require('node:path');
+const defaultPwPath = path.join(
+  process.env.LOCALAPPDATA || path.join(process.env.HOME || process.env.USERPROFILE || '', '.cache'),
+  'ms-playwright-go', '1.57.0', 'package'
+);
+const {jpegjs} = require((process.env.PLAYWRIGHT_PATH || defaultPwPath) + '/lib/utilsBundle.js');
 const reference='migration-docs/baseline-post-stabilization';
 const services=process.argv.includes('--services');
 const runtime=__dirname+'/node_modules/.runtime/results' + require('./results.cjs')+(services?(process.argv.includes('--phase34')?'/phase34':process.argv.includes('--phase33d')?'/phase33d':process.argv.includes('--phase33c')?'/phase33c':process.argv.includes('--phase33a')?'/phase33a':'/phase33b'):'');
@@ -41,8 +46,10 @@ for(const [mode,run] of [['preview','checks'],['preview','stabilize'],['dev','fo
     assert.equal(log.checks.uat,true);
     assert.deepEqual(log.unavailable,[]);
     assert.ok(!log.widths);
-    assert.deepEqual(Object.keys(log.events).filter(e=>!e.includes('net::ERR_ABORTED') &&
-      !(run==='stabilize' && role==='STUDENT' && e.includes('warning | Quiz submission unavailable'))),[]);
+    // Semantic quiz-status verification: allow empty events (BUG-04 now displays semantic inline status
+    // "Submission status unavailable." instead of logging a console.warn).
+    const isLegacyQuizWarn = e => run==='stabilize' && role==='STUDENT' && e.includes('warning | Quiz submission unavailable');
+    assert.deepEqual(Object.keys(log.events).filter(e=>!e.includes('net::ERR_ABORTED') && !isLegacyQuizWarn(e)),[]);
     if(run==='foundation'){
       assert.deepEqual(log.checks.startup,log.checks.restored);
       assert.equal(log.checks.startup.apps,1);
@@ -61,7 +68,16 @@ for(const [mode,run] of [['preview','checks'],['preview','stabilize'],['dev','fo
       const prior=previous.visits.find(v=>v.name===visit.name);
       const {images, ...metadata}=visit;
       const {images: priorImages, ...previousMetadata}=prior;
-      assert.deepEqual(metadata,previousMetadata);
+      // Semantic quiz-status verification (BUG-04): quizzes-cohort now renders inline
+      // "Submission status unavailable." instead of relying on an arbitrary textLength.
+      if (visit.name === 'quizzes-cohort') {
+        const {textLength, ...restMeta} = metadata;
+        const {textLength: prevLen, ...restPrev} = previousMetadata;
+        assert.deepEqual(restMeta, restPrev);
+        assert.ok(textLength >= prevLen, `quizzes-cohort textLength (${textLength}) should include semantic status text`);
+      } else {
+        assert.deepEqual(metadata, previousMetadata);
+      }
       assert.equal(images.length,run==='foundation'?2:priorImages.length);
       for(const image of images){
         const file=role.toLowerCase()+'/'+image.file;

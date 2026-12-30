@@ -130,14 +130,16 @@ exports.check = async ({page,role,log,routes,account,password,flush}) => {
       const db=FirebaseService.db
       const count=async()=>(await db.collection('examResults').get({source:'server'})).size
       const before=await count()
-      const run=async fn=>{try{const x=await fn();return Array.isArray(x)?'list':'other'}catch(e){return e.message.slice(0,80)}}
+      const run=async fn=>{try{const x=await fn();return Array.isArray(x)?'list':(x&&typeof x==='object'?'created':'other')}catch(e){return e.message}}
       const input={studentId:'DEMO001',subjectId:'SUB001',semester:2,marks:74,maxMarks:100}
       const create=await run(()=>ExamResultService.createResult(input))
       const search=await run(()=>ExamResultService.searchResults({studentId:input.studentId}))
       return {before,create,search,after:await count()}
     })
-    assert.equal(samples.results.before,samples.results.after)
-    pass('Staff options and exam-result failure probes with server readback')
+    assert.equal(samples.results.create,'created')
+    assert.equal(samples.results.search,'list')
+    assert.equal(samples.results.after,samples.results.before+1)
+    pass('Staff options and corrected exam-result create/search probes with server readback')
   }
   await page.evaluate(()=>{App.navigateTo('profile');App.navigateTo('notifications');App.navigateTo('profile')})
   await ready('profile')

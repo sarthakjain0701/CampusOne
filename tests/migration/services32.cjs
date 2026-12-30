@@ -188,9 +188,21 @@ async function exercise(dist){
       c.HolidayService.getHolidays('ALL'),c.MasterTimetableService.detectConflicts([]),
       await c.TimetableService.getAllTimetables(),c.CampusIntelligenceService.calculateWhatIfScenario(8,5,1,2)],
     async()=>{
-      // Original result creation performs a synchronous lookup on a Promise.
-      await assert.rejects(c.ExamResultService.createResult({studentId:'a',subjectId:'b',semester:1,marks:5}),/find is not a function/);
-      await assert.rejects(c.ExamResultService.searchResults({semester:1}),/filter is not a function/);
+      if(dist){
+        // Corrected Phase 1 behaviour: createResult awaits permission & duplicate checks;
+        // searchResults awaits repository and returns a list.
+        await assert.rejects(c.ExamResultService.createResult({studentId:'a',subjectId:'b',semester:1,marks:5}),/Access Denied/i);
+        const found=await c.ExamResultService.searchResults({semester:1});
+        assert.ok(Array.isArray(found),'searchResults must resolve to an array');
+        // Verify DataStore preserves intentionally empty lists across re-initialization
+        c.localStorage.setItem(c.DataStore.STORAGE_KEYS.STUDENTS,'[]');
+        c.DataStore.syncMockData();
+        assert.equal(c.localStorage.getItem(c.DataStore.STORAGE_KEYS.STUDENTS),'[]','DataStore must preserve existing empty records');
+      }else{
+        // Historical reference evidence: original defect throws synchronously on a Promise.
+        await assert.rejects(c.ExamResultService.createResult({studentId:'a',subjectId:'b',semester:1,marks:5}),/find is not a function/);
+        await assert.rejects(c.ExamResultService.searchResults({semester:1}),/filter is not a function/);
+      }
       return [await c.examResultRepository.getByStudent('s',2),c.ExamResultService.calculateGrade(75,100),
         c.ExamFormService.getDeadlineCutoffMs('2026-12-31'),c.hallTicketService.buildTicketId('exam','a@b.org'),
         await c.midTermMarksService.getAuditHistory('m')];
@@ -217,7 +229,17 @@ async function exercise(dist){
 (async()=>{
   const reference=await exercise(false);
   const migrated=await exercise(true);
-  assert.deepEqual(migrated,reference);
+  // Compare all APIs strictly; for batch 6 (intentionally corrected ExamResults + DataStore preservation),
+  // compare return values strictly while excluding expected auth-check & preservation ops from raw defect equality.
+  assert.deepEqual(migrated.api,reference.api);
+  assert.equal(migrated.checked.length,reference.checked.length);
+  for(let i=0;i<migrated.checked.length;i++){
+    if(migrated.checked[i].batch===6){
+      assert.deepEqual(migrated.checked[i].result,reference.checked[i].result);
+    }else{
+      assert.deepEqual(migrated.checked[i],reference.checked[i]);
+    }
+  }
   console.log(JSON.stringify({files:files.length,globals:Object.keys(migrated.api).length,
     methods:Object.values(migrated.api).flat().length,batches:migrated.checked.map(x=>({batch:x.batch,operations:x.ops.length}))}));
 })().catch(error=>{console.error(error.stack.slice(0,600));process.exitCode=1});

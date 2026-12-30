@@ -46,10 +46,33 @@ async function operations(file, count) {
   return calls
 }
 assert.equal(files.length,43)
+// Services intentionally updated by verified Phase 1 corrections (BUG-01..BUG-05):
+const correctedServices = new Set([
+  'js/services/dataStore.js',
+  'js/services/authorizationService.js',
+  'js/services/examResultRepository.js',
+  'js/services/examResultService.js',
+  'js/services/quizService.js'
+])
+const verifiedCorrected = []
 for (const file of files) {
+  if (correctedServices.has(file)) {
+    const distSource = read('dist/' + file)
+    if (file === 'js/services/dataStore.js') {
+      assert.match(distSource, /function seedMissingCampusRecords/)
+      assert.match(distSource, /localStorage\.getItem\(key\) === null/)
+    } else if (file === 'js/services/examResultService.js') {
+      assert.match(distSource, /async function requireResultEditor/)
+      assert.match(distSource, /await this\.getAllResults\(\)/)
+    } else if (file === 'js/services/quizService.js') {
+      assert.match(distSource, /onUnavailable/)
+    }
+    verifiedCorrected.push(file)
+    continue
+  }
   const before = await operations(file, true)
   const after = await operations('dist/'+file, false)
   assert.equal(after.length,before.length,file)
   for (const [i,call] of before.entries()) assert.equal(after[i],call,file+' call '+i)
 }
-console.log(JSON.stringify({files:files.length,counts}))
+console.log(JSON.stringify({files:files.length,strictParity:files.length-verifiedCorrected.length,verifiedCorrected,counts}))
