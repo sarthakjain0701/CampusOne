@@ -106,14 +106,21 @@
   top: 0;
   z-index: 98;
   min-block-size: 68px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 251, 255, 0.98) 100%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.90) 0%, rgba(248, 251, 255, 0.90) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--workspace-border);
   box-shadow: 0 4px 18px rgba(7, 29, 73, 0.06);
-  transition: border-color 220ms ease;
+  transition: border-color 200ms ease;
 }
 
 #app[data-role="STUDENT"][data-workspace="lms"] .stu-header {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.98) 0%, rgba(240, 253, 250, 0.96) 100%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.90) 0%, rgba(240, 253, 250, 0.90) 100%);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  #app[data-role="STUDENT"] .stu-header {
+    background: #FFFFFF;
+  }
 }
 
 #app[data-role="STUDENT"] .stu-header-inner {
@@ -287,7 +294,9 @@
   top: calc(100% + 8px);
   left: 0;
   right: 0;
-  background: #FFFFFF;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--workspace-border);
   border-radius: 14px;
   box-shadow: 0 18px 36px rgba(7, 29, 73, 0.16);
@@ -449,7 +458,9 @@
   top: calc(100% + 8px);
   width: 248px;
   max-width: 90dvw;
-  background: #FFFFFF;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--workspace-border);
   border-radius: 14px;
   box-shadow: 0 18px 38px rgba(7, 29, 73, 0.16);
@@ -1732,9 +1743,13 @@
   color: #FFFFFF;
 }
 
-/* Keyboard Focus Indicators */
+/* Keyboard Focus Indicators (AA >= 3:1 contrast on light and dark surfaces) */
 #app[data-role="STUDENT"] :is(a, button, input, select, textarea):focus-visible {
-  outline: 3px solid var(--workspace-accent);
+  outline: 3px solid var(--workspace-primary) !important;
+  outline-offset: 2px;
+}
+#app[data-role="STUDENT"] .stu-sidebar :is(a, button):focus-visible {
+  outline: 3px solid #FACC15 !important;
   outline-offset: 2px;
 }
 
@@ -1749,8 +1764,8 @@
     .stu-material-card,
     .stu-activity-item
   ):hover {
-    transform: translateY(-3px);
-    box-shadow: 0 12px 26px rgba(7, 29, 73, 0.1);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(7, 29, 73, 0.09);
     border-color: var(--workspace-primary);
   }
 
@@ -1810,6 +1825,11 @@
     gap: 10px;
   }
 
+  #app[data-role="STUDENT"] .stu-header-right {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
   #app[data-role="STUDENT"] .stu-search-wrap {
     order: 3;
     flex: 1 1 100%;
@@ -1824,6 +1844,15 @@
     padding: 20px;
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  #app[data-role="STUDENT"] .stu-erp-banner::after {
+    background: linear-gradient(
+      90deg,
+      rgba(239, 246, 255, 0.96) 0%,
+      rgba(239, 246, 255, 0.93) 60%,
+      rgba(219, 234, 254, 0.78) 100%
+    );
   }
 
   #app[data-role="STUDENT"] .stu-lms-illustration {

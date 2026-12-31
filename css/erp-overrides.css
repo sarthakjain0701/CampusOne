@@ -51,8 +51,10 @@
   transition: transform 180ms ease, box-shadow 180ms ease;
   overflow: hidden;
 }
-.lib-stat-card:hover {
-  transform: translateY(-4px);
+@media (hover: hover) {
+  .lib-stat-card:hover {
+    transform: translateY(-2px);
+  }
 }
 .lib-stat-card:focus-visible {
   outline: 3px solid var(--color-primary);
@@ -715,7 +717,7 @@
 
   --text-primary: #172033;
   --text-secondary: #64748B;
-  --text-muted: #94A3B8;
+  --text-muted: #5B6B82;
 
   --page-background: #EFF6FF;
   --card-background: #FFFFFF;
@@ -781,18 +783,18 @@ body {
 }
 
 .sidebar .menu-item, .nav-item {
-  color: rgba(255, 255, 255, 0.85) !important;
+  color: rgba(255, 255, 255, 0.88) !important;
   background: transparent;
-  transition: background 200ms ease;
+  transition: background-color 160ms ease, color 160ms ease;
   position: relative;
 }
 
 .sidebar .menu-item i, .sidebar .menu-item svg, .nav-item i, .nav-item svg {
-  color: rgba(255, 255, 255, 0.85) !important;
+  color: rgba(255, 255, 255, 0.88) !important;
 }
 
 .sidebar .menu-item:hover, .nav-item:hover {
-  background: rgba(255, 255, 255, 0.12) !important;
+  background: rgba(255, 255, 255, 0.14) !important;
   color: #FFFFFF !important;
 }
 
@@ -802,364 +804,30 @@ body {
   border-left: 4px solid var(--role-accent) !important;
 }
 
-/* ------------------------------------------
-   DASHBOARD STAT CARDS
-   ------------------------------------------ */
-.stat-card, .dashboard-card {
-  background: var(--card-background) !important;
-  border: 1px solid var(--border-color) !important;
-  border-radius: 12px;
-  box-shadow: 0 6px 20px rgba(30,64,175,0.06) !important;
-  transition: all 220ms ease !important;
-  position: relative;
-  overflow: hidden;
-}
-
-.stat-card:hover, .dashboard-card:hover {
-  transform: translateY(-3px) !important;
-  box-shadow: 0 12px 30px rgba(37, 99, 235, 0.12) !important;
-}
-
-/* Adding role-colored subtle accent line to cards */
-.stat-card::before, .dashboard-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  background: linear-gradient(90deg, var(--role-primary), var(--role-secondary));
-  opacity: 0.8;
-}
-
-.stat-card .icon-wrapper, .dashboard-card .icon {
-  color: var(--role-primary) !important;
-  background: rgba(37, 99, 235, 0.08); /* Fallback tint */
-}
-
-.stat-card .value {
-  color: var(--text-primary);
-  font-weight: 800;
-}
-
-.stat-card .label {
-  color: var(--text-secondary);
-  font-weight: 600;
-}
-
-/* ------------------------------------------
-   BUTTONS
-   ------------------------------------------ */
-button.btn-primary, .btn-primary {
-  background: linear-gradient(135deg, var(--role-primary), var(--role-secondary)) !important;
-  color: #FFFFFF !important;
-  border: none !important;
-  border-radius: 8px !important;
-  font-weight: 600 !important;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.1) !important;
-  transition: all 200ms ease !important;
-}
-
-button.btn-primary:hover, .btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(0,0,0,0.15) !important;
-}
-
-button.btn-secondary, .btn-secondary {
-  background: #FFFFFF !important;
-  color: var(--role-primary) !important;
-  border: 1px solid var(--role-primary) !important;
-  border-radius: 8px !important;
-  font-weight: 600 !important;
-  transition: all 200ms ease !important;
-}
-
-button.btn-secondary:hover, .btn-secondary:hover {
-  background: #F8FAFC !important;
-}
-
-button.btn-danger, .btn-danger {
-  background: var(--danger) !important;
-  color: #FFFFFF !important;
-  border: none !important;
-}
-
-/* ------------------------------------------
-   TABLES
-   ------------------------------------------ */
-table, .data-table {
-  border-collapse: separate !important;
-  border-spacing: 0;
-  width: 100%;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid var(--border-color);
-}
-
-th, .data-table th {
-  background: rgba(37, 99, 235, 0.04) !important; /* Extremely light role tint */
-  color: var(--text-secondary) !important;
-  font-weight: 700 !important;
-  border-bottom: 2px solid var(--border-color) !important;
-}
-
-td, .data-table td {
-  background: #FFFFFF !important;
-  color: var(--text-primary) !important;
-  border-bottom: 1px solid var(--border-color) !important;
-}
-
-tr:hover td, .data-table tbody tr:hover td {
-  background: rgba(37, 99, 235, 0.02) !important;
-}
-
-/* ------------------------------------------
-   FORMS (Inputs, Selects, Textareas)
-   ------------------------------------------ */
-input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="date"], select, textarea, .form-control {
-  background: #FFFFFF !important;
-  border: 1px solid var(--border-color) !important;
-  color: var(--text-primary) !important;
-  border-radius: 8px !important;
-  padding: 0.6rem 0.8rem;
-  transition: all 200ms ease !important;
-}
-
-input:focus, select:focus, textarea:focus, .form-control:focus {
-  border-color: var(--role-primary) !important;
-  outline: none !important;
-  box-shadow: 0 0 0 3px rgba(37,99,235,0.10) !important;
-}
-
-/* ------------------------------------------
-   CARDS / PANELS
-   ------------------------------------------ */
-.glass-panel, .panel, .card {
-  background: #FFFFFF !important;
-  border: 1px solid var(--border-color) !important;
-  border-radius: 12px !important;
-  box-shadow: 0 6px 20px rgba(30,64,175,0.06) !important;
-  /* Removed extreme glassmorphism backdrop-filter for cleaner look */
-  backdrop-filter: none !important;
-}
-
-/* ------------------------------------------
-   MODALS
-   ------------------------------------------ */
-.modal-content, .modal-dialog {
-  background: #FFFFFF !important;
-  border-radius: 16px !important;
-  box-shadow: 0 20px 40px rgba(0,0,0,0.1) !important;
-  border: 1px solid var(--border-color) !important;
-}
-
-.modal-header {
-  border-bottom: 1px solid var(--border-color) !important;
-  background: #F8FAFC !important;
-  border-radius: 16px 16px 0 0 !important;
-}
-
-.modal-footer {
-  border-top: 1px solid var(--border-color) !important;
-  background: #F8FAFC !important;
-  border-radius: 0 0 16px 16px !important;
-}
-
-/* ------------------------------------------
-   BADGES / STATUS
-   ------------------------------------------ */
-.badge, .status-badge {
-  font-weight: 700 !important;
-  padding: 0.25rem 0.75rem !important;
-  border-radius: 9999px !important;
-  font-size: 0.75rem !important;
-}
-
-.badge-success, .status-present, .status-approved, .status-resolved {
-  background: rgba(16, 185, 129, 0.15) !important;
-  color: var(--success) !important;
-  border: 1px solid rgba(16, 185, 129, 0.3) !important;
-}
-
-.badge-danger, .status-absent, .status-fine, .status-rejected {
-  background: rgba(239, 68, 68, 0.15) !important;
-  color: var(--danger) !important;
-  border: 1px solid rgba(239, 68, 68, 0.3) !important;
-}
-
-.badge-warning, .status-pending, .status-overdue {
-  background: rgba(245, 158, 11, 0.15) !important;
-  color: var(--warning) !important;
-  border: 1px solid rgba(245, 158, 11, 0.3) !important;
-}
-
-/* ------------------------------------------
-   HEADER / TOP BAR
-   ------------------------------------------ */
-.header, .app-header, .top-nav {
-  background: #FFFFFF !important;
-  border-bottom: 1px solid var(--border-color) !important;
-  box-shadow: 0 2px 10px rgba(30,64,175,0.03) !important;
-}
-
-.user-profile-icon, .avatar {
-  border: 2px solid var(--role-accent) !important;
-  background: rgba(37, 99, 235, 0.1);
-}
-
-/* ------------------------------------------
-   WELCOME HEADING
-   ------------------------------------------ */
-.welcome-heading, h1.dashboard-welcome, .dashboard-welcome {
-  background: linear-gradient(90deg, #374151, #9CA3AF, #D1D5DB, #6B7280) !important;
-  -webkit-background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
-  background-clip: text !important;
-  color: transparent !important;
-  font-weight: 800;
-}
-
-/* ------------------------------------------
-   ACCESSIBILITY & FOCUS
-   ------------------------------------------ */
-:focus-visible {
-  outline: 3px solid var(--role-accent) !important;
+.sidebar :is(a, button):focus-visible {
+  outline: 3px solid #FACC15 !important;
   outline-offset: 2px !important;
 }
 
 /* ------------------------------------------
-   PRINT STYLES PRESERVATION
-   ------------------------------------------ */
-@media print {
-  body {
-    background: #FFFFFF !important;
-  }
-  .sidebar, .app-header, .no-print {
-    display: none !important;
-  }
-  .stat-card, .glass-panel, .card {
-    border: 1px solid #CCC !important;
-    box-shadow: none !important;
-  }
-}
-
-/* ==========================================================================
-   POORNIMA UNIFIED DESIGN SYSTEM (APPENDED OVERRIDES)
-   ========================================================================== */
-
-:root {
-  /* Poornima Central Variables */
-  --poornima-deep-blue: #163A8A;
-  --poornima-blue: #2563EB;
-  --poornima-sky: #38BDF8;
-  --poornima-cyan: #06B6D4;
-  --poornima-gold: #D4A72C;
-
-  --text-primary: #172033;
-  --text-secondary: #64748B;
-  --text-muted: #94A3B8;
-
-  --page-background: #EFF6FF;
-  --card-background: #FFFFFF;
-  --border-color: #DCE8F7;
-
-  --success: #10B981;
-  --warning: #F59E0B;
-  --danger: #EF4444;
-
-  /* Default fallback */
-  --role-primary: var(--poornima-blue);
-  --role-secondary: var(--poornima-sky);
-  --role-accent: var(--poornima-cyan);
-}
-
-/* ------------------------------------------
-   ROLE-BASED THEMES
-   ------------------------------------------ */
-[data-role="ADMIN"], body.role-admin {
-  --role-primary: #1E40AF;
-  --role-secondary: #2563EB;
-  --role-accent: #D4A72C;
-}
-
-[data-role="FACULTY"], body.role-faculty {
-  --role-primary: #2563EB;
-  --role-secondary: #0EA5E9;
-  --role-accent: #14B8A6;
-}
-
-[data-role="STUDENT"], body.role-student {
-  --role-primary: #0284C7;
-  --role-secondary: #38BDF8;
-  --role-accent: #06B6D4;
-}
-
-[data-role="LIBRARIAN"], body.role-librarian {
-  --role-primary: #047857;
-  --role-secondary: #10B981;
-  --role-accent: #2563EB;
-}
-
-[data-role="LAB_ASSISTANT"], body.role-lab-assistant {
-  --role-primary: #4338CA;
-  --role-secondary: #6366F1;
-  --role-accent: #8B5CF6;
-}
-
-/* ------------------------------------------
-   GLOBAL APPLICATION BACKGROUND
-   ------------------------------------------ */
-body {
-  background: linear-gradient(135deg, #F8FBFF 0%, #EFF6FF 45%, #E0F2FE 100%) !important;
-  color: var(--text-primary);
-}
-
-/* ------------------------------------------
-   SIDEBAR
-   ------------------------------------------ */
-.sidebar, .app-sidebar {
-  background: linear-gradient(180deg, #163A8A 0%, #2563EB 100%) !important;
-  color: #FFFFFF;
-}
-
-.sidebar .menu-item, .nav-item {
-  color: rgba(255, 255, 255, 0.85) !important;
-  background: transparent;
-  transition: background 200ms ease;
-  position: relative;
-}
-
-.sidebar .menu-item i, .sidebar .menu-item svg, .nav-item i, .nav-item svg {
-  color: rgba(255, 255, 255, 0.85) !important;
-}
-
-.sidebar .menu-item:hover, .nav-item:hover {
-  background: rgba(255, 255, 255, 0.12) !important;
-  color: #FFFFFF !important;
-}
-
-.sidebar .menu-item.active, .nav-item.active {
-  background: rgba(255, 255, 255, 0.18) !important;
-  color: #FFFFFF !important;
-  border-left: 4px solid var(--role-accent) !important;
-}
-
-/* ------------------------------------------
    DASHBOARD STAT CARDS
    ------------------------------------------ */
 .stat-card, .dashboard-card {
   background: var(--card-background) !important;
   border: 1px solid var(--border-color) !important;
   border-radius: 12px;
-  box-shadow: 0 6px 20px rgba(30,64,175,0.06) !important;
-  transition: all 220ms ease !important;
+  box-shadow: 0 4px 16px rgba(30,64,175,0.06) !important;
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease !important;
   position: relative;
   overflow: hidden;
 }
 
-.stat-card:hover, .dashboard-card:hover {
-  transform: translateY(-3px) !important;
-  box-shadow: 0 12px 30px rgba(37, 99, 235, 0.12) !important;
+@media (hover: hover) {
+  .stat-card:hover, .dashboard-card:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.11) !important;
+    border-color: rgba(37, 99, 235, 0.25) !important;
+  }
 }
 
 /* Adding role-colored subtle accent line to cards */
@@ -1171,7 +839,7 @@ body {
   right: 0;
   height: 4px;
   background: linear-gradient(90deg, var(--role-primary), var(--role-secondary));
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 .stat-card .icon-wrapper, .dashboard-card .icon {
@@ -1198,13 +866,15 @@ button.btn-primary, .btn-primary {
   border: none !important;
   border-radius: 8px !important;
   font-weight: 600 !important;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.1) !important;
-  transition: all 200ms ease !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12) !important;
+  transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease !important;
 }
 
-button.btn-primary:hover, .btn-primary:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 10px rgba(0,0,0,0.15) !important;
+@media (hover: hover) {
+  button.btn-primary:not(:disabled):hover, .btn-primary:not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.16) !important;
+  }
 }
 
 button.btn-secondary, .btn-secondary {
@@ -1213,11 +883,13 @@ button.btn-secondary, .btn-secondary {
   border: 1px solid var(--role-primary) !important;
   border-radius: 8px !important;
   font-weight: 600 !important;
-  transition: all 200ms ease !important;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease !important;
 }
 
-button.btn-secondary:hover, .btn-secondary:hover {
-  background: #F8FAFC !important;
+@media (hover: hover) {
+  button.btn-secondary:not(:disabled):hover, .btn-secondary:not(:disabled):hover {
+    background: #F8FAFC !important;
+  }
 }
 
 button.btn-danger, .btn-danger {
@@ -1234,13 +906,13 @@ table, .data-table {
   border-spacing: 0;
   width: 100%;
   border-radius: 8px;
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid var(--border-color);
 }
 
 th, .data-table th {
   background: rgba(37, 99, 235, 0.04) !important; /* Extremely light role tint */
-  color: var(--text-secondary) !important;
+  color: #475569 !important;
   font-weight: 700 !important;
   border-bottom: 2px solid var(--border-color) !important;
 }
@@ -1251,8 +923,10 @@ td, .data-table td {
   border-bottom: 1px solid var(--border-color) !important;
 }
 
-tr:hover td, .data-table tbody tr:hover td {
-  background: rgba(37, 99, 235, 0.02) !important;
+@media (hover: hover) {
+  tr:hover td, .data-table tbody tr:hover td {
+    background: rgba(37, 99, 235, 0.03) !important;
+  }
 }
 
 /* ------------------------------------------
@@ -1264,13 +938,13 @@ input[type="text"], input[type="email"], input[type="password"], input[type="num
   color: var(--text-primary) !important;
   border-radius: 8px !important;
   padding: 0.6rem 0.8rem;
-  transition: all 200ms ease !important;
+  transition: border-color 150ms ease, box-shadow 150ms ease !important;
 }
 
 input:focus, select:focus, textarea:focus, .form-control:focus {
   border-color: var(--role-primary) !important;
   outline: none !important;
-  box-shadow: 0 0 0 3px rgba(37,99,235,0.10) !important;
+  box-shadow: 0 0 0 3px rgba(37,99,235,0.14) !important;
 }
 
 /* ------------------------------------------
@@ -1280,8 +954,7 @@ input:focus, select:focus, textarea:focus, .form-control:focus {
   background: #FFFFFF !important;
   border: 1px solid var(--border-color) !important;
   border-radius: 12px !important;
-  box-shadow: 0 6px 20px rgba(30,64,175,0.06) !important;
-  /* Removed extreme glassmorphism backdrop-filter for cleaner look */
+  box-shadow: 0 4px 16px rgba(30,64,175,0.06) !important;
   backdrop-filter: none !important;
 }
 
@@ -1291,19 +964,19 @@ input:focus, select:focus, textarea:focus, .form-control:focus {
 .modal-content, .modal-dialog {
   background: #FFFFFF !important;
   border-radius: 16px !important;
-  box-shadow: 0 20px 40px rgba(0,0,0,0.1) !important;
+  box-shadow: 0 20px 44px rgba(15,23,42,0.14) !important;
   border: 1px solid var(--border-color) !important;
 }
 
 .modal-header {
   border-bottom: 1px solid var(--border-color) !important;
-  background: #F8FAFC !important;
+  background: rgba(248, 250, 252, 0.94) !important;
   border-radius: 16px 16px 0 0 !important;
 }
 
 .modal-footer {
   border-top: 1px solid var(--border-color) !important;
-  background: #F8FAFC !important;
+  background: rgba(248, 250, 252, 0.94) !important;
   border-radius: 0 0 16px 16px !important;
 }
 
@@ -1318,30 +991,46 @@ input:focus, select:focus, textarea:focus, .form-control:focus {
 }
 
 .badge-success, .status-present, .status-approved, .status-resolved {
-  background: rgba(16, 185, 129, 0.15) !important;
-  color: var(--success) !important;
+  background: rgba(16, 185, 129, 0.14) !important;
+  color: #047857 !important;
   border: 1px solid rgba(16, 185, 129, 0.3) !important;
 }
 
 .badge-danger, .status-absent, .status-fine, .status-rejected {
-  background: rgba(239, 68, 68, 0.15) !important;
-  color: var(--danger) !important;
+  background: rgba(239, 68, 68, 0.14) !important;
+  color: #B91C1C !important;
   border: 1px solid rgba(239, 68, 68, 0.3) !important;
 }
 
 .badge-warning, .status-pending, .status-overdue {
-  background: rgba(245, 158, 11, 0.15) !important;
-  color: var(--warning) !important;
-  border: 1px solid rgba(245, 158, 11, 0.3) !important;
+  background: rgba(245, 158, 11, 0.16) !important;
+  color: #92400E !important;
+  border: 1px solid rgba(245, 158, 11, 0.32) !important;
 }
 
 /* ------------------------------------------
-   HEADER / TOP BAR
+   HEADER / TOP BAR & SUBTLE GLASS SURFACES
    ------------------------------------------ */
-.header, .app-header, .top-nav {
-  background: #FFFFFF !important;
-  border-bottom: 1px solid var(--border-color) !important;
-  box-shadow: 0 2px 10px rgba(30,64,175,0.03) !important;
+.header, .app-header, .top-nav, .main-wrapper > .navbar {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border-bottom: 1px solid rgba(220, 232, 247, 0.9) !important;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05) !important;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .header, .app-header, .top-nav, .main-wrapper > .navbar {
+    background: #FFFFFF !important;
+  }
+}
+
+.action-menu-dropdown,
+#pams-notif-dropdown {
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14), 0 1px 0 rgba(255, 255, 255, 0.7) inset !important;
 }
 
 .user-profile-icon, .avatar {
@@ -1353,11 +1042,7 @@ input:focus, select:focus, textarea:focus, .form-control:focus {
    WELCOME HEADING
    ------------------------------------------ */
 .welcome-heading, h1.dashboard-welcome, .dashboard-welcome {
-  background: linear-gradient(90deg, #374151, #9CA3AF, #D1D5DB, #6B7280) !important;
-  -webkit-background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
-  background-clip: text !important;
-  color: transparent !important;
+  color: var(--poornima-deep-blue) !important;
   font-weight: 800;
 }
 
@@ -1365,7 +1050,7 @@ input:focus, select:focus, textarea:focus, .form-control:focus {
    ACCESSIBILITY & FOCUS
    ------------------------------------------ */
 :focus-visible {
-  outline: 3px solid var(--role-accent) !important;
+  outline: 3px solid var(--role-primary) !important;
   outline-offset: 2px !important;
 }
 
@@ -1726,7 +1411,35 @@ input[type="password"] {
 
 /* The staff shell shares a collapsible sidebar and a flex content column. */
 .staff-menu { display: none; }
+.main-layout > .main-wrapper { min-width: 0; }
+.main-wrapper > .content-area .page-header:has(> p):not(:has(> div)) {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.25rem;
+}
 [data-role="FACULTY"] .main-wrapper:has(#history-table) { min-width: 0; }
+[data-role="FACULTY"] .content-area > div[style*="2fr 1fr"] {
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr) !important;
+  align-items: start;
+}
+[data-role="FACULTY"] .content-area > div[style*="2fr 1fr"] > * {
+  min-width: 0;
+}
+[data-role="FACULTY"] .content-area .status-badge {
+  white-space: nowrap;
+}
+[data-role="FACULTY"] .content-area .glass-panel > div:first-child {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+[data-role="LAB_ASSISTANT"] .content-area .dashboard-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)) !important;
+}
+.navbar-right > div:last-child {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 @media screen and (max-width: 1024px) {
   .main-layout > .main-wrapper { min-width: 0; }
   .main-wrapper > .navbar {
@@ -1769,11 +1482,24 @@ input[type="password"] {
   .main-wrapper .navbar-right { width: 100%; gap: .5rem; }
   .main-wrapper .navbar-right .search-box { flex: 1; }
   .main-wrapper .navbar-right > div:last-child { margin-left: 0 !important; }
-  .admin-header-actions #pams-notif-dropdown { right: -8rem !important; }
   .navbar-right > div:has(> #pams-notif-dropdown) { position: static !important; }
-  .navbar-right #pams-notif-dropdown {
-    top: 100% !important;
-    right: 1rem !important;
+  .navbar-right #pams-notif-dropdown,
+  .admin-header-actions #pams-notif-dropdown,
+  .stu-header-actions #pams-notif-dropdown {
+    position: fixed !important;
+    top: 4.75rem !important;
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+  #staff-search-results {
+    position: fixed !important;
+    top: 4.75rem !important;
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+    width: auto !important;
+    max-width: none !important;
   }
   .navbar-right .search-box > svg { position: absolute; z-index: 1; pointer-events: none; left: .4rem; top: 50%; translate: 0 -50%; width: 1rem; }
   .navbar-right .search-input { padding-inline: 1.6rem .25rem; }
@@ -1784,5 +1510,27 @@ input[type="password"] {
   #digital-id-card > div[style*="grid-template-columns"],
   [data-role="FACULTY"] .content-area > div:has(> button.glass-card) {
     grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* Reduced motion & touch-safe hover polish */
+@media (prefers-reduced-motion: reduce) {
+  .lib-stat-card,
+  .stat-card,
+  .dashboard-card,
+  .btn-primary,
+  .btn-secondary,
+  .action-menu-dropdown {
+    transition: none !important;
+  }
+  .lib-skeleton {
+    animation: none !important;
+  }
+  .lib-stat-card:hover,
+  .stat-card:hover,
+  .dashboard-card:hover,
+  .btn-primary:hover,
+  .btn-secondary:hover {
+    transform: none !important;
   }
 }

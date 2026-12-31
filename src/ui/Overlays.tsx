@@ -82,11 +82,11 @@ function ToastMessage({toast}: {toast: Toast}) {
 }
 
 function SharedModal({modal}: {modal: Modal}) {
-  return <div id="global-modal-backdrop" className={'modal-backdrop'+(modal.active ? ' active' : '')}>
+  return <div id="global-modal-backdrop" className={'modal-backdrop'+(modal.active ? ' active' : '')} role={modal.active ? 'dialog' : undefined} aria-modal={modal.active ? 'true' : undefined} aria-labelledby="modal-title">
     <div className="modal-card">
       <div className="modal-header">
         <h3 id="modal-title">{modal.title}</h3>
-        <button className="btn-close-modal" onClick={closeModal}>&times;</button>
+        <button type="button" className="btn-close-modal" aria-label="Close modal" onClick={closeModal}>&times;</button>
       </div>
       {'dialog' in modal ? <Fragment key={modal.id}>{modal.dialog}</Fragment> : <>
       {'body' in modal ? <div key={modal.id} className="modal-body" id="modal-body">{modal.body}</div> :

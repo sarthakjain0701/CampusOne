@@ -60,7 +60,7 @@ export function LibrarianDashboard({screen,data}: DashboardProps & {data:Librari
       <div className="lib-stats-grid">
 
 
-        <div className="lib-stat-card lib-stat-card--issued" onClick={() => { router.navigateTo('library-circulation') }} role="button" tabIndex={0} aria-label="Currently Issued books">
+        <div className="lib-stat-card lib-stat-card--issued" onClick={() => { router.navigateTo('library-circulation') }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.navigateTo('library-circulation') } }} role="button" tabIndex={0} aria-label="Currently Issued books">
           <div className="lib-stat-icon-wrap lib-stat-icon-wrap--light">
             <Icon name="book-open" />
           </div>
@@ -70,7 +70,7 @@ export function LibrarianDashboard({screen,data}: DashboardProps & {data:Librari
         </div>
 
 
-        <div className="lib-stat-card lib-stat-card--overdue" onClick={() => { router.navigateTo('library-circulation') }} role="button" tabIndex={0} aria-label="Overdue Books">
+        <div className="lib-stat-card lib-stat-card--overdue" onClick={() => { router.navigateTo('library-circulation') }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.navigateTo('library-circulation') } }} role="button" tabIndex={0} aria-label="Overdue Books">
           <div className="lib-stat-icon-wrap lib-stat-icon-wrap--dark">
             <Icon name="triangle-alert" />
           </div>
@@ -80,7 +80,7 @@ export function LibrarianDashboard({screen,data}: DashboardProps & {data:Librari
         </div>
 
 
-        <div className="lib-stat-card lib-stat-card--fines" onClick={() => { router.navigateTo('library-fines') }} role="button" tabIndex={0} aria-label="Pending Fines">
+        <div className="lib-stat-card lib-stat-card--fines" onClick={() => { router.navigateTo('library-fines') }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.navigateTo('library-fines') } }} role="button" tabIndex={0} aria-label="Pending Fines">
           <div className="lib-stat-icon-wrap lib-stat-icon-wrap--mint">
             <Icon name="indian-rupee" />
           </div>
@@ -90,7 +90,7 @@ export function LibrarianDashboard({screen,data}: DashboardProps & {data:Librari
         </div>
 
 
-        <div className="lib-stat-card lib-stat-card--titles" onClick={() => { router.navigateTo('library-books') }} role="button" tabIndex={0} aria-label="Total Book Titles">
+        <div className="lib-stat-card lib-stat-card--titles" onClick={() => { router.navigateTo('library-books') }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.navigateTo('library-books') } }} role="button" tabIndex={0} aria-label="Total Book Titles">
           <div className="lib-stat-icon-wrap lib-stat-icon-wrap--light">
             <Icon name="library" />
           </div>

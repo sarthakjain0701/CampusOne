@@ -136,7 +136,7 @@ export function ClassesView() {
                 <td>{String(c.academicYear)}</td>
                 <td><span className={`status-badge ${c.status === 'ACTIVE' ? 'present' : 'absent'}`}>{c.status}</span></td>
                 <td>
-                  <button className="btn-icon danger" data-action="ClassesView.deleteClass" onClick={() => { deleteClass(c.id) }} title="Delete"><Icon name="trash-2" /></button>
+                  <button type="button" className="btn-icon danger" aria-label="Delete class" data-action="ClassesView.deleteClass" onClick={() => { deleteClass(c.id) }} title="Delete"><Icon name="trash-2" aria-hidden="true" /></button>
                 </td>
               </tr>))}
           </tbody>

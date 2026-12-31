@@ -99,7 +99,7 @@ export function DepartmentsView() {
             <h3 style={{fontSize: "1.15rem", fontWeight: "700", color: "var(--color-navy-dark)", marginBottom: "0.5rem", width: "100%"}}>{d.name}</h3>
             <p style={{fontSize: "0.85rem", color: "var(--color-text-muted)", marginBottom: "1.5rem", width: "100%"}}>HOD: <strong>{String(d.hod)}</strong></p>
             <div style={{display: "flex", justifyContent: "flex-end", width: "100%", gap: "0.5rem", marginTop: "auto"}}>
-              <button className="btn-icon danger" data-action="DepartmentsView.deleteDept" onClick={() => { deleteDept(d.id) }} title="Delete"><Icon name="trash-2" /></button>
+              <button type="button" className="btn-icon danger" aria-label="Delete department" data-action="DepartmentsView.deleteDept" onClick={() => { deleteDept(d.id) }} title="Delete"><Icon name="trash-2" aria-hidden="true" /></button>
             </div>
           </div>))}
       </div></>);

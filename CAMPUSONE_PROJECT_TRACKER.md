@@ -87,3 +87,17 @@
 3. Database security rules, ID token verification, privilege escalation, and data consistency audits.
 4. Notification delivery (in-app + FCM push) & Spark/Cloudflare quota measurements.
 5. Desktop & mobile responsiveness + final consolidated manual browser UAT.
+
+---
+
+## 7. Development Phase 4 Checkpoints (UI/UX Stabilization & Refinement)
+
+| Checkpoint | Status | Files Modified | Verification | Notes / Next |
+|---|---|---|---|---|
+| **CP01** | DONE | None (baseline) | Git status clean on `main` (`0b777cc`); 73 protected-file SHA-256 hashes recorded in `%TEMP%\campusone_phase4_cp01_hashes.txt` | Next: CP02 audit |
+| **CP02** | DONE | None (audit) | Audited `css/*.css`, `src/ui/*.tsx`, `src/dashboards/*.tsx`, `src/LoginView.tsx`, and `src/erp|modules/*.tsx` | Found: 1092 null bytes & literal `\n` in `css/styles.css`, duplicate override block in `css/erp-overrides.css`, low-contrast `--text-muted` / light-surface focus outlines, missing global `prefers-reduced-motion`, modal/drawer/icon-button ARIA gaps, keyboard handler gaps on `LibrarianDashboard` / `ReportCard` / `StaffSidebar` logout, login overflow clipping, mobile notification dropdown offset. Next: CP03 |
+| **CP03–CP13** | DONE | `css/styles.css`, `css/erp-overrides.css`, `css/admin-portal.css`, `css/student-portal.css`, `src/ui/Overlays.tsx`, `src/ui/Sidebars.tsx`, `src/ui/Headers.tsx`, `src/ui/DashboardWidgets.tsx`, `src/dashboards/LibrarianDashboard.tsx`, `src/erp/{Students,Faculty,AdminManagement,Assignments,Classes,Departments,Subjects,HolidayCalendar,ExamResults}View.tsx`, `src/modules/DigitalLearningView.tsx` | Presentation-only edits applied; zero business logic/service/backend edits | Fixed null bytes & `\n` in `styles.css`, deduplicated `erp-overrides.css`, AA `--text-muted` & `:focus-visible`, subtle glassmorphism + fallbacks, restrained hover lifts under `@media (hover: hover)`, global `prefers-reduced-motion`, login scroll safety, fixed mobile notification/search dropdowns, modal/drawer/icon-button ARIA & keyboard access. |
+| **CP14** | DONE | `css/erp-overrides.css`, `css/student-portal.css` | Visual screenshot review & targeted layout polish | Fixed Faculty header clipping & `2fr 1fr` column squeeze, stacked staff `.page-header:has(> p)`, single-line `Today's Schedule` badge & mobile wrap, Lab Assistant 4-card balanced row, Student mobile header search wrap & banner gradient contrast. |
+| **CP15** | DONE | None (verification) | `npm run build` (`tsc -b` + Vite), `tests/phase1.mjs`, `phase2.mjs`, `phase3.mjs`, `phase3_worker_quiz.mjs` (**24/24 PASS**), `phase1-staff.mjs` (**PASS**), `services32.cjs` (**PASS**), `operations32.mjs` (**PASS**), `phase3_emulator.mjs` (**37/37 PASS** on `demo-campusone`) | Zero regressions; all Phase 1–3 tests passing. |
+| **CP16** | DONE | None (verification) | Isolated Chromium verification against `demo-campusone`: **85/85** role-route combinations, 7 viewports (`360×800`–`1920×1080`), 200% zoom, mobile notif bounds, modal ARIA, focus-visible, reduced motion, 17 screenshots inspected | 0 overflow issues, 0 page errors, 0 console errors. Firefox/WebKit binaries not installed locally (`NOT RUN`). |
+| **CP17** | DONE | `CAMPUSONE_PROJECT_TRACKER.md` | Protected-file SHA-256 hashes: **73/73 identical** vs CP01; `git diff --check` exit `0`; clean presentation-only diff | Ready for review; Development Phase 5 NOT started. |

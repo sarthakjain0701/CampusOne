@@ -22,22 +22,24 @@ export function StaffSidebar({user}: Pick<HeaderProps,'user'>) {
             </div>
           </div>
 
-          <div className="sidebar-menu">
+          <nav className="sidebar-menu" aria-label="Main navigation">
             <div className="menu-category">Main Menu</div>
-            {sidebarMenu.map(item => (<a key={item.id} href={`#/${item.id}`} className={`nav-item ${router.currentView === item.id ? 'active' : ''}`} onClick={event => { router.navigateTo(item.id); event.preventDefault() }}>
-                {item.icon ? (<><Icon name={item.icon} /></>) : ''}
+            {sidebarMenu.map(item => (<a key={item.id} href={`#/${item.id}`} className={`nav-item ${router.currentView === item.id ? 'active' : ''}`} aria-current={router.currentView === item.id ? 'page' : undefined} onClick={event => { router.navigateTo(item.id); event.preventDefault() }}>
+                {item.icon ? (<><Icon name={item.icon} aria-hidden="true" /></>) : ''}
                 <span>{item.label}</span>
               </a>))}
-          </div>
+          </nav>
 
           <div className="sidebar-footer" style={{padding: "1rem", borderTop: "1px solid rgba(255, 255, 255, 0.08)", background: "rgba(0,0,0,0.15)", cursor: "pointer"}} onClick={() => { router.navigateTo('profile') }}>
             <div style={{display: "flex", alignItems: "center", gap: "0.75rem"}}>
               <div className="avatar" style={{width: "38px", height: "38px"}}>{user.name ? user.name.charAt(0) : 'U'}</div>
               <div style={{flex: "1", overflow: "hidden"}}>
                 <div style={{fontSize: "0.85rem", fontWeight: "600", color: "#FFF", whiteSpace: "nowrap", textOverflow: "ellipsis"}}>{user.name || 'User'}</div>
-                <div style={{fontSize: "0.7rem", color: "rgba(255,255,255,0.6)"}}>{roleDisplayName}</div>
+                <div style={{fontSize: "0.7rem", color: "rgba(255,255,255,0.75)"}}>{roleDisplayName}</div>
               </div>
-              <Icon name="log-out" style={{color: "#FCA5A5", width: "18px", cursor: "pointer"}} onClick={event => { event.stopPropagation(); router.logout(); }} title="Logout" />
+              <button type="button" aria-label="Logout" title="Logout" onClick={event => { event.stopPropagation(); router.logout(); }} style={{background: "transparent", border: "none", padding: "6px", borderRadius: "6px", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#FCA5A5"}}>
+                <Icon name="log-out" style={{color: "inherit", width: "18px", height: "18px"}} aria-hidden="true" />
+              </button>
             </div>
           </div></>)
   }

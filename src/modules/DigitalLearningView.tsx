@@ -665,8 +665,8 @@ function createLearning() {
                         {r.resourceType === 'ASSIGNMENT' ? (
                           <button type="button" className="btn-xs btn-primary" style={{marginRight: "4px"}} onClick={() => { this.openFacultyAssignmentReview(r) }}>Review</button>
                         ) : null}
-                        <button type="button" className="btn-icon" title="Edit" data-action="DigitalLearningView.openEditModal" onClick={() => { this.openEditModal(this.display(r.id)) }}><Icon name="edit-2" /></button>
-                        <button type="button" className="btn-icon" style={{color: "var(--color-danger)"}} title="Delete" data-action="DigitalLearningView.deleteResource" onClick={() => { this.deleteResource(this.display(r.id)) }}><Icon name="trash-2" /></button>
+                        <button type="button" className="btn-icon" aria-label="Edit resource" title="Edit" data-action="DigitalLearningView.openEditModal" onClick={() => { this.openEditModal(this.display(r.id)) }}><Icon name="edit-2" aria-hidden="true" /></button>
+                        <button type="button" className="btn-icon" style={{color: "var(--color-danger)"}} aria-label="Delete resource" title="Delete" data-action="DigitalLearningView.deleteResource" onClick={() => { this.deleteResource(this.display(r.id)) }}><Icon name="trash-2" aria-hidden="true" /></button>
                       </td>
                     </tr></Fragment>);
                 })}
@@ -725,8 +725,8 @@ function createLearning() {
                     </td>
                     <td><span className="status-badge">{this.display(r.status)}</span></td>
                     <td>
-                      <button type="button" className="btn-icon" title="Edit" data-action="DigitalLearningView.openEditModal" onClick={() => { this.openEditModal(this.display(r.id)) }}><Icon name="edit-2" /></button>
-                      <button type="button" className="btn-icon" style={{color: "var(--color-danger)"}} title="Delete" data-action="DigitalLearningView.deleteResource" onClick={() => { this.deleteResource(this.display(r.id)) }}><Icon name="trash-2" /></button>
+                      <button type="button" className="btn-icon" aria-label="Edit resource" title="Edit" data-action="DigitalLearningView.openEditModal" onClick={() => { this.openEditModal(this.display(r.id)) }}><Icon name="edit-2" aria-hidden="true" /></button>
+                      <button type="button" className="btn-icon" style={{color: "var(--color-danger)"}} aria-label="Delete resource" title="Delete" data-action="DigitalLearningView.deleteResource" onClick={() => { this.deleteResource(this.display(r.id)) }}><Icon name="trash-2" aria-hidden="true" /></button>
                     </td>
                   </tr></Fragment>);
               })}

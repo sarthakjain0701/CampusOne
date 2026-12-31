@@ -17,11 +17,12 @@ export function DashboardLoading({name, description}: {name: string; description
 
 type ReportStat = {label: string; value: number; icon: string; color: string; background: string}
 export function ReportCard({label,value,icon,color,background}: ReportStat) {
-  return <div className="stat-card glass-panel"
+  return <div className="stat-card glass-panel" role="button" tabIndex={0} aria-label={`${label}: ${value}. Open lab reports`}
     style={{padding:'1.5rem',display:'flex',alignItems:'center',gap:'1rem',transition:'transform 0.2s',cursor:'pointer'}}
     onMouseOver={e => { e.currentTarget.style.transform = 'translateY(-2px)' }}
     onMouseOut={e => { e.currentTarget.style.transform = 'translateY(0)' }}
-    onClick={() => router.navigateTo('my-lab-reports')}>
+    onClick={() => router.navigateTo('my-lab-reports')}
+    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); router.navigateTo('my-lab-reports') } }}>
     <div style={{width:48,height:48,borderRadius:12,background,color,display:'flex',alignItems:'center',justifyContent:'center'}}>
       <Icon name={icon} style={{width:24,height:24}} />
     </div>

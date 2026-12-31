@@ -143,7 +143,7 @@ export function SubjectsView() {
                 <td>{String(s.credits)} Credits</td>
                 <td><span className={`status-badge ${s.status === 'ACTIVE' ? 'present' : 'absent'}`}>{s.status}</span></td>
                 <td>
-                  <button className="btn-icon danger" data-action="SubjectsView.deleteSub" onClick={() => { deleteSub(s.id) }} title="Delete"><Icon name="trash-2" /></button>
+                  <button type="button" className="btn-icon danger" aria-label="Delete subject" data-action="SubjectsView.deleteSub" onClick={() => { deleteSub(s.id) }} title="Delete"><Icon name="trash-2" aria-hidden="true" /></button>
                 </td>
               </tr>))}
           </tbody>

@@ -555,7 +555,7 @@ export function StudentsView() {
           <td><span className={`status-badge ${s.status === 'ACTIVE' ? 'present' : 'absent'}`}>{s.status || 'N/A'}</span></td>
           <td>
             <div className="action-menu-container">
-              <button className="btn-icon" data-action="StudentsView.toggleActionMenu" onClick={event => { toggleActionMenu(s.id, event) }}>
+              <button type="button" className="btn-icon" aria-label="More actions" title="More actions" data-action="StudentsView.toggleActionMenu" onClick={event => { toggleActionMenu(s.id, event) }}>
                 <Icon name="more-vertical" />
               </button>
               <div className={menu === s.id ? "action-menu-dropdown active" : "action-menu-dropdown"} id={`action-menu-${s.id}`}>
@@ -584,7 +584,7 @@ export function StudentsView() {
         <div className="drawer-panel">
           <div className="drawer-header">
             <h3 className="drawer-title">Student Profile</h3>
-            <button className="btn-close" data-action="StudentsView.closeDetailsDrawer" onClick={() => { closeDetailsDrawer() }}><Icon name="x" /></button>
+            <button type="button" className="btn-close" aria-label="Close student profile" data-action="StudentsView.closeDetailsDrawer" onClick={() => { closeDetailsDrawer() }}><Icon name="x" aria-hidden="true" /></button>
           </div>
           <div className="drawer-body" id="student-details-content">{drawer}
           </div>

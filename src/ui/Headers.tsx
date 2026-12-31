@@ -332,7 +332,7 @@ export function StudentHeader({user, ws, unreadCount, badgeText}: HeaderProps & 
 
 export function StaffHeader({user, unreadCount, badgeText}: HeaderProps) {
     return (<><div className="navbar-left">
-              <button className="nav-icon-btn staff-menu" aria-label="Toggle navigation" onClick={() => { router.toggleSidebar() }}><Icon name="menu" /></button>
+              <button type="button" className="nav-icon-btn staff-menu" aria-label="Toggle navigation" onClick={() => { router.toggleSidebar() }}><Icon name="menu" aria-hidden="true" /></button>
               <div className="page-title">{router.getPageTitle()}</div>
             </div>
 
@@ -361,7 +361,7 @@ export function StaffHeader({user, unreadCount, badgeText}: HeaderProps) {
 
 
               <div style={{position: "relative"}}>
-                <button className="nav-icon-btn" onClick={event => { router.toggleNotificationDropdown(event) }} aria-label={`Notifications (${unreadCount} unread)`} title="Notifications">
+                <button type="button" className="nav-icon-btn" onClick={event => { router.toggleNotificationDropdown(event) }} aria-label={`Notifications (${unreadCount} unread)`} title="Notifications">
                   <Icon name="bell" />
                   {unreadCount > 0 ? (<><span style={{position: "absolute", top: "-2px", right: "-2px", background: "#EF4444", color: "white", fontSize: "0.68rem", fontWeight: "800", padding: "0.1rem 0.35rem", borderRadius: "10px", border: "2px solid white", minWidth: "18px", textAlign: "center", boxShadow: "0 2px 4px rgba(0,0,0,0.15)"}}>{badgeText}</span></>) : ''}
                 </button>

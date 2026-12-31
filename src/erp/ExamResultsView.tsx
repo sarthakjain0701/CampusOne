@@ -395,7 +395,7 @@ export function ExamResultsView(){
                           <span className={`status-badge ${r.status === 'PUBLISHED' ? 'active' : 'warning'}`}>{r.status}</span>
                         </td>
                         <td style={{textAlign: "center"}}>
-                          <button className="btn-icon" style={{color: "var(--color-danger)"}} title="Delete Record" data-action="ExamResultsView.deleteResult" onClick={() => { deleteResult(r.id) }}>
+                          <button type="button" className="btn-icon" style={{color: "var(--color-danger)"}} aria-label="Delete Record" title="Delete Record" data-action="ExamResultsView.deleteResult" onClick={() => { deleteResult(r.id) }}>
                             <Icon name="trash-2" style={{width: "16px", height: "16px"}} />
                           </button>
                         </td>
@@ -568,7 +568,7 @@ export function ExamResultsView(){
                       </td>
                       <td style={{textAlign: "center"}}>{r.publishedAt || '—'}</td>
                       <td style={{textAlign: "center"}}>
-                        <button className="btn-icon" style={{color: "var(--color-danger)"}} title="Delete" data-action="ExamResultsView.deleteResult" onClick={() => { deleteResult(r.id) }}><Icon name="trash-2" style={{width: "16px", height: "16px"}} /></button>
+                        <button type="button" className="btn-icon" style={{color: "var(--color-danger)"}} aria-label="Delete result" title="Delete" data-action="ExamResultsView.deleteResult" onClick={() => { deleteResult(r.id) }}><Icon name="trash-2" style={{width: "16px", height: "16px"}} aria-hidden="true" /></button>
                       </td>
                     </tr>);
                 })}

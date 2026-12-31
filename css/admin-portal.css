@@ -73,10 +73,17 @@
   position: sticky;
   top: 0;
   z-index: 95;
-  background: linear-gradient(135deg, #071D49 0%, #163A8A 52%, #1D4ED8 100%);
+  background: linear-gradient(135deg, rgba(7, 29, 73, 0.94) 0%, rgba(22, 58, 138, 0.93) 52%, rgba(29, 78, 216, 0.92) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-bottom: 2px solid rgba(212, 175, 55, 0.78);
-  box-shadow: 0 8px 24px rgba(7, 29, 73, 0.24);
+  box-shadow: 0 8px 24px rgba(7, 29, 73, 0.22);
   color: #FFFFFF;
+}
+@supports not (backdrop-filter: blur(1px)) {
+  #app[data-role="ADMIN"] .admin-header {
+    background: linear-gradient(135deg, #071D49 0%, #163A8A 52%, #1D4ED8 100%);
+  }
 }
 
 #app[data-role="ADMIN"] .admin-header-inner {
@@ -261,11 +268,13 @@
   position: absolute;
   top: calc(100% + 8px);
   inset-inline: 0;
-  background: #FFFFFF;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: var(--admin-ink);
   border-radius: 14px;
   border: 1px solid var(--admin-border);
-  box-shadow: 0 20px 40px rgba(7, 29, 73, 0.2);
+  box-shadow: 0 20px 40px rgba(7, 29, 73, 0.18), 0 1px 0 rgba(255, 255, 255, 0.7) inset;
   max-block-size: 340px;
   overflow-y: auto;
   z-index: 120;
@@ -444,7 +453,9 @@
   top: calc(100% + 8px);
   width: 248px;
   max-width: 90vw;
-  background: #FFFFFF;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: var(--admin-ink);
   border-radius: 14px;
   border: 1px solid var(--admin-border);
@@ -911,10 +922,12 @@
   transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
 }
 
-#app[data-role="ADMIN"] .admin-action-card-link:hover .admin-action-card {
-  transform: translateY(-4px);
-  box-shadow: 0 14px 28px rgba(7, 29, 73, 0.12);
-  border-color: var(--card-accent, #0284C7);
+@media (hover: hover) {
+  #app[data-role="ADMIN"] .admin-action-card-link:hover .admin-action-card {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px rgba(7, 29, 73, 0.11);
+    border-color: var(--card-accent, #0284C7);
+  }
 }
 
 #app[data-role="ADMIN"] .admin-action-card-head {
@@ -1126,10 +1139,12 @@
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
 }
 
-#app[data-role="ADMIN"] .admin-submodule-link:hover .admin-submodule-card {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 24px rgba(7, 29, 73, 0.1);
-  border-color: #60A5FA;
+@media (hover: hover) {
+  #app[data-role="ADMIN"] .admin-submodule-link:hover .admin-submodule-card {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(7, 29, 73, 0.09);
+    border-color: #60A5FA;
+  }
 }
 
 #app[data-role="ADMIN"] .admin-submodule-icon {

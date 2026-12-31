@@ -163,7 +163,7 @@ export function AssignmentsView() {
                     <td><span className="status-badge present">{a.status}</span></td>
                     <td>
                       <div className="action-menu-container">
-                        <button className="btn-icon" data-action="AssignmentsView.toggleActionMenu" onClick={event => { toggleActionMenu(a.id, event) }}>
+                        <button type="button" className="btn-icon" aria-label="More actions" title="More actions" data-action="AssignmentsView.toggleActionMenu" onClick={event => { toggleActionMenu(a.id, event) }}>
                           <Icon name="more-vertical" />
                         </button>
                         <div className={menu === a.id ? "action-menu-dropdown active" : "action-menu-dropdown"} id={`action-menu-${a.id}`}>

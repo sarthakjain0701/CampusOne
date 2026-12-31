@@ -101,12 +101,12 @@ export function HolidayCalendarView(){
 
     return (<><div className="card">
         <div className="card-header" style={{textAlign: "center", display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: "1rem"}}>
-          <button className="btn-icon" data-action="HolidayCalendarView.changeMonth" onClick={() => { changeMonth(-1) }} title="Previous Month"><Icon name="chevron-left" /></button>
+          <button type="button" className="btn-icon" aria-label="Previous Month" data-action="HolidayCalendarView.changeMonth" onClick={() => { changeMonth(-1) }} title="Previous Month"><Icon name="chevron-left" aria-hidden="true" /></button>
           <div style={{display: "flex", flexDirection: "column", alignItems: "center"}}>
              <h2 style={{fontSize: "1.25rem", fontWeight: "800", color: "var(--color-navy-dark)", margin: "0"}}>{monthNames[state.currentMonth]} {state.currentYear}</h2>
              <button className="btn-link" style={{color: "var(--color-primary)", border: "none", background: "none", cursor: "pointer"}} data-action="HolidayCalendarView.setToday" onClick={() => { setToday() }}>Go to Today</button>
           </div>
-          <button className="btn-icon" data-action="HolidayCalendarView.changeMonth" onClick={() => { changeMonth(1) }} title="Next Month"><Icon name="chevron-right" /></button>
+          <button type="button" className="btn-icon" aria-label="Next Month" data-action="HolidayCalendarView.changeMonth" onClick={() => { changeMonth(1) }} title="Next Month"><Icon name="chevron-right" aria-hidden="true" /></button>
         </div>
 
         <div className="calendar-grid-container" style={{overflowX: "auto"}}>
@@ -192,8 +192,8 @@ export function HolidayCalendarView(){
                     <td>{h.description || 'Institutional Holiday'}</td>
                     {isAdmin ? (<><td><span className={`status-badge ${h.status.toLowerCase()}`}>{h.status}</span></td>
                       <td>
-                        <button className="btn-icon" title="Edit" data-action="HolidayCalendarView.openEditModal" onClick={() => { openEditModal(h.id) }}><Icon name="edit-2" /></button>
-                        <button className="btn-icon" style={{color: "var(--color-danger)"}} title="Delete" data-action="HolidayCalendarView.deleteHoliday" onClick={() => { deleteHoliday(h.id) }}><Icon name="trash-2" /></button>
+                        <button type="button" className="btn-icon" aria-label="Edit holiday" title="Edit" data-action="HolidayCalendarView.openEditModal" onClick={() => { openEditModal(h.id) }}><Icon name="edit-2" aria-hidden="true" /></button>
+                        <button type="button" className="btn-icon" style={{color: "var(--color-danger)"}} aria-label="Delete holiday" title="Delete" data-action="HolidayCalendarView.deleteHoliday" onClick={() => { deleteHoliday(h.id) }}><Icon name="trash-2" aria-hidden="true" /></button>
                       </td></>) : ''}
                   </tr>))}
               </tbody>
