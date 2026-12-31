@@ -1,6 +1,13 @@
 // Phase 3 live Firebase Emulator REST rules & persistence test (demo-campusone only).
-// Tests F01-F05, F06-F08 (assignments + versions + protected evaluations), and F09 (quizAttempts).
+// Tests F01-F05, F06-F08 (assignments + versions + protected evaluations), and F09 (quizAttempts + Worker REST).
 import assert from 'node:assert/strict'
+import {
+  createFirestoreRestStore,
+  handleQuizAttemptStart,
+  handleQuizDraftSave,
+  handleQuizSubmission,
+  finalizeExpiredQuizAttempts
+} from '../cloudflare-worker/campusone-scheduler/worker.js'
 
 const HOST = process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'
 const PROJECT_ID = process.env.GCLOUD_PROJECT || 'demo-campusone'
@@ -159,6 +166,87 @@ async function main() {
   ok((await req('GET', 'quizAttempts/qz1_stu1', TOKENS.stu1)).ok, 'F09 owner read attempt')
   eq((await req('GET', 'quizAttempts/qz1_stu1', TOKENS.stu2)).status, 403, 'F09 peer denied attempt')
   eq((await req('PATCH', 'quizAttempts/qz1_stu1?updateMask.fieldPaths=status', TOKENS.stu1, toFields({ status: 'FINALIZED' }))).status, 403, 'F09 client write attempt denied')
+
+  // Phase 5.1 (P5-001, P5-002, P5-007): REAL createFirestoreRestStore + Emulator Worker Quiz Acceptance
+  const restStore = createFirestoreRestStore({
+    projectId: PROJECT_ID,
+    accessToken: TOKENS.owner,
+    apiBaseUrl: `http://${HOST}/v1`
+  })
+  const baseNow = Date.now()
+  const futureDeadline = baseNow + 60 * 60_000
+  await seed('quizzes', 'qz_p51_rest', {
+    quizId: 'qz_p51_rest', title: 'P5.1 REST Quiz', subjectId: 'SUB_DSA',
+    department: 'CSE', semester: 4, section: 'A', programme: 'B.Tech',
+    status: 'PUBLISHED', version: 1, durationMinutes: 10, deadlineEpochMs: futureDeadline,
+    questions: [
+      { id: 'q1', prompt: '1+1?', options: ['1', '2'], marks: 2 },
+      { id: 'q2', prompt: '2+2?', options: ['3', '4'], marks: 3 }
+    ]
+  })
+  await seed('quizAnswerKeys', 'qz_p51_rest', {
+    quizId: 'qz_p51_rest', subjectId: 'SUB_DSA', version: 1,
+    answers: { q1: { correctOptionIndex: 1, marks: 2 }, q2: { correctOptionIndex: 1, marks: 3 } },
+    markingScheme: { negativeMarking: 0, passingMarks: 2 }
+  })
+  await seed('authorizedUsers', 'stu1@poornima.org', {
+    uid: 'stu1', email: 'stu1@poornima.org', name: 'Alice', role: 'STUDENT', status: 'ACTIVE',
+    department: 'CSE', semester: 4, section: 'A', programme: 'B.Tech', enrolledSubjects: ['SUB_DSA']
+  })
+  await seed('authorizedUsers', 'stu2@poornima.org', {
+    uid: 'stu2', email: 'stu2@poornima.org', name: 'Bob', role: 'STUDENT', status: 'ACTIVE',
+    department: 'CSE', semester: 4, section: 'A', programme: 'B.Tech', enrolledSubjects: ['SUB_DSA']
+  })
+
+  // 1) Valid start -> draft save -> REST readback -> expired finalize -> server readback -> idempotent repeat
+  const stu1Auth = { uid: 'stu1', email: 'stu1@poornima.org' }
+  const stu2Auth = { uid: 'stu2', email: 'stu2@poornima.org' }
+  const s1 = await handleQuizAttemptStart({ store: restStore, authUser: stu1Auth, quizId: 'qz_p51_rest', nowMs: baseNow })
+  eq(s1.status, 201, 'P5.1 REST start attempt 201')
+  const d1 = await handleQuizDraftSave({ store: restStore, authUser: stu1Auth, quizId: 'qz_p51_rest', answers: { q1: 1 }, nowMs: baseNow + 60_000 })
+  eq(d1.status, 200, 'P5.1 REST save draft 200')
+  const savedDraft = await restStore.getQuizAttempt('qz_p51_rest_stu1')
+  eq(savedDraft.draftAnswers.q1, 1, 'P5.1 REST draft persisted')
+
+  // Simulate malformed expired attempt alongside valid expired attempt
+  const preExistingExpired = (await restStore.listExpiredQuizAttempts(baseNow + 15 * 60_000, 100)).filter(a => a.id !== 'qz_p51_rest_stu1').length
+  await seed('quizAttempts', 'qz_p51_malformed', { status: 'IN_PROGRESS', effectiveDeadlineEpochMs: baseNow - 5000 })
+  const diags = []
+  const fin1 = await finalizeExpiredQuizAttempts({ store: restStore, nowMs: baseNow + 15 * 60_000, onError: e => diags.push(e) })
+  eq(fin1.finalized, 1, 'P5-001 REST finalized 1 valid expired attempt')
+  eq(fin1.errors, preExistingExpired + 1, 'P5-007 REST isolated malformed expired attempt(s)')
+  ok(diags.some(d => d.category === 'MALFORMED_ATTEMPT'), 'P5-007 safe MALFORMED_ATTEMPT diagnostic emitted')
+  ok(!JSON.stringify(diags).includes('stu1@poornima.org') && !JSON.stringify(diags).includes('correctOptionIndex'), 'P5-007 diagnostic PII-free')
+
+  // Server readback confirms score 2/5, AUTO_EXPIRED_DRAFT, FINALIZED attempt, and student read allowed while answer key denied
+  const finSub = await req('GET', 'quizSubmissions/qz_p51_rest_stu1', TOKENS.stu1)
+  eq(finSub.status, 200, 'P5-001 student can read auto-submitted result')
+  eq(Number(finSub.json.fields.score.integerValue ?? finSub.json.fields.score.doubleValue), 2, 'P5-001 score is 2/5 from saved draft q1')
+  eq(finSub.json.fields.finalizationMode.stringValue, 'AUTO_EXPIRED_DRAFT', 'P5-001 finalizationMode matches')
+  eq((await req('GET', 'quizAttempts/qz_p51_rest_stu1', TOKENS.stu1)).json.fields.status.stringValue, 'FINALIZED', 'P5-001 attempt FINALIZED')
+  eq((await req('GET', 'quizAnswerKeys/qz_p51_rest', TOKENS.stu1)).status, 403, 'P5-001 answer key stays denied')
+
+  // Repeat finalizer -> strictly idempotent (zero duplicate submission)
+  const fin2 = await finalizeExpiredQuizAttempts({ store: restStore, nowMs: baseNow + 25 * 60_000, onError: () => {} })
+  eq(fin2.finalized, 0, 'P5-001 repeated finalizer does not re-finalize')
+  eq((await handleQuizSubmission({ store: restStore, authUser: stu1Auth, quizId: 'qz_p51_rest', answers: { q1: 1, q2: 1 }, nowMs: baseNow + 2 * 60_000 })).status, 409, 'P5-001 late manual submit blocked 409')
+
+  // 2) Manual submit before expiry -> graded 5/5 & duplicate blocked
+  eq((await handleQuizAttemptStart({ store: restStore, authUser: stu2Auth, quizId: 'qz_p51_rest', nowMs: baseNow })).status, 201, 'P5.1 REST stu2 start 201')
+  const manSub = await handleQuizSubmission({ store: restStore, authUser: stu2Auth, quizId: 'qz_p51_rest', answers: { q1: 1, q2: 1 }, nowMs: baseNow + 3 * 60_000 })
+  eq(manSub.status, 201, 'P5.1 REST stu2 manual submit 201')
+  eq(manSub.body.score, 5, 'P5.1 REST stu2 score 5/5')
+  eq((await handleQuizSubmission({ store: restStore, authUser: stu2Auth, quizId: 'qz_p51_rest', answers: { q1: 0 }, nowMs: baseNow + 4 * 60_000 })).status, 409, 'P5.1 REST stu2 dup blocked 409')
+
+  // 3) P5-002 missing deadlineEpochMs rejected cleanly with 400 and zero persisted attempt
+  await seed('quizzes', 'qz_p51_no_dl', {
+    quizId: 'qz_p51_no_dl', title: 'Missing Deadline', subjectId: 'SUB_DSA',
+    department: 'CSE', semester: 4, section: 'A', programme: 'B.Tech',
+    status: 'PUBLISHED', version: 1, durationMinutes: 10,
+    questions: [{ id: 'q1', prompt: 'Q1', options: ['A', 'B'], marks: 2 }]
+  })
+  eq((await handleQuizAttemptStart({ store: restStore, authUser: stu1Auth, quizId: 'qz_p51_no_dl', nowMs: baseNow })).status, 400, 'P5-002 missing deadlineEpochMs returns 400')
+  eq(await restStore.getQuizAttempt('qz_p51_no_dl_stu1'), null, 'P5-002 zero attempt persisted')
 
   console.log(JSON.stringify({ emulator: PROJECT_ID, checks, passed: checks, failed: 0 }))
 }

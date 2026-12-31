@@ -268,14 +268,14 @@ export function NotificationsView({screen}:{screen:Screen}){
         </div></>) : ''}
 
       <div className="toolbar" style={{marginBottom: "1.25rem", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem"}}>
-        <div className="role-tabs" style={{marginBottom: "0", width: "auto", background: "#F1F5F9", padding: "0.25rem", borderRadius: "10px"}}>
-          <button className={`role-tab ${activeTab === 'ALL' ? 'active' : ''}`} data-action="NotificationsView.setTab" onClick={() => { setTab('ALL') }} style={{borderRadius: "8px"}}>
+        <div className="role-tabs" role="group" aria-label="Notification filter" style={{marginBottom: "0", width: "auto", background: "#F1F5F9", padding: "0.25rem", borderRadius: "10px"}}>
+          <button type="button" aria-pressed={activeTab === 'ALL'} className={`role-tab ${activeTab === 'ALL' ? 'active' : ''}`} data-action="NotificationsView.setTab" onClick={() => { setTab('ALL') }} style={{borderRadius: "8px"}}>
             ALL ({allNotifs.length})
           </button>{' '}
-          <button className={`role-tab ${activeTab === 'UNREAD' ? 'active' : ''}`} data-action="NotificationsView.setTab" onClick={() => { setTab('UNREAD') }} style={{borderRadius: "8px"}}>
+          <button type="button" aria-pressed={activeTab === 'UNREAD'} className={`role-tab ${activeTab === 'UNREAD' ? 'active' : ''}`} data-action="NotificationsView.setTab" onClick={() => { setTab('UNREAD') }} style={{borderRadius: "8px"}}>
             UNREAD ({unreadCount})
           </button>{' '}
-          <button className={`role-tab ${activeTab === 'READ' ? 'active' : ''}`} data-action="NotificationsView.setTab" onClick={() => { setTab('READ') }} style={{borderRadius: "8px"}}>
+          <button type="button" aria-pressed={activeTab === 'READ'} className={`role-tab ${activeTab === 'READ' ? 'active' : ''}`} data-action="NotificationsView.setTab" onClick={() => { setTab('READ') }} style={{borderRadius: "8px"}}>
             READ ({allNotifs.length - unreadCount})
           </button>
         </div>

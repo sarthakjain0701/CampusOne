@@ -874,7 +874,7 @@ export function createFirestoreRestStore({ projectId, accessToken, fetchImpl = f
         },
         limit
       });
-      return rows.map(d => ({ id: d.id, ...d.data }));
+      return rows;
     }
   };
 }
@@ -1493,6 +1493,19 @@ export async function processPendingSubmissions({ store, nowMs = Date.now(), pag
  * Trusted Quiz Submission & Server-Side Grading Handler.
  * Never trusts UID, email, role, score, or eligibility from request body.
  */
+function parseAuthoritativeEpochMs(value) {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) && value > 0 && value <= 8.64e15 ? value : null;
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed || !/^\d+$/.test(trimmed)) return null;
+    const n = Number(trimmed);
+    return Number.isFinite(n) && n > 0 && n <= 8.64e15 ? n : null;
+  }
+  return null;
+}
+
 export async function handleQuizSubmission({ store, authUser, quizId, answers, nowMs = Date.now() }) {
   if (!authUser || !authUser.uid || !authUser.email) {
     return { status: 401, body: { error: 'Authentication required.' } };
@@ -1524,7 +1537,11 @@ export async function handleQuizSubmission({ store, authUser, quizId, answers, n
     return { status: 403, body: { error: 'You are not eligible for this quiz.' } };
   }
 
-  if (nowMs >= Number(quiz.deadlineEpochMs)) {
+  const quizDeadlineMs = parseAuthoritativeEpochMs(quiz.deadlineEpochMs);
+  if (quizDeadlineMs === null) {
+    return { status: 400, body: { error: 'Quiz deadline configuration is missing or invalid.' } };
+  }
+  if (nowMs >= quizDeadlineMs) {
     return { status: 403, body: { error: 'QUIZ IS OVER' } };
   }
 
@@ -1556,7 +1573,7 @@ export async function handleQuizSubmission({ store, authUser, quizId, answers, n
     semester: Number(student.semester || 0),
     section: String(student.section || ''),
     quizVersion: Number(quiz.version) || 1,
-    quizDeadlineEpochMs: Number(quiz.deadlineEpochMs),
+    quizDeadlineEpochMs: quizDeadlineMs,
     answers: answerCheck.clean,
     status: 'GRADED',
     gradingStatus: 'GRADED',
@@ -1650,7 +1667,10 @@ export async function handleQuizAttemptStart({ store, authUser, quizId, nowMs = 
     };
   }
 
-  const quizDeadlineMs = Number(quiz.deadlineEpochMs);
+  const quizDeadlineMs = parseAuthoritativeEpochMs(quiz.deadlineEpochMs);
+  if (quizDeadlineMs === null) {
+    return { status: 400, body: { error: 'Quiz deadline configuration is missing or invalid.' } };
+  }
   if (nowMs >= quizDeadlineMs) {
     return { status: 403, body: { error: 'QUIZ IS OVER' } };
   }
@@ -1719,7 +1739,11 @@ export async function handleQuizDraftSave({ store, authUser, quizId, answers, no
   if (attempt.status !== 'IN_PROGRESS') {
     return { status: 409, body: { error: 'Attempt is already finalized.' } };
   }
-  if (nowMs >= Number(attempt.effectiveDeadlineEpochMs)) {
+  const attemptDeadlineMs = parseAuthoritativeEpochMs(attempt.effectiveDeadlineEpochMs);
+  if (attemptDeadlineMs === null) {
+    return { status: 400, body: { error: 'Attempt deadline configuration is missing or invalid.' } };
+  }
+  if (nowMs >= attemptDeadlineMs) {
     return { status: 403, body: { error: 'Attempt deadline expired; draft rejected.' } };
   }
 
@@ -1745,9 +1769,20 @@ export async function handleQuizDraftSave({ store, authUser, quizId, answers, no
  * Idempotent Background Finalizer for Expired Quiz Attempts (F09).
  * Grades last successfully saved draft answers using protected answer keys.
  */
-export async function finalizeExpiredQuizAttempts({ store, nowMs = Date.now(), pageSize = 50 }) {
+export async function finalizeExpiredQuizAttempts({ store, nowMs = Date.now(), pageSize = 50, onError = null }) {
   const stats = { scanned: 0, finalized: 0, alreadySubmitted: 0, errors: 0 };
   if (typeof store.listExpiredQuizAttempts !== 'function') return stats;
+
+  const logDiag = (category, quizId = null, reason = null) => {
+    const entry = {
+      event: 'quiz_finalization_error',
+      category,
+      quizId: quizId ? String(quizId) : null,
+      reason: reason ? String(reason).slice(0, 120) : null
+    };
+    if (typeof onError === 'function') onError(entry);
+    else console.error(JSON.stringify(entry));
+  };
 
   const expired = await store.listExpiredQuizAttempts(nowMs, pageSize);
   stats.scanned = expired.length;
@@ -1755,6 +1790,11 @@ export async function finalizeExpiredQuizAttempts({ store, nowMs = Date.now(), p
 
   for (const att of expired) {
     try {
+      if (!att || !att.quizId || !att.studentUid || !att.studentEmail) {
+        stats.errors++;
+        logDiag('MALFORMED_ATTEMPT', att && att.quizId, 'Missing required attempt metadata');
+        continue;
+      }
       const attemptId = att.attemptId || att.id || `${att.quizId}_${att.studentUid}`;
       const submissionId = `${att.quizId}_${att.studentUid}`;
       if (await store.hasSubmission(submissionId)) {
@@ -1772,11 +1812,19 @@ export async function finalizeExpiredQuizAttempts({ store, nowMs = Date.now(), p
       const answerKeyDoc = await store.getQuizAnswerKey(att.quizId);
       if (!quiz || !answerKeyDoc) {
         stats.errors++;
+        logDiag(!quiz ? 'MISSING_QUIZ' : 'MISSING_ANSWER_KEY', att.quizId, 'Required quiz record unavailable');
+        continue;
+      }
+      const quizDeadlineMs = parseAuthoritativeEpochMs(quiz.deadlineEpochMs);
+      if (quizDeadlineMs === null) {
+        stats.errors++;
+        logDiag('INVALID_QUIZ_DEADLINE', att.quizId, 'Quiz deadlineEpochMs missing or invalid');
         continue;
       }
 
       const draftAnswers = (att.draftAnswers && typeof att.draftAnswers === 'object') ? att.draftAnswers : {};
       const grading = calculateQuizScore(quiz.questions, answerKeyDoc, draftAnswers);
+      const effDeadline = parseAuthoritativeEpochMs(att.effectiveDeadlineEpochMs) ?? nowMs;
       const submissionDoc = {
         submissionId,
         quizId: att.quizId,
@@ -1792,7 +1840,7 @@ export async function finalizeExpiredQuizAttempts({ store, nowMs = Date.now(), p
         semester: Number(att.semester || 0),
         section: String(att.section || ''),
         quizVersion: Number(att.quizVersion || quiz.version || 1),
-        quizDeadlineEpochMs: Number(quiz.deadlineEpochMs),
+        quizDeadlineEpochMs: quizDeadlineMs,
         answers: draftAnswers,
         status: 'GRADED',
         gradingStatus: 'GRADED',
@@ -1804,8 +1852,8 @@ export async function finalizeExpiredQuizAttempts({ store, nowMs = Date.now(), p
         correctCount: grading.correctCount,
         wrongCount: grading.wrongCount,
         unansweredCount: grading.unansweredCount,
-        submittedAt: new Date(Number(att.effectiveDeadlineEpochMs || nowMs)).toISOString(),
-        submittedAtEpochMs: Number(att.effectiveDeadlineEpochMs || nowMs),
+        submittedAt: new Date(effDeadline).toISOString(),
+        submittedAtEpochMs: effDeadline,
         gradedAt: nowIso,
         gradedBy: 'campusone-trusted-worker',
         remindersCancelled: true
@@ -1826,8 +1874,9 @@ export async function finalizeExpiredQuizAttempts({ store, nowMs = Date.now(), p
         finalizationMode: created ? 'AUTO_EXPIRED_DRAFT' : 'RECONCILED_EXISTING_SUBMISSION',
         submissionId
       });
-    } catch (_) {
+    } catch (err) {
       stats.errors++;
+      logDiag('FINALIZATION_EXCEPTION', att && att.quizId, err && err.name ? err.name : 'Error');
     }
   }
 

@@ -3,21 +3,24 @@ import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {setTimeout as delay} from 'node:timers/promises'
 import {readFileSync,readdirSync} from 'node:fs'
+import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
+const toPosix=p=>p.replaceAll('\\','/')
 const files=readdirSync('dist',{recursive:true,withFileTypes:true}).filter(f=>f.isFile())
-  .map(f=>(f.parentPath+'/'+f.name).slice(5)).sort()
+  .map(f=>toPosix(f.parentPath+'/'+f.name).replace(/^dist\//,'')).sort()
+const viteBin=resolve('node_modules/vite/bin/vite.js')
 const runs={}
 for(const mode of ['dev','preview']){
   const port=mode==='dev'?52761:52762
   const base='http://127.0.0.1:'+port+'/'
-  const server=spawn('npm',['run',mode,'--','--host','127.0.0.1','--strictPort','--port',String(port)],
-    {stdio:['ignore','pipe','pipe'],detached:true})
+  const server=spawn(process.execPath,[viteBin,mode,'--host','127.0.0.1','--strictPort','--port',String(port),...(mode==='dev'?['--bypass-lock']:[])],
+    {stdio:['ignore','pipe','pipe'],detached:process.platform!=='win32',env:{...process.env,NO_COLOR:'1'}})
   let log=''
   for(const stream of [server.stdout,server.stderr])stream.on('data',data=>log+=data)
   const exit=once(server,'exit')
   try{
-    for(let i=0;!log.includes('127.0.0.1:'+port);i++){
-      assert.ok(server.exitCode===null && i<120,log)
+    for(let i=0;!log.replace(/\x1b\[[0-9;]*m/g,'').includes('127.0.0.1:'+port);i++){
+      assert.ok(server.exitCode===null && i<300,log)
       await delay(100)
     }
     const sizes={}
@@ -36,7 +39,10 @@ for(const mode of ['dev','preview']){
     for(const path of excluded)assert.equal((await fetch(base+path,{method:'HEAD',redirect:'error'})).status,404,path)
     runs[mode]={sizes,excluded}
   }finally{
-    if(server.exitCode===null)process.kill(-server.pid,'SIGTERM')
+    if(server.exitCode===null){
+      if(process.platform==='win32')server.kill()
+      else process.kill(-server.pid,'SIGTERM')
+    }
     await exit
   }
 }

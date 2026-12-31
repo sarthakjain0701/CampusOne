@@ -16,13 +16,13 @@ assert.ok(local.slice(5,-1).every(path => /^js\/services\/\w+\.js$/.test(path)))
 assert.equal(local.at(-1),'js/app.js')
 assert.ok(!fs.existsSync('js'))
 assert.ok(!fs.existsSync('js_backup_syntax_fix'))
+const toPosix = p => p.replaceAll('\\', '/')
 const files = fs.readdirSync('dist',{recursive:true,withFileTypes:true})
-  .filter(f => f.isFile()).map(f => f.parentPath.slice(5) + '/' + f.name)
-  .map(path => path.replace(/^\//,''))
+  .filter(f => f.isFile()).map(f => toPosix(f.parentPath + '/' + f.name).replace(/^dist\//,''))
 assert.deepEqual(files.sort(), [...local, 'index.html','firebase-messaging-sw.js',
   ...fs.readdirSync('css').map(path => 'css/' + path),
   ...fs.readdirSync('assets',{recursive:true,withFileTypes:true})
-    .filter(f => f.isFile()).map(f => f.parentPath+'/'+f.name)].sort())
+    .filter(f => f.isFile()).map(f => toPosix(f.parentPath + '/' + f.name))].sort())
 const worker = 'firebase-messaging-sw.js'
 assert.ok(read(worker).equals(fs.readFileSync(worker)))
 const routes = new Map(), imports = []

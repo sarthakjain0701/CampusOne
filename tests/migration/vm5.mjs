@@ -6,10 +6,13 @@ import {createRequire} from 'node:module'
 import {readFileSync} from 'node:fs'
 import {runInContext} from 'node:vm'
 import assert from 'node:assert/strict'
+import {resolve} from 'node:path'
 import reference from './reference.cjs'
 
 const require=createRequire(import.meta.url)
-const entry=process.cwd()+'/src/phase5-vm.tsx'
+const toPosix=p=>p.replaceAll('\\','/')
+const srcRoot=toPosix(resolve(process.cwd(),'src'))
+const entry=toPosix(resolve(srcRoot,'phase5-vm.tsx'))
 const expose={
   StudentDashboard:'export {LearningDashboard, CampusDashboard}',
   DigitalLearningView:'export {workspace}',
@@ -63,13 +66,13 @@ for(const model of [workspace,window.QuizView]){
 `
 async function compile(){
   const seen=new Set()
-  const result=await build({root:process.cwd()+'/src',configFile:false,publicDir:false,logLevel:'silent',
+  const result=await build({root:srcRoot,configFile:false,publicDir:false,logLevel:'silent',
     plugins:[{
       name:'vm-only',enforce:'pre',
-      resolveId(id){if(id===entry)return id},
-      load(id){if(id===entry)return testEntry},
+      resolveId(id){if(toPosix(id)===entry)return entry},
+      load(id){if(toPosix(id)===entry)return testEntry},
       transform(code,id){
-        const name=id.match(/\/src\/(?:erp|modules|dashboards)\/(\w+)\.tsx$/)?.[1]
+        const name=toPosix(id).match(/\/src\/(?:erp|modules|dashboards)\/(\w+)\.tsx$/)?.[1]
         if(Object.hasOwn(expose,name)){seen.add(name);return code+'\n'+expose[name]}
         if(Object.hasOwn(hooks,name)){
           assert.ok(code.includes('useLayoutEffect('),name)
