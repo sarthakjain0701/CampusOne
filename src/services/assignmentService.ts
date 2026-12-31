@@ -111,12 +111,19 @@ const assignmentService = {
   },
 
   /**
-   * Idempotent backfill utility for pre-existing `assignments` documents.
+   * Idempotent, deterministically paginated backfill utility for pre-existing `assignments` documents.
    * Mirrors active assignments into `facultySubjectAssignments/{facultyUid}_{subjectId}`.
    * Defaults to `dryRun: true`. Never executes automatically; Admin triggers explicitly.
    */
-  async syncExistingAssignmentsToAuth({ dryRun = true, pageSize = 200 } = {}) {
+  async syncExistingAssignmentsToAuth({
+    dryRun = true,
+    pageSize = 200,
+    maxPages = 50,
+    startAfterDoc = null as QueryDocument | null
+  } = {}) {
     const db = this._getDb();
+    const safePageSize = Math.max(1, Math.min(500, Math.floor(Number(pageSize) || 200)));
+    const safeMaxPages = Math.max(1, Math.min(200, Math.floor(Number(maxPages) || 50)));
     const report = {
       dryRun: Boolean(dryRun),
       scanned: 0,
@@ -124,56 +131,100 @@ const assignmentService = {
       created: 0,
       skippedExisting: 0,
       skippedInvalid: 0,
+      pagesScanned: 0,
+      complete: true,
+      truncated: false,
+      nextCursor: null as string | null,
       errors: [] as DocumentFields[]
     };
 
-    const snap = await db.collection('assignments').limit(pageSize).get();
     const seenKeys = new Set<string>();
+    const seenDocIds = new Set<string>();
     const nowIso = new Date().toISOString();
+    const baseCol = db.collection('assignments');
+    const docIdField = (window.firebase && window.firebase.firestore && window.firebase.firestore.FieldPath && typeof window.firebase.firestore.FieldPath.documentId === 'function')
+      ? window.firebase.firestore.FieldPath.documentId()
+      : '__name__';
+    const supportsCursor = typeof baseCol.orderBy === 'function' && typeof baseCol.startAfter === 'function';
+    let lastDoc: QueryDocument | null = startAfterDoc;
 
-    for (const doc of snap.docs) {
-      report.scanned++;
-      try {
-        const data = doc.data() || {};
-        const facultyUid = String(data.facultyId || data.facultyUid || '').trim();
-        const subjectId = String(data.subjectId || '').trim();
-        if (!facultyUid || !subjectId || String(data.status || 'ACTIVE').toUpperCase() !== 'ACTIVE') {
-          report.skippedInvalid++;
-          continue;
-        }
-
-        const key = `${facultyUid}_${subjectId}`;
-        if (seenKeys.has(key)) {
-          report.skippedExisting++;
-          continue;
-        }
-        seenKeys.add(key);
-
-        const targetRef = db.collection('facultySubjectAssignments').doc(key);
-        const existing = await targetRef.get();
-        if (existing && existing.exists) {
-          report.skippedExisting++;
-          continue;
-        }
-
-        report.toCreate++;
-        if (!dryRun) {
-          await targetRef.set({
-            facultyUid,
-            subjectId,
-            academicYear: window.AcademicYear ? window.AcademicYear.resolve(String(data.academicYear || ''), '2026-27') : String(data.academicYear || '2026-27'),
-            sourceAssignmentId: doc.id,
-            status: 'ACTIVE',
-            backfilledAt: nowIso,
-            updatedAt: nowIso
-          });
-          report.created++;
-        }
-      } catch (err) {
-        report.errors.push({ docId: doc.id, error: err && (err as ServiceFailure).message ? (err as ServiceFailure).message : String(err) });
+    for (let page = 0; page < safeMaxPages; page++) {
+      let query: CompatQuery = baseCol;
+      if (supportsCursor) {
+        query = query.orderBy(docIdField);
+        if (lastDoc) query = query.startAfter(lastDoc);
       }
+      const snap = await query.limit(safePageSize).get();
+      const docs = snap && Array.isArray(snap.docs) ? snap.docs : [];
+      report.pagesScanned++;
+
+      for (const doc of docs) {
+        if (seenDocIds.has(doc.id)) continue;
+        seenDocIds.add(doc.id);
+        report.scanned++;
+        try {
+          const data = doc.data() || {};
+          const facultyUid = String(data.facultyId || data.facultyUid || '').trim();
+          const subjectId = String(data.subjectId || '').trim();
+          if (!facultyUid || !subjectId || String(data.status || 'ACTIVE').toUpperCase() !== 'ACTIVE') {
+            report.skippedInvalid++;
+            continue;
+          }
+
+          const key = `${facultyUid}_${subjectId}`;
+          if (seenKeys.has(key)) {
+            report.skippedExisting++;
+            continue;
+          }
+          seenKeys.add(key);
+
+          const targetRef = db.collection('facultySubjectAssignments').doc(key);
+          const existing = await targetRef.get();
+          if (existing && existing.exists) {
+            report.skippedExisting++;
+            continue;
+          }
+
+          report.toCreate++;
+          if (!dryRun) {
+            const preservedYear = String(data.academicYear || '').trim();
+            await targetRef.set({
+              facultyUid,
+              subjectId,
+              academicYear: preservedYear || (window.AcademicYear ? window.AcademicYear.resolve('', '2026-27') : '2026-27'),
+              sourceAssignmentId: doc.id,
+              status: 'ACTIVE',
+              backfilledAt: nowIso,
+              updatedAt: nowIso
+            });
+            report.created++;
+          }
+        } catch (err) {
+          report.errors.push({ docId: doc.id, error: err && (err as ServiceFailure).message ? (err as ServiceFailure).message : String(err) });
+        }
+      }
+
+      if (docs.length < safePageSize) {
+        report.complete = true;
+        report.truncated = false;
+        report.nextCursor = null;
+        return report;
+      }
+
+      if (!supportsCursor) {
+        // Minimal mock or non-cursor adapter hit page limit without continuation support
+        report.complete = false;
+        report.truncated = true;
+        report.nextCursor = docs[docs.length - 1]?.id || null;
+        return report;
+      }
+
+      lastDoc = docs[docs.length - 1];
+      report.nextCursor = lastDoc ? lastDoc.id : null;
     }
 
+    report.complete = false;
+    report.truncated = true;
     return report;
   }
 };

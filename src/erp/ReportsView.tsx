@@ -17,12 +17,19 @@ export function ReportsView(){
     queueMicrotask(async()=>{
       const actor=authService.getCurrentUser()
       if(!actor || cancelled)return
-      const [years,depts]=await Promise.all([ReportService.getAcademicYears(actor),ReportService.getDepartments(actor)])
-      if(cancelled)return
-      state.years=years.map(String)
-      state.depts=depts
-      refresh()
-      if(AuthorizationService.isAcademicStaff(actor) && depts.length)await onFilterChange('dept',depts[0].name)
+      try {
+        const [years,depts]=await Promise.all([ReportService.getAcademicYears(actor),ReportService.getDepartments(actor)])
+        if(cancelled)return
+        state.years=years.map(String)
+        state.depts=depts
+        refresh()
+        if(AuthorizationService.isAcademicStaff(actor) && depts.length)await onFilterChange('dept',depts[0].name)
+      } catch (err) {
+        if(cancelled)return
+        state.mode='error'
+        state.reportData={error: err instanceof Error ? err.message : 'Unable to load report filters from Firestore.', errorType:'QUERY_FAILED'}
+        refresh()
+      }
     })
     return ()=>{cancelled=true;state.active=false}
   },[state])
@@ -146,7 +153,7 @@ export function ReportsView(){
       }
       if(!state.active || request!==state.request)return
       if (result.error) {
-        state.mode = 'error'; state.reportData = { error: result.error };
+        state.mode = 'error'; state.reportData = { error: result.error, errorType: result.errorType };
       } else {
         state.mode = 'results'; state.reportData = result; state.filters = filters;
       }
@@ -200,13 +207,17 @@ export function ReportsView(){
 
     if (mode === 'error' || (reportData && reportData.error)) {
       const msg = (reportData && reportData.error) || 'An error occurred.';
+      const eType = reportData && reportData.errorType;
+      const heading = eType === 'PERMISSION_DENIED' ? 'Access Denied' : eType === 'QUERY_FAILED' ? 'Report Query Failed' : 'No Data Found';
       return (<><div className="card" style={{padding: "2.5rem 2rem", textAlign: "center", border: "1px solid #FECACA"}}>
           <div style={{width: "48px", height: "48px", background: "#FEE2E2", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1rem auto"}}>
             <Icon name="alert-circle" style={{width: "24px", height: "24px", color: "#DC2626"}} />
           </div>
-          <h3 style={{color: "#991B1B", fontSize: "1rem", fontWeight: "700", margin: "0 0 0.4rem 0"}}>No Data Found</h3>
+          <h3 style={{color: "#991B1B", fontSize: "1rem", fontWeight: "700", margin: "0 0 0.4rem 0"}}>{heading}</h3>
           <p style={{color: "#6B7280", fontSize: "0.875rem", margin: "0 0 0.5rem 0"}}>{msg}</p>
-          <p style={{color: "#94A3B8", fontSize: "0.8rem", margin: "0"}}>Try adjusting: Department, Semester, Section, Subject, or Date Range.</p>
+          {eType === 'PERMISSION_DENIED' || eType === 'QUERY_FAILED' ? null : (
+            <p style={{color: "#94A3B8", fontSize: "0.8rem", margin: "0"}}>Try adjusting: Department, Semester, Section, Subject, or Date Range.</p>
+          )}
         </div></>);
     }
 
@@ -302,6 +313,11 @@ export function ReportsView(){
         {_sCard('Avg. Attendance', summary.avgPercentage + '%', 'percent', summary.avgPercentage >= 75 ? '#10B981' : '#F59E0B')}
         {_sCard('Low Attendance', summary.lowCount, 'alert-triangle', '#F59E0B')}
       </div>
+
+      {data.noAttendanceRecorded ? (<><div className="card" style={{padding: "0.75rem 1.25rem", marginBottom: "1.25rem", background: "#F8FAFC", border: "1px solid #CBD5E1", display: "flex", alignItems: "center", gap: "0.6rem"}}>
+        <Icon name="info" style={{width: "18px", height: "18px", color: "#475569", flexShrink: "0"}} />
+        <span style={{fontSize: "0.85rem", fontWeight: "600", color: "#334155"}}>No attendance has been recorded for this selection yet.</span>
+      </div></>) : ''}
 
       {isLowAttendance ? (<><div className="card" style={{padding: "0.75rem 1.25rem", marginBottom: "1.25rem", background: "#FEF3C7", border: "1px solid #FCD34D", display: "flex", alignItems: "center", gap: "0.6rem"}}>
         <Icon name="alert-triangle" style={{width: "18px", height: "18px", color: "#B45309", flexShrink: "0"}} />

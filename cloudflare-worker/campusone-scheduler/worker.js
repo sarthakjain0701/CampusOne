@@ -860,8 +860,14 @@ export function createFirestoreRestStore({ projectId, accessToken, fetchImpl = f
     createQuizAttemptIfAbsent: async (attemptId, obj) => createIfAbsent(`quizAttempts/${attemptId}`, obj),
     updateQuizAttemptDraft: async (attemptId, patch) => patchFields(`quizAttempts/${attemptId}`, patch),
     markQuizAttemptFinalized: async (attemptId, patch) => patchFields(`quizAttempts/${attemptId}`, patch),
-    listExpiredQuizAttempts: async (nowMs, limit = 50) => {
-      const rows = await runStructuredQuery({
+    markQuizAttemptFinalizationError: async (attemptId, patch) => patchFields(`quizAttempts/${attemptId}`, patch),
+    getExpiredAttemptCursor: () => getDoc('quizReminderCursors/expired_attempts_cursor'),
+    saveExpiredAttemptCursor: (cursorDoc) =>
+      patchFields('quizReminderCursors/expired_attempts_cursor', cursorDoc).catch(() =>
+        createIfAbsent('quizReminderCursors/expired_attempts_cursor', cursorDoc)
+      ),
+    listExpiredQuizAttempts: async (nowMs, limit = 50, startAfter = null) => {
+      const q = {
         from: [{ collectionId: 'quizAttempts' }],
         where: {
           compositeFilter: {
@@ -872,8 +878,22 @@ export function createFirestoreRestStore({ projectId, accessToken, fetchImpl = f
             ]
           }
         },
+        orderBy: [
+          { field: { fieldPath: 'effectiveDeadlineEpochMs' }, direction: 'ASCENDING' },
+          { field: { fieldPath: '__name__' }, direction: 'ASCENDING' }
+        ],
         limit
-      });
+      };
+      if (startAfter && Number.isFinite(Number(startAfter.deadlineEpochMs)) && startAfter.docId) {
+        q.startAt = {
+          values: [
+            { integerValue: String(Math.floor(Number(startAfter.deadlineEpochMs))) },
+            { referenceValue: `${root}/quizAttempts/${startAfter.docId}` }
+          ],
+          before: false
+        };
+      }
+      const rows = await runStructuredQuery(q);
       return rows;
     }
   };
@@ -1769,8 +1789,25 @@ export async function handleQuizDraftSave({ store, authUser, quizId, answers, no
  * Idempotent Background Finalizer for Expired Quiz Attempts (F09).
  * Grades last successfully saved draft answers using protected answer keys.
  */
-export async function finalizeExpiredQuizAttempts({ store, nowMs = Date.now(), pageSize = 50, onError = null }) {
-  const stats = { scanned: 0, finalized: 0, alreadySubmitted: 0, errors: 0 };
+export async function finalizeExpiredQuizAttempts({
+  store,
+  nowMs = Date.now(),
+  pageSize = 50,
+  maxPages = 4,
+  retryBackoffMs = 30 * 60 * 1000,
+  transientBackoffMs = 5 * 60 * 1000,
+  onError = null
+}) {
+  const stats = {
+    scanned: 0,
+    finalized: 0,
+    alreadySubmitted: 0,
+    errors: 0,
+    skippedBackoff: 0,
+    pagesScanned: 0,
+    cursorReset: false,
+    retried: 0
+  };
   if (typeof store.listExpiredQuizAttempts !== 'function') return stats;
 
   const logDiag = (category, quizId = null, reason = null) => {
@@ -1784,99 +1821,172 @@ export async function finalizeExpiredQuizAttempts({ store, nowMs = Date.now(), p
     else console.error(JSON.stringify(entry));
   };
 
-  const expired = await store.listExpiredQuizAttempts(nowMs, pageSize);
-  stats.scanned = expired.length;
-  const nowIso = new Date(nowMs).toISOString();
+  const recordRetryMetadata = async (docId, att, category, backoffMs) => {
+    if (!docId || typeof store.markQuizAttemptFinalizationError !== 'function') return;
+    const prevCount = Number(att && att.finalizationErrorCount) || 0;
+    await store.markQuizAttemptFinalizationError(docId, {
+      finalizationErrorCount: prevCount + 1,
+      lastFinalizationErrorCategory: category,
+      lastFinalizationErrorAtEpochMs: nowMs,
+      finalizationRetryAfterEpochMs: nowMs + backoffMs
+    }).catch(() => {});
+  };
 
-  for (const att of expired) {
-    try {
-      if (!att || !att.quizId || !att.studentUid || !att.studentEmail) {
-        stats.errors++;
-        logDiag('MALFORMED_ATTEMPT', att && att.quizId, 'Missing required attempt metadata');
-        continue;
-      }
-      const attemptId = att.attemptId || att.id || `${att.quizId}_${att.studentUid}`;
-      const submissionId = `${att.quizId}_${att.studentUid}`;
-      if (await store.hasSubmission(submissionId)) {
+  const nowIso = new Date(nowMs).toISOString();
+  let startAfter = null;
+  if (typeof store.getExpiredAttemptCursor === 'function') {
+    const saved = await store.getExpiredAttemptCursor().catch(() => null);
+    if (saved && saved.lastDocId && Number.isFinite(Number(saved.lastDeadlineEpochMs))) {
+      startAfter = { deadlineEpochMs: Number(saved.lastDeadlineEpochMs), docId: String(saved.lastDocId) };
+    }
+  }
+
+  let prevPageSig = null;
+  let reachedEnd = false;
+  const boundedMaxPages = Math.max(1, Number(maxPages) || 1);
+
+  for (let page = 0; page < boundedMaxPages; page++) {
+    const expired = await store.listExpiredQuizAttempts(nowMs, pageSize, startAfter);
+    stats.pagesScanned++;
+    if (!Array.isArray(expired) || expired.length === 0) {
+      reachedEnd = true;
+      break;
+    }
+
+    const pageSig = expired.map(a => String((a && (a.id || a.attemptId)) || '')).join('|');
+    if (prevPageSig !== null && pageSig === prevPageSig) {
+      // Safeguard if a test double ignores startAfter
+      break;
+    }
+    prevPageSig = pageSig;
+    stats.scanned += expired.length;
+
+    for (const att of expired) {
+      const docId = att && (att.id || att.attemptId) ? String(att.id || att.attemptId) : '';
+      try {
+        const retryAfter = Number(att && att.finalizationRetryAfterEpochMs);
+        if (Number.isFinite(retryAfter) && retryAfter > nowMs) {
+          stats.skippedBackoff++;
+          continue;
+        }
+        if (Number(att && att.finalizationErrorCount) > 0) {
+          stats.retried++;
+        }
+        if (!att || !att.quizId || !att.studentUid || !att.studentEmail) {
+          stats.errors++;
+          logDiag('MALFORMED_ATTEMPT', att && att.quizId, 'Missing required attempt metadata');
+          await recordRetryMetadata(docId, att, 'MALFORMED_ATTEMPT', retryBackoffMs);
+          continue;
+        }
+        const attemptId = att.attemptId || att.id || `${att.quizId}_${att.studentUid}`;
+        const submissionId = `${att.quizId}_${att.studentUid}`;
+        if (await store.hasSubmission(submissionId)) {
+          await store.markQuizAttemptFinalized(attemptId, {
+            status: 'FINALIZED',
+            finalizedAt: nowIso,
+            finalizationMode: 'RECONCILED_EXISTING_SUBMISSION',
+            submissionId
+          });
+          stats.alreadySubmitted++;
+          continue;
+        }
+
+        const quiz = await store.getQuiz(att.quizId);
+        const answerKeyDoc = await store.getQuizAnswerKey(att.quizId);
+        if (!quiz || !answerKeyDoc) {
+          const cat = !quiz ? 'MISSING_QUIZ' : 'MISSING_ANSWER_KEY';
+          stats.errors++;
+          logDiag(cat, att.quizId, 'Required quiz record unavailable');
+          await recordRetryMetadata(docId, att, cat, retryBackoffMs);
+          continue;
+        }
+        const quizDeadlineMs = parseAuthoritativeEpochMs(quiz.deadlineEpochMs);
+        if (quizDeadlineMs === null) {
+          stats.errors++;
+          logDiag('INVALID_QUIZ_DEADLINE', att.quizId, 'Quiz deadlineEpochMs missing or invalid');
+          await recordRetryMetadata(docId, att, 'INVALID_QUIZ_DEADLINE', retryBackoffMs);
+          continue;
+        }
+
+        const draftAnswers = (att.draftAnswers && typeof att.draftAnswers === 'object') ? att.draftAnswers : {};
+        const grading = calculateQuizScore(quiz.questions, answerKeyDoc, draftAnswers);
+        const effDeadline = parseAuthoritativeEpochMs(att.effectiveDeadlineEpochMs) ?? nowMs;
+        const submissionDoc = {
+          submissionId,
+          quizId: att.quizId,
+          quizTitle: quiz.title || '',
+          subjectId: quiz.subjectId || '',
+          subjectCode: quiz.subjectCode || '',
+          subjectName: quiz.subjectName || '',
+          studentUid: att.studentUid,
+          studentEmail: att.studentEmail,
+          studentName: String(att.studentName || att.studentEmail),
+          programme: String(att.programme || ''),
+          department: String(att.department || ''),
+          semester: Number(att.semester || 0),
+          section: String(att.section || ''),
+          quizVersion: Number(att.quizVersion || quiz.version || 1),
+          quizDeadlineEpochMs: quizDeadlineMs,
+          answers: draftAnswers,
+          status: 'GRADED',
+          gradingStatus: 'GRADED',
+          finalizationMode: 'AUTO_EXPIRED_DRAFT',
+          score: grading.score,
+          totalMarks: grading.totalMarks,
+          percentage: grading.percentage,
+          passed: grading.passed,
+          correctCount: grading.correctCount,
+          wrongCount: grading.wrongCount,
+          unansweredCount: grading.unansweredCount,
+          submittedAt: new Date(effDeadline).toISOString(),
+          submittedAtEpochMs: effDeadline,
+          gradedAt: nowIso,
+          gradedBy: 'campusone-trusted-worker',
+          remindersCancelled: true
+        };
+
+        const created = await store.createSubmissionIfAbsent(submissionId, submissionDoc);
+        if (created) {
+          await store.cancelRemindersForStudentQuiz(att.quizId, att.studentUid, nowIso);
+          await store.markQuizHasSubmission(att.quizId);
+          stats.finalized++;
+        } else {
+          stats.alreadySubmitted++;
+        }
+
         await store.markQuizAttemptFinalized(attemptId, {
           status: 'FINALIZED',
           finalizedAt: nowIso,
-          finalizationMode: 'RECONCILED_EXISTING_SUBMISSION',
+          finalizationMode: created ? 'AUTO_EXPIRED_DRAFT' : 'RECONCILED_EXISTING_SUBMISSION',
           submissionId
         });
-        stats.alreadySubmitted++;
-        continue;
-      }
-
-      const quiz = await store.getQuiz(att.quizId);
-      const answerKeyDoc = await store.getQuizAnswerKey(att.quizId);
-      if (!quiz || !answerKeyDoc) {
+      } catch (err) {
         stats.errors++;
-        logDiag(!quiz ? 'MISSING_QUIZ' : 'MISSING_ANSWER_KEY', att.quizId, 'Required quiz record unavailable');
-        continue;
+        logDiag('FINALIZATION_EXCEPTION', att && att.quizId, err && err.name ? err.name : 'Error');
+        await recordRetryMetadata(docId, att, 'FINALIZATION_EXCEPTION', transientBackoffMs);
       }
-      const quizDeadlineMs = parseAuthoritativeEpochMs(quiz.deadlineEpochMs);
-      if (quizDeadlineMs === null) {
-        stats.errors++;
-        logDiag('INVALID_QUIZ_DEADLINE', att.quizId, 'Quiz deadlineEpochMs missing or invalid');
-        continue;
-      }
+    }
 
-      const draftAnswers = (att.draftAnswers && typeof att.draftAnswers === 'object') ? att.draftAnswers : {};
-      const grading = calculateQuizScore(quiz.questions, answerKeyDoc, draftAnswers);
-      const effDeadline = parseAuthoritativeEpochMs(att.effectiveDeadlineEpochMs) ?? nowMs;
-      const submissionDoc = {
-        submissionId,
-        quizId: att.quizId,
-        quizTitle: quiz.title || '',
-        subjectId: quiz.subjectId || '',
-        subjectCode: quiz.subjectCode || '',
-        subjectName: quiz.subjectName || '',
-        studentUid: att.studentUid,
-        studentEmail: att.studentEmail,
-        studentName: String(att.studentName || att.studentEmail),
-        programme: String(att.programme || ''),
-        department: String(att.department || ''),
-        semester: Number(att.semester || 0),
-        section: String(att.section || ''),
-        quizVersion: Number(att.quizVersion || quiz.version || 1),
-        quizDeadlineEpochMs: quizDeadlineMs,
-        answers: draftAnswers,
-        status: 'GRADED',
-        gradingStatus: 'GRADED',
-        finalizationMode: 'AUTO_EXPIRED_DRAFT',
-        score: grading.score,
-        totalMarks: grading.totalMarks,
-        percentage: grading.percentage,
-        passed: grading.passed,
-        correctCount: grading.correctCount,
-        wrongCount: grading.wrongCount,
-        unansweredCount: grading.unansweredCount,
-        submittedAt: new Date(effDeadline).toISOString(),
-        submittedAtEpochMs: effDeadline,
-        gradedAt: nowIso,
-        gradedBy: 'campusone-trusted-worker',
-        remindersCancelled: true
-      };
+    const last = expired[expired.length - 1];
+    const lastDeadline = Number(last && last.effectiveDeadlineEpochMs);
+    const lastDocId = last && (last.id || last.attemptId) ? String(last.id || last.attemptId) : '';
+    if (expired.length < pageSize) {
+      reachedEnd = true;
+      break;
+    }
+    if (Number.isFinite(lastDeadline) && lastDocId) {
+      startAfter = { deadlineEpochMs: lastDeadline, docId: lastDocId };
+    } else {
+      break;
+    }
+  }
 
-      const created = await store.createSubmissionIfAbsent(submissionId, submissionDoc);
-      if (created) {
-        await store.cancelRemindersForStudentQuiz(att.quizId, att.studentUid, nowIso);
-        await store.markQuizHasSubmission(att.quizId);
-        stats.finalized++;
-      } else {
-        stats.alreadySubmitted++;
-      }
-
-      await store.markQuizAttemptFinalized(attemptId, {
-        status: 'FINALIZED',
-        finalizedAt: nowIso,
-        finalizationMode: created ? 'AUTO_EXPIRED_DRAFT' : 'RECONCILED_EXISTING_SUBMISSION',
-        submissionId
-      });
-    } catch (err) {
-      stats.errors++;
-      logDiag('FINALIZATION_EXCEPTION', att && att.quizId, err && err.name ? err.name : 'Error');
+  if (typeof store.saveExpiredAttemptCursor === 'function') {
+    if (reachedEnd) {
+      stats.cursorReset = true;
+      await store.saveExpiredAttemptCursor({ lastDeadlineEpochMs: null, lastDocId: null, updatedAtMs: nowMs }).catch(() => {});
+    } else if (startAfter) {
+      await store.saveExpiredAttemptCursor({ lastDeadlineEpochMs: startAfter.deadlineEpochMs, lastDocId: startAfter.docId, updatedAtMs: nowMs }).catch(() => {});
     }
   }
 

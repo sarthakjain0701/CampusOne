@@ -137,12 +137,19 @@ const attendanceService = {
   async saveAttendance(classId: string, subjectId: string, date: string, facultyId: string, records: AttendanceInput[], actorUser: Actor | null = null) {
     const user = actorUser || (typeof authService !== 'undefined' ? authService.getCurrentUser() : null);
 
+    let authorizedFacultyIds: string[] = user ? [String(user.uid || user.id || '')].filter(Boolean) : [];
     if (user && typeof AuthorizationService !== 'undefined') {
       if (!(await AuthorizationService.canEditAttendance(user, subjectId, classId))) {
         throw new Error("Access Denied: You are not authorized to mark or update attendance for this subject/class.");
       }
       if (AuthorizationService.isAcademicStaff(user) && window.MasterTimetableService) {
-        const schedule = await window.MasterTimetableService.getFacultyScheduleForDate(user.uid, date);
+        authorizedFacultyIds = window.MasterTimetableService.resolveAuthorizedFacultyIds
+          ? await window.MasterTimetableService.resolveAuthorizedFacultyIds(user)
+          : authorizedFacultyIds;
+        if (authorizedFacultyIds.length === 0) {
+          throw new Error("Access Denied: Faculty identity mapping is inactive, missing, or ambiguous.");
+        }
+        const schedule = await window.MasterTimetableService.getFacultyScheduleForDate(authorizedFacultyIds, date);
         const canMark = schedule.some(s => (s.sectionId === classId || s.classId === classId) && s.subjectId === subjectId);
         if (!canMark) {
           throw new Error("Access Denied: You do not have an active timetable slot for this class, subject, and date.");
@@ -207,7 +214,7 @@ const attendanceService = {
       let docRef;
 
       if (existing) {
-        if (user && AuthorizationService.isAcademicStaff(user) && existing.facultyId && existing.facultyId !== user.id) {
+        if (user && AuthorizationService.isAcademicStaff(user) && existing.facultyId && !authorizedFacultyIds.includes(String(existing.facultyId))) {
           throw new Error("Access Denied: You cannot modify attendance records submitted by another faculty member.");
         }
         docRef = db.collection('attendance').doc(existing.id);

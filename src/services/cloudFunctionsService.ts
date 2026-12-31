@@ -130,8 +130,25 @@ const CloudFunctionsService = {
     try {
       let secondaryAuth = options.secondaryAuthOverride || null;
       if (!secondaryAuth) {
-        secondaryApp = window.firebase.initializeApp(firebaseConfig, secondaryAppName);
-        secondaryAuth = secondaryApp.auth();
+        const isLocalUat = Boolean(window.PAMS_CONFIG && window.PAMS_CONFIG.LOCAL_UAT_MODE === true);
+        if (isLocalUat) {
+          const host = typeof window !== 'undefined' && window.location ? window.location.hostname : '';
+          const emuUrl = window.PAMS_CONFIG.AUTH_EMULATOR_URL;
+          const validLoopback = (host === '127.0.0.1' || host === 'localhost') &&
+            typeof emuUrl === 'string' && /^http:\/\/(127\.0\.0\.1|localhost):\d+/.test(emuUrl);
+          if (!validLoopback) {
+            throw new Error("Local UAT isolation error: valid loopback AUTH_EMULATOR_URL is required before secondary Auth provisioning.");
+          }
+          secondaryApp = window.firebase.initializeApp(firebaseConfig, secondaryAppName);
+          secondaryAuth = secondaryApp.auth();
+          if (typeof secondaryAuth.useEmulator !== 'function') {
+            throw new Error("Local UAT isolation error: secondary Auth emulator hook is unavailable.");
+          }
+          secondaryAuth.useEmulator(emuUrl, { disableWarnings: true });
+        } else {
+          secondaryApp = window.firebase.initializeApp(firebaseConfig, secondaryAppName);
+          secondaryAuth = secondaryApp.auth();
+        }
       }
 
       newUserCredential = await secondaryAuth.createUserWithEmailAndPassword(email, initialCredential);

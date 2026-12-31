@@ -46,7 +46,7 @@ async function operations(file, count) {
   return calls
 }
 assert.equal(files.length,43)
-// Services intentionally updated by verified Phase 1 (BUG-01..BUG-05) & Phase 2 (L01/L02):
+// Services intentionally updated by verified Phase 1–6.1 corrections:
 const correctedServices = new Set([
   'js/services/dataStore.js',
   'js/services/authorizationService.js',
@@ -61,7 +61,11 @@ const correctedServices = new Set([
   'js/services/leaveService.js',
   'js/services/midTermMarksService.js',
   'js/services/masterTimetableService.js',
-  'js/services/libraryService.js'
+  'js/services/libraryService.js',
+  'js/services/cloudFunctionsService.js',
+  'js/services/attendanceService.js',
+  'js/services/reportService.js',
+  'js/services/timetableService.js'
 ])
 const verifiedCorrected = []
 for (const file of files) {
@@ -91,10 +95,26 @@ for (const file of files) {
       file === 'js/services/learningService.js' ||
       file === 'js/services/assignmentService.js' ||
       file === 'js/services/leaveService.js' ||
-      file === 'js/services/midTermMarksService.js' ||
-      file === 'js/services/masterTimetableService.js'
+      file === 'js/services/midTermMarksService.js'
     ) {
       assert.match(distSource, /AcademicYear/)
+    } else if (file === 'js/services/masterTimetableService.js') {
+      assert.match(distSource, /AcademicYear/)
+      assert.match(distSource, /resolveAuthorizedFacultyIds/)
+    } else if (file === 'js/services/cloudFunctionsService.js') {
+      assert.match(distSource, /LOCAL_UAT_MODE/)
+      assert.match(distSource, /secondaryAuth\.useEmulator/)
+      assert.match(distSource, /AUTH_EMULATOR_URL/)
+    } else if (file === 'js/services/attendanceService.js') {
+      assert.match(distSource, /resolveAuthorizedFacultyIds/)
+      assert.match(distSource, /authorizedFacultyIds\.includes/)
+    } else if (file === 'js/services/reportService.js') {
+      const codeOnly = distSource.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '')
+      assert.match(codeOnly, /_fetchAllPaged/)
+      assert.doesNotMatch(codeOnly, /\bMOCK_DATA\b/)
+      assert.doesNotMatch(codeOnly, /\bDataStore\.get\b/)
+    } else if (file === 'js/services/timetableService.js') {
+      assert.match(distSource, /f\.uid === t\.facultyId/)
     }
     verifiedCorrected.push(file)
     continue

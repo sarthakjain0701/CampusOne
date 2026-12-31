@@ -186,7 +186,7 @@ const TimetableService = {
 
     // 5. FACULTY FILTER
     if (facultyId && facultyId !== 'ALL') {
-      list = list.filter(t => t.facultyId === facultyId);
+      list = list.filter(t => t.facultyId === facultyId || facultyList.some(f => f.uid === facultyId && f.id === t.facultyId) || facultyList.some(f => f.id === facultyId && f.uid === t.facultyId));
     }
 
     // 6. SUBJECT FILTER
@@ -204,7 +204,7 @@ const TimetableService = {
       const q = search.toLowerCase().trim();
       list = list.filter(t => {
         const sub = subjects.find(s => s.id === t.subjectId);
-        const fac = facultyList.find(f => f.id === t.facultyId);
+        const fac = facultyList.find(f => f.uid === t.facultyId || f.id === t.facultyId);
         const cls = classes.find(c => c.id === t.sectionId);
         const dept = departments.find(d => d.id === t.departmentId || d.code === t.departmentId);
 
@@ -239,8 +239,8 @@ const TimetableService = {
           valB = subB ? subB.name : b.subjectId;
           break;
         case 'faculty':
-          const facA = facultyList.find(f => f.id === a.facultyId);
-          const facB = facultyList.find(f => f.id === b.facultyId);
+          const facA = facultyList.find(f => f.uid === a.facultyId || f.id === a.facultyId);
+          const facB = facultyList.find(f => f.uid === b.facultyId || f.id === b.facultyId);
           valA = facA ? facA.name : a.facultyId;
           valB = facB ? facB.name : b.facultyId;
           break;

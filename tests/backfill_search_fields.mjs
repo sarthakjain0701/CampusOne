@@ -38,12 +38,20 @@ function norm(val) {
 }
 
 async function listDocs(col) {
-  const res = await fetch(`${BASE_URL}/${col}?pageSize=300`, {
-    headers: { authorization: `Bearer ${TOKEN}` }
-  })
-  if (!res.ok) throw new Error(`Failed to list ${col}: HTTP ${res.status}`)
-  const data = await res.json()
-  return Array.isArray(data.documents) ? data.documents : []
+  const docs = []
+  let pageToken = ''
+  for (let page = 0; page < 100; page++) {
+    const qs = pageToken ? `?pageSize=300&pageToken=${encodeURIComponent(pageToken)}` : '?pageSize=300'
+    const res = await fetch(`${BASE_URL}/${col}${qs}`, {
+      headers: { authorization: `Bearer ${TOKEN}` }
+    })
+    if (!res.ok) throw new Error(`Failed to list ${col}: HTTP ${res.status}`)
+    const data = await res.json()
+    if (Array.isArray(data.documents)) docs.push(...data.documents)
+    if (!data.nextPageToken) return docs
+    pageToken = data.nextPageToken
+  }
+  throw new Error(`Pagination safety cap exceeded (30,000 docs) while listing ${col}.`)
 }
 
 async function main() {

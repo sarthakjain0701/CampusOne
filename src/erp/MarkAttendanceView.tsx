@@ -32,6 +32,8 @@ type Session = {
   studentState:Record<string,string>; originalStudentState:Record<string,string>
   mode:string|null; loading:boolean; hasAccess:boolean; saving:boolean; checking:boolean
   existingRecords:DocumentFields[]; _students:DocumentFields[]
+  _classes:DocumentFields[]; _subjects:DocumentFields[]
+  explicitSubjectRequested:boolean; invalidSubjectError:string|null; subjectLoadError:string|null
   authorizedClasses:string[]; authorizedSubjects:string[]
   request:number; active:boolean
 }
@@ -45,12 +47,17 @@ function AttendanceSession({screen}:{screen:Screen}) {
   const [,refresh]=useReducer(n=>n+1,0)
   const [model]=useState<Session>(()=>{
     const params=router.viewParams
+    const reqSubject = params.subjectId !== undefined && params.subjectId !== null ? String(params.subjectId).trim() : ''
     return {
       selectedClassId: String(params.classId || (user.role==='STUDENT' && user.classId) || ''),
-      selectedSubjectId: String(params.subjectId || ''),
+      selectedSubjectId: reqSubject,
+      explicitSubjectRequested: reqSubject.length > 0,
+      invalidSubjectError: null,
+      subjectLoadError: null,
       selectedDate:String(params.date || new Date().toISOString().split('T')[0]),
       mode:user.role==='STUDENT' ? 'VIEW' : params.mode ? String(params.mode) : null,
       studentState:{},originalStudentState:{},existingRecords:[],_students:[],
+      _classes:[],_subjects:[],
       authorizedClasses:[],authorizedSubjects:[],
       loading:true,hasAccess:false,saving:false,checking:false,request:0,active:false
     }
@@ -71,19 +78,47 @@ function AttendanceSession({screen}:{screen:Screen}) {
     model.loading=true
     refresh()
     try {
-      let classes = classService.getClasses();
-      let subjects = subjectService.getSubjects();
+      model.invalidSubjectError = null
+      model.subjectLoadError = null
+      let classes = classService.getClassesFromFirestore ? await classService.getClassesFromFirestore().catch(()=>classService.getClasses()) : classService.getClasses();
+      if (model.request !== request) return;
+      let subjects: DocumentFields[] = [];
+      try {
+        subjects = subjectService.getSubjectsFromFirestore ? await subjectService.getSubjectsFromFirestore() : subjectService.getSubjects();
+      } catch (subErr) {
+        if (model.request !== request) return;
+        model.subjectLoadError = 'Unable to load subjects from the database. Please retry.';
+        model.hasAccess = false;
+        model._students = [];
+        model.existingRecords = [];
+        throw subErr;
+      }
+      if (model.request !== request) return;
+      model._classes = classes;
+      model._subjects = subjects;
 
       if (!model.selectedClassId || !classes.some(c => c.id === model.selectedClassId)) {
         model.selectedClassId = classes[0] ? classes[0].id : '';
       }
-      if (!model.selectedSubjectId || !subjects.some(s => s.id === model.selectedSubjectId)) {
+      if (model.explicitSubjectRequested) {
+        if (!subjects.some(s => s.id === model.selectedSubjectId)) {
+          model.invalidSubjectError = 'The requested subject could not be found or is unavailable.';
+          model.hasAccess = false;
+          model._students = [];
+          model.existingRecords = [];
+          return;
+        }
+      } else if (!model.selectedSubjectId || !subjects.some(s => s.id === model.selectedSubjectId)) {
         model.selectedSubjectId = subjects[0] ? subjects[0].id : '';
       }
 
       if (AuthorizationService.isAcademicStaff(user)) {
         if (window.MasterTimetableService) {
-          const schedule = await window.MasterTimetableService.getFacultyScheduleForDate(user.id, model.selectedDate);
+          const facIds = window.MasterTimetableService.resolveAuthorizedFacultyIds
+            ? await window.MasterTimetableService.resolveAuthorizedFacultyIds(user)
+            : [String(user.uid || user.id || '')].filter(Boolean);
+          if (model.request !== request) return;
+          const schedule = await window.MasterTimetableService.getFacultyScheduleForDate(facIds, model.selectedDate);
           if (model.request !== request) return;
           model.hasAccess = schedule.some(s => (s.sectionId === model.selectedClassId || s.classId === model.selectedClassId) && s.subjectId === model.selectedSubjectId);
         } else {
@@ -155,6 +190,9 @@ function AttendanceSession({screen}:{screen:Screen}) {
   function onFilterChange(){
     model.selectedClassId=field('sel-att-class')
     model.selectedSubjectId=field('sel-att-subject')
+    model.explicitSubjectRequested=model.selectedSubjectId.length>0
+    model.invalidSubjectError=null
+    model.subjectLoadError=null
     model.selectedDate=field('sel-att-date')
     model.mode=user.role==='STUDENT'?'VIEW':null
     model.studentState={}
@@ -183,6 +221,10 @@ function AttendanceSession({screen}:{screen:Screen}) {
   }
   async function promptSave(){
     if (model.saving || model.checking || user.role==='STUDENT')return
+    if (model.invalidSubjectError || model.subjectLoadError || !model.selectedSubjectId) {
+      UIService.showToast(model.invalidSubjectError || model.subjectLoadError || "Please select a valid subject.", "warning");
+      return;
+    }
     const request=model.request
     const students = model._students || [];
     if (students.length === 0) {
@@ -235,7 +277,7 @@ function AttendanceSession({screen}:{screen:Screen}) {
     }
   }
   async function executeSave(students:DocumentFields[],request:number){
-    if(request!==model.request || model.saving || !model.active || user.role==='STUDENT')return
+    if(request!==model.request || model.saving || !model.active || user.role==='STUDENT' || model.invalidSubjectError || model.subjectLoadError || !model.selectedSubjectId)return
     const currentUser=authService.getCurrentUser()
     if(!currentUser || currentUser.uid!==user.uid)return
     model.saving=true
@@ -265,8 +307,18 @@ function AttendanceSession({screen}:{screen:Screen}) {
         </div></>);
     }
 
-    let classes = classService.getClasses();
-    let subjects = subjectService.getSubjects();
+    if (model.subjectLoadError) {
+      return denied(model.subjectLoadError);
+    }
+    if (model.invalidSubjectError) {
+      return denied(model.invalidSubjectError);
+    }
+
+    let classes = model._classes.length ? model._classes : classService.getClasses();
+    let subjects = model._subjects.length ? model._subjects : subjectService.getSubjects();
+    if (!subjects.length && !model.explicitSubjectRequested) {
+      return denied("No subjects are currently available for attendance.");
+    }
 
     if (AuthorizationService.isAcademicStaff(user)) {
       if (window.MasterTimetableService) {

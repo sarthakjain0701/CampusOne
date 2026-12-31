@@ -71,15 +71,7 @@ export function AttendanceHistoryView(){
         if(!current())return
         let subjects:DocumentFields[] = [];
         if (typeof subjectService !== 'undefined' && subjectService.getSubjectsFromFirestore) {
-          try {
-            subjects = await subjectService.getSubjectsFromFirestore();
-          } catch (e) {
-            subjects = subjectService.getSubjects ? subjectService.getSubjects() : [];
-          }
-        } else if (typeof subjectService !== 'undefined' && subjectService.getSubjects) {
-          subjects = subjectService.getSubjects();
-        } else {
-          subjects = DataStore.get('SUBJECTS') || (typeof MOCK_DATA !== 'undefined' ? MOCK_DATA.subjects : []);
+          subjects = await subjectService.getSubjectsFromFirestore();
         }
 
         const dept = studentProfile && studentProfile.department;
@@ -112,13 +104,22 @@ export function AttendanceHistoryView(){
         return;
       }
 
+      const staffCurrent = () => state.active && router.currentView === 'attendance-history' && authService.getCurrentUser()?.uid === user.uid;
       const attendance = await attendanceService.getAttendance(user);
-      let classes:DocumentFields[] = DataStore.get('CLASSES') || (typeof MOCK_DATA !== 'undefined' ? MOCK_DATA.classes : []);
-      let subjects:DocumentFields[] = DataStore.get('SUBJECTS') || (typeof MOCK_DATA !== 'undefined' ? MOCK_DATA.subjects : []);
+      if (!staffCurrent()) return;
+      let classes:DocumentFields[] = (typeof classService !== 'undefined' && classService.getClassesFromFirestore)
+        ? await classService.getClassesFromFirestore()
+        : [];
+      if (!staffCurrent()) return;
+      let subjects:DocumentFields[] = (typeof subjectService !== 'undefined' && subjectService.getSubjectsFromFirestore)
+        ? await subjectService.getSubjectsFromFirestore()
+        : [];
+      if (!staffCurrent()) return;
 
       if (AuthorizationService.isAcademicStaff(user)) {
         const authorizedClassIds = await AuthorizationService.getAuthorizedClassIds(user);
         const authorizedSubjectIds = await AuthorizationService.getAuthorizedSubjectIds(user);
+        if (!staffCurrent()) return;
 
         classes = classes.filter(c => authorizedClassIds.includes(c.id));
         subjects = subjects.filter(s => authorizedSubjectIds.includes(s.id));
@@ -202,6 +203,16 @@ export function AttendanceHistoryView(){
         <div className="card" style={{padding: "3rem", textAlign: "center"}}>
           <div style={{display: "inline-block", width: "36px", height: "36px", border: "3px solid #E2E8F0", borderTopColor: "#2563EB", borderRadius: "50%", animation: "spin 1s infinite linear"}}></div>
           <p style={{marginTop: "1rem", color: "var(--color-text-muted)"}}>Loading history...</p>
+        </div></>);
+    }
+
+    if (state.error) {
+      return (<><div className="page-header">
+          <h1 style={{fontSize: "1.75rem", fontWeight: "800", color: "var(--color-navy-dark)", margin: "0 0 0.25rem 0"}}>Attendance History & Logs</h1>
+        </div>
+        <div className="card" style={{padding: "2.5rem", textAlign: "center"}}>
+          <p style={{color: "#DC2626", fontWeight: "700", marginBottom: "1rem"}}>{display(state.error)}</p>
+          <button type="button" className="btn-primary" data-action="AttendanceHistoryView.retryStudentLoad" onClick={() => { retryStudentLoad() }}>Retry</button>
         </div></>);
     }
 
@@ -434,8 +445,8 @@ export function AttendanceHistoryView(){
             <span className="stu-stat-label">Overall Rate</span>
             <span className="stu-stat-icon" aria-hidden="true"><Icon name="percent" /></span>
           </div>
-          <div className="stu-stat-value">{overallPct}%</div>
-          <div className="stu-stat-note">{overallPct >= 75 ? 'Meets 75% requirement' : 'Below 75% threshold'}</div>
+          <div className="stu-stat-value">{totalConducted > 0 ? `${overallPct}%` : '—'}</div>
+          <div className="stu-stat-note">{totalConducted === 0 ? 'No sessions recorded' : (overallPct >= 75 ? 'Meets 75% requirement' : 'Below 75% threshold')}</div>
         </article>
         <article className="stu-stat-card stu-stat-card--lavender">
           <div className="stu-stat-top">
@@ -479,7 +490,7 @@ export function AttendanceHistoryView(){
                     <h2 style={{margin: "6px 0 2px", fontSize: "0.98rem", fontWeight: "800", color: "#071D49"}}>{display(sub.name)}</h2>
                   </div>
                   <div style={{textAlign: "right", flexShrink: "0"}}>
-                    <div style={{fontSize: "1.35rem", fontWeight: "800", color: sub.total === 0 ? '#64748B' : (sub.percentage >= 75 ? '#047857' : '#DC2626')}}>{sub.percentage}%</div>
+                    <div style={{fontSize: "1.35rem", fontWeight: "800", color: sub.total === 0 ? '#64748B' : (sub.percentage >= 75 ? '#047857' : '#DC2626')}}>{sub.total > 0 ? `${sub.percentage}%` : '—'}</div>
                     <span className={`status-badge ${statusClass}`} style={{fontSize: "0.68rem"}}>{statusText}</span>
                   </div>
                 </div>

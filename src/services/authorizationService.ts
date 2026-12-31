@@ -40,22 +40,28 @@ const AuthorizationService = {
 
   /**
    * Get Faculty Assignments
+   * Fail-closed: never falls back to bundled MOCK_DATA when assignmentService is unavailable.
    */
   async getFacultyAssignments(user: Actor) {
     if (!user) return [];
-    let assignments = [];
-    if (typeof assignmentService !== 'undefined') {
-      assignments = await assignmentService.getAssignments();
-    } else {
-      assignments = typeof MOCK_DATA !== 'undefined' ? MOCK_DATA.assignments : [];
+    if (typeof assignmentService === 'undefined' || typeof assignmentService.getAssignments !== 'function') {
+      return [];
     }
+    const assignments = await assignmentService.getAssignments(user);
+    if (!Array.isArray(assignments)) return [];
 
     if (user.role === 'ADMIN') {
-      return assignments;
+      return assignments.filter(a => String(a.status || 'ACTIVE').toUpperCase() !== 'INACTIVE');
     }
 
     if (this.isAcademicStaff(user)) {
-      return assignments.filter(a => a.facultyId === user.id || a.facultyId === user.uid || a.facultyId === user.employeeId);
+      const staffIds = new Set([user.id, user.uid, user.employeeId].filter(Boolean).map(String));
+      if (staffIds.size === 0) return [];
+      return assignments.filter(a =>
+        String(a.status || 'ACTIVE').toUpperCase() !== 'INACTIVE' &&
+        Boolean(a.facultyId) &&
+        staffIds.has(String(a.facultyId))
+      );
     }
 
     return [];
@@ -67,13 +73,16 @@ const AuthorizationService = {
   async getAuthorizedSubjectIds(user: Actor) {
     if (!user) return [];
     if (user.role === 'ADMIN') {
-      const subjects = typeof subjectService !== 'undefined' ? subjectService.getSubjects() : [];
-      return subjects.map(s => s.id);
+      if (typeof subjectService !== 'undefined' && typeof subjectService.getSubjectsFromFirestore === 'function') {
+        const subjects = await subjectService.getSubjectsFromFirestore();
+        return Array.isArray(subjects) ? subjects.map(s => s.id).filter(Boolean) : [];
+      }
+      return [];
     }
 
     if (this.isAcademicStaff(user)) {
       const assignments = await this.getFacultyAssignments(user);
-      return [...new Set(assignments.map(a => a.subjectId))];
+      return [...new Set(assignments.map(a => a.subjectId).filter(Boolean))];
     }
 
     return [];
@@ -85,13 +94,16 @@ const AuthorizationService = {
   async getAuthorizedClassIds(user: Actor) {
     if (!user) return [];
     if (user.role === 'ADMIN') {
-      const classes = typeof classService !== 'undefined' ? classService.getClasses() : [];
-      return classes.map(c => c.id);
+      if (typeof classService !== 'undefined' && typeof classService.getClassesFromFirestore === 'function') {
+        const classes = await classService.getClassesFromFirestore();
+        return Array.isArray(classes) ? classes.map(c => c.id).filter(Boolean) : [];
+      }
+      return [];
     }
 
     if (this.isAcademicStaff(user)) {
       const assignments = await this.getFacultyAssignments(user);
-      return [...new Set(assignments.map(a => a.classId))];
+      return [...new Set(assignments.map(a => a.classId).filter(Boolean))];
     }
 
     return [];
@@ -99,24 +111,31 @@ const AuthorizationService = {
 
   /**
    * Get Authorized Student IDs for User
+   * Fail-closed: never consults bundled MOCK_DATA.students.
    */
   async getAuthorizedStudentIds(user: Actor) {
     if (!user) return [];
-    const students = typeof studentService !== 'undefined' ? studentService.getStudents() : [];
 
     if (user.role === 'STUDENT') {
-      const student = students.find(s => s.id === user.id || s.email === user.email || s.userId === user.uid);
-      return student ? [student.id] : [user.id];
+      return [...new Set([user.id, user.uid, user.email].filter(Boolean).map(String))];
     }
 
-    if (this.isAcademicStaff(user)) {
+    if (user.role === 'ADMIN' || this.isAcademicStaff(user)) {
+      if (typeof studentService === 'undefined' || typeof studentService.getStudentsFromFirestore !== 'function') {
+        return [];
+      }
+      const students = await studentService.getStudentsFromFirestore();
+      if (!Array.isArray(students)) return [];
+      if (user.role === 'ADMIN') {
+        return students.map(s => s.id).filter(Boolean);
+      }
       const authorizedClassIds = await this.getAuthorizedClassIds(user);
-      const authorizedStudents = students.filter(s => authorizedClassIds.includes(s.classId) || authorizedClassIds.includes(s.section));
-      return authorizedStudents.map(s => s.id);
-    }
-
-    if (user.role === 'ADMIN') {
-      return students.map(s => s.id);
+      if (authorizedClassIds.length === 0) return [];
+      const authorizedStudents = students.filter(s =>
+        (Boolean(s.classId) && authorizedClassIds.includes(s.classId)) ||
+        (Boolean(s.section) && authorizedClassIds.includes(s.section))
+      );
+      return authorizedStudents.map(s => s.id).filter(Boolean);
     }
 
     return [];

@@ -83,6 +83,11 @@ export class Router {
     const events = new AbortController()
     const {signal} = events
     window.addEventListener('hashchange', () => this.handleHashChange(), {signal})
+    window.addEventListener('pagehide', () => {
+      this.stopNotifications?.()
+      this.stopNotifications = undefined
+      RealtimeSyncService.unsubscribeAll()
+    }, {signal})
     document.addEventListener('click', dismiss, {signal})
     document.addEventListener('keydown', escapeMenus, {signal})
     return () => {

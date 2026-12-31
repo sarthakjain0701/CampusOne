@@ -32,7 +32,11 @@ export class FacultyData extends DashboardData {
       const todayStr = new Date().toISOString().split('T')[0];
       if (this.retired) return
       if (typeof window.MasterTimetableService !== 'undefined' && myFaculty) {
-        this.todaySchedule = await window.MasterTimetableService.getFacultyScheduleForDate(myFaculty.id, todayStr);
+        const myFacUid = 'uid' in myFaculty ? String(myFaculty.uid || '') : '';
+        const facIds = window.MasterTimetableService.resolveAuthorizedFacultyIds
+          ? await window.MasterTimetableService.resolveAuthorizedFacultyIds(user)
+          : [myFacUid || myFaculty.id].filter(Boolean);
+        this.todaySchedule = await window.MasterTimetableService.getFacultyScheduleForDate(facIds, todayStr);
       } else {
         this.todaySchedule = [];
       }
@@ -87,7 +91,8 @@ export function FacultyDashboard({screen,data}: DashboardProps & {data: FacultyD
     const roleTitle = user.role === 'LAB_ASSISTANT' ? 'Lab Assistant' : 'Faculty';
 
   if (data.loading) return <DashboardLoading name={myFaculty.name} description={roleTitle+' Portal — Loading your assigned classes...'} />
-  const assignments = data.assignments.filter(a => myFaculty && a.facultyId === myFaculty.id);
+  const myFacultyUid = 'uid' in myFaculty ? String(myFaculty.uid || '') : '';
+  const assignments = data.assignments.filter(a => myFaculty && (a.facultyId === myFaculty.id || (myFacultyUid && a.facultyId === myFacultyUid) || a.facultyId === user.uid));
 
     return (<><div className="page-header" style={{marginBottom: "2rem"}}>
         <h1 style={{fontSize: "1.85rem", fontWeight: "800", color: "var(--color-navy-dark)", marginBottom: "0.25rem"}}>

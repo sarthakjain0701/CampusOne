@@ -5,5 +5,14 @@ compatibility_date = "2026-12-01"
 
 [triggers]
 # 1) "30 18 * * *"  -> Daily 00:00 Asia/Kolkata (Semester Promotion + Library Day 13/14/15 reminders)
-# 2) "*/10 * * * *" -> Every 10 minutes (Quiz deadline reminders + FCM push retry queue)
+# 2) "*/10 * * * *" -> Every 10 minutes (Quiz deadline reminders + FCM push retry queue + expired attempt finalizer)
 crons = ["30 18 * * *", "*/10 * * * *"]
+
+# Non-secret vars (set per environment before any approved deployment)
+# [vars]
+# ALLOWED_ORIGIN = "https://<your-vercel-domain>"
+# FIREBASE_PROJECT_ID = "<firebase-project-id>"
+
+# Required secrets (configure via Cloudflare secret store or git-ignored .dev.vars — NEVER commit values):
+# - FIREBASE_CLIENT_EMAIL  (service account email for Firestore REST + FCM HTTP v1)
+# - FIREBASE_PRIVATE_KEY   (service account PEM private key; keep out of frontend bundles & repo)

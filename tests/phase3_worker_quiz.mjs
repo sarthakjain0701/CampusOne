@@ -197,7 +197,7 @@ test('P5-001/P5-007 Worker: isolates malformed expired attempts, logs safe PII-f
 
   // Empty expired list
   const emptyFin = await finalizeExpiredQuizAttempts({ store, nowMs: start, onError: d => diags.push(d) })
-  assert.deepEqual(emptyFin, { scanned: 0, finalized: 0, alreadySubmitted: 0, errors: 0 })
+  assert.deepEqual(emptyFin, { scanned: 0, finalized: 0, alreadySubmitted: 0, errors: 0, skippedBackoff: 0, pagesScanned: 1, cursorReset: false, retried: 0 })
 
   // Valid expired attempt + malformed attempt (missing quizId/studentUid/studentEmail) + non-expired attempt
   await handleQuizAttemptStart({ store, authUser: stu1, quizId: 'qz1', nowMs: start })

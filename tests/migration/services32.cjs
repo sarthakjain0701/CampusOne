@@ -59,6 +59,7 @@ function runtime(dist){
       uid:'provisioned',async updateProfile(data){record('profile',data)},
       async delete(){record('rollback');if(faults.rollback)throw new Error('rollback failed')}
     }}},
+    useEmulator:(...args)=>record('secondaryAuthEmulator',...args),
     async signOut(){record('secondarySignOut')}};
   const firebase={apps:[],auth:Object.assign(()=>primary,{Auth:{Persistence:{LOCAL:'local'}}}),
     firestore:Object.assign(()=>db,{FieldValue:{serverTimestamp:()=>({sentinel:'serverTime'})}}),
@@ -70,7 +71,7 @@ function runtime(dist){
   const ctx=vm.createContext({
     console:{info(){},log(){},warn(){},error(){}},firebase,
     location:{hostname:'127.0.0.1'},crypto:{getRandomValues:bytes=>bytes.fill(1)},
-    PAMS_CONFIG:{LOCAL_UAT_MODE:true,FIREBASE_CONFIG:{projectId:'demo-campusone'},ACADEMIC_YEAR:'2026-27'},
+    PAMS_CONFIG:{LOCAL_UAT_MODE:true,AUTH_EMULATOR_URL:'http://127.0.0.1:9099',FIREBASE_CONFIG:{projectId:'demo-campusone'},ACADEMIC_YEAR:'2026-27'},
     localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,String(v)),removeItem:k=>storage.delete(k)},
     Date:class extends Date{constructor(...args){super(...(args.length?args:[clock]))}static now(){return clock}}
   });
@@ -167,6 +168,26 @@ async function exercise(dist){
       assert.equal(c.firebase.apps.length,1);
       assert.equal(primary.currentUser.uid,admin.uid);
       faults.commit=faults.rollback=false;
+      if(dist){
+        // P6-007: verify secondary Auth ALWAYS connected to loopback emulator and bad config fails closed
+        const secEmuOps=ops.filter(x=>x[0]==='secondaryAuthEmulator');
+        assert.equal(secEmuOps.length,3,'Every secondary Auth provisioning must attach emulator');
+        for(const op of secEmuOps) assert.equal(op[1],'http://127.0.0.1:9099');
+        const opsBeforeNeg=ops.length;
+        const createsBefore=ops.filter(x=>x[0]==='secondaryCreate').length;
+        const origUrl=c.PAMS_CONFIG.AUTH_EMULATOR_URL;
+        for(const badUrl of [undefined,'','https://identitytoolkit.googleapis.com','http://evil.example:9099']){
+          c.PAMS_CONFIG.AUTH_EMULATOR_URL=badUrl;
+          await assert.rejects(
+            c.CloudFunctionsService.provisionUser({name:'Bad',email:'bad@poornima.org'},'STUDENT',{sendActivationEmail:false}),
+            /Local UAT isolation error/
+          );
+        }
+        c.PAMS_CONFIG.AUTH_EMULATOR_URL=origUrl;
+        assert.equal(ops.filter(x=>x[0]==='secondaryCreate').length,createsBefore,'Fail-closed must never call createUser');
+        // Trim only the negative-case guard probe ops so core batch-2 equality stays exact
+        ops.length=opsBeforeNeg;
+      }
       return [account,c.PushNotificationService.sanitizeLockScreenPayload({category:'test'}),
         c.notificationService.filterForUser([{recipientRole:'ADMIN'}],admin),
         c.LearningResourceService.getCachedSubjectResources('s')];
@@ -248,11 +269,37 @@ async function exercise(dist){
     assert.ok(migApi.LibraryService.some(([m]) => m === name), `LibraryService.${name} must exist (Phase 3A)`);
   }
   migApi.LibraryService = migApi.LibraryService.filter(([m]) => !phase3LibraryMethods.has(m));
+  // Phase 6.1 P6-006: canonical UID + safe email-doc-ID resolution helper
+  assert.ok(migApi.MasterTimetableService.some(([m,n]) => m === 'resolveAuthorizedFacultyIds' && n === 1), 'MasterTimetableService.resolveAuthorizedFacultyIds(1) must exist (P6-006)');
+  migApi.MasterTimetableService = migApi.MasterTimetableService.filter(([m]) => m !== 'resolveAuthorizedFacultyIds');
+  // Phase 6.1 P6-003: paginated Firestore reporting helpers (exact allowlist with arity)
+  const phase61ReportMethods = new Map([
+    ['_getDb', 0],
+    ['_classifyError', 1],
+    ['_fetchAllPaged', 1],
+    ['_getSubjectsMap', 1],
+    ['_getAuthorizedAssignmentsForFaculty', 1],
+    ['_csvCell', 1],
+  ]);
+  for (const [name, arity] of phase61ReportMethods) {
+    assert.ok(migApi.ReportService.some(([m, n]) => m === name && n === arity), `ReportService.${name}(${arity}) must exist (P6-003)`);
+  }
+  migApi.ReportService = migApi.ReportService.filter(([m]) => !phase61ReportMethods.has(m));
   assert.deepEqual(migApi, refApi);
   assert.equal(migrated.checked.length,reference.checked.length);
   for(let i=0;i<migrated.checked.length;i++){
     if(migrated.checked[i].batch===6){
       assert.deepEqual(migrated.checked[i].result,reference.checked[i].result);
+    }else if(migrated.checked[i].batch===2){
+      // Exclude only the verified P6-007 secondaryAuthEmulator hook calls
+      assert.deepEqual(migrated.checked[i].result,reference.checked[i].result);
+      const migCoreOps=migrated.checked[i].ops.filter(op=>op[0]!=='secondaryAuthEmulator');
+      assert.deepEqual(migCoreOps,reference.checked[i].ops);
+    }else if(migrated.checked[i].batch===7){
+      // Phase 6.1 P6-003: ReportService.getDepartments(admin) now queries live paginated Firestore (no MOCK_DATA fallback)
+      assert.deepEqual(migrated.checked[i].result.slice(0,3),reference.checked[i].result.slice(0,3));
+      assert.deepEqual(migrated.checked[i].result[3],[],'Empty mock Firestore must return [] instead of MOCK_DATA');
+      assert.deepEqual(migrated.checked[i].ops,[['collection','departments'],['limit',200],['query','departments']]);
     }else{
       assert.deepEqual(migrated.checked[i],reference.checked[i]);
     }

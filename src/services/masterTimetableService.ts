@@ -178,9 +178,56 @@ const MasterTimetableService = {
   },
 
   /**
-   * Resolve today's classes for a specific FACULTY across all master timetables.
+   * Resolves the authenticated academic staff member's authoritative faculty identifiers:
+   * canonical Firebase UID plus, strictly for historical email-doc-ID compatibility,
+   * the actor's own active `faculties/{email}` doc ID when UID mapping is unambiguous.
+   * Never accepts arbitrary client-supplied emails or display names.
    */
-  async getFacultyScheduleForDate(facultyId: string | undefined, dateStr: string, academicYear = (window.AcademicYear ? window.AcademicYear.resolve(null, '2026-27') : '2026-27')) {
+  async resolveAuthorizedFacultyIds(actorUser: Actor | null): Promise<string[]> {
+    if (!actorUser) return [];
+    const uid = String(actorUser.uid || actorUser.id || '').trim();
+    if (!uid) return [];
+    if (!this.db) return [uid];
+
+    const email = String(actorUser.email || '').trim().toLowerCase();
+    const ids = new Set<string>([uid]);
+    try {
+      // Fail closed if multiple faculty documents claim the same Firebase UID (ambiguous identity).
+      const byUid = await this.db.collection('faculties').where('uid', '==', uid).limit(2).get();
+      if (byUid.size > 1) return [];
+      if (byUid.size === 1) {
+        const d = byUid.docs[0];
+        const data = d.data() || {};
+        if (String(data.status || 'ACTIVE').toUpperCase() !== 'ACTIVE') return [];
+        ids.add(d.id);
+      }
+
+      if (email) {
+        const ownDoc = await this.db.collection('faculties').doc(email).get();
+        if (ownDoc.exists) {
+          const data = ownDoc.data() || {};
+          if (String(data.status || 'ACTIVE').toUpperCase() !== 'ACTIVE') return [];
+          if (data.uid && String(data.uid).trim() !== uid) return [];
+          ids.add(ownDoc.id);
+        }
+      }
+    } catch (err) {
+      console.error('Error resolving authoritative faculty identifiers:', err);
+      return [];
+    }
+    return [...ids];
+  },
+
+  /**
+   * Resolve today's classes for a specific FACULTY across all master timetables.
+   * Accepts a single canonical UID or an array returned by resolveAuthorizedFacultyIds().
+   */
+  async getFacultyScheduleForDate(facultyId: string | string[] | undefined, dateStr: string, academicYear = (window.AcademicYear ? window.AcademicYear.resolve(null, '2026-27') : '2026-27')) {
+    const allowedIds = Array.isArray(facultyId)
+      ? facultyId.map(x => String(x || '').trim()).filter(Boolean)
+      : (facultyId ? [String(facultyId).trim()] : []);
+    if (allowedIds.length === 0) return [];
+
     const dayOfWeek = this.getDayOfWeekString(dateStr);
 
     // 1. Get ALL Master Timetables (cached or fetched)
@@ -212,7 +259,7 @@ const MasterTimetableService = {
           finalSlot.isOverride = true;
         }
 
-        if (activeFacultyId === facultyId) {
+        if (activeFacultyId && allowedIds.includes(String(activeFacultyId))) {
           facultySlots.push(finalSlot);
         }
       }

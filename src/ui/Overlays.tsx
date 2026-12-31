@@ -82,6 +82,20 @@ function ToastMessage({toast}: {toast: Toast}) {
 }
 
 function SharedModal({modal}: {modal: Modal}) {
+  useEffect(() => {
+    if (!modal.active) return
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        event.preventDefault()
+        closeModal()
+        if (opener && opener.isConnected) opener.focus()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [modal.active, modal.id])
+
   return <div id="global-modal-backdrop" className={'modal-backdrop'+(modal.active ? ' active' : '')} role={modal.active ? 'dialog' : undefined} aria-modal={modal.active ? 'true' : undefined} aria-labelledby="modal-title">
     <div className="modal-card">
       <div className="modal-header">

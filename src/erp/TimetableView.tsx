@@ -283,7 +283,7 @@ export function TimetableView(){
                       return (<td key={day} style={{height: "85px"}}>— Free —</td>);
                     }
                     const sub = subjects.find(s => s.id === entry.subjectId);
-                    const fac = faculty.find(f => f.id === entry.facultyId);
+                    const fac = faculty.find(f => f.uid === entry.facultyId || f.id === entry.facultyId);
                     const isPractical = sub && (sub.type === 'PRACTICAL' || sub.name.toLowerCase().includes('lab'));
                     const roomLabel = isPractical ? `Lab ${entry.room || '—'}` : `Room ${entry.room || '—'}`;
                     const subjectName = isPractical && sub && !sub.name.toLowerCase().includes('lab') ? `${sub.name} Lab` : (sub ? sub.name : entry.subjectId);
@@ -312,7 +312,7 @@ export function TimetableView(){
     return (<><div className="timetable-list-grid" style={{display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: "1rem"}}>
         {entries.map(t => {
           const sub = subjects.find(s => s.id === t.subjectId);
-          const fac = faculty.find(f => f.id === t.facultyId);
+          const fac = faculty.find(f => f.uid === t.facultyId || f.id === t.facultyId);
           const isPractical = sub && (sub.type === 'PRACTICAL' || sub.name.toLowerCase().includes('lab'));
           const roomLabel = isPractical ? `Lab ${t.room || '—'}` : `Room ${t.room || '—'}`;
           const subjectName = isPractical && sub && !sub.name.toLowerCase().includes('lab') ? `${sub.name} Lab` : (sub ? sub.name : t.subjectId);
@@ -601,7 +601,7 @@ export function TimetableView(){
           <div className="form-group">
             <label className="form-label">Faculty Instructor *</label>
             <select id="master-tt-faculty" className="form-select" required>
-              {faculty.map(f => (<option key={f.id} value={f.id}>{f.name}</option>))}
+              {faculty.map(f => (<option key={f.id} value={f.uid || ''}>{f.name}{!f.uid ? ' (Missing Auth UID)' : ''}</option>))}
             </select>
           </div>
         </div>
@@ -637,6 +637,10 @@ export function TimetableView(){
             const subjectId = field('master-tt-subject');
             const facultyId = field('master-tt-faculty');
             const room = field('master-tt-room');
+            if (!facultyId) {
+              UIService.showToast("Selected faculty lacks a verified Firebase UID mapping. Provision or reconcile the faculty profile first.", "danger");
+              return;
+            }
 
             try {
               if (window.MasterTimetableService) {
@@ -734,7 +738,7 @@ export function TimetableView(){
               <label className="form-label">New Faculty / Substitute (Optional)</label>
               <select id="exc-faculty" className="form-select">
                 <option value="">-- Keep Original Faculty --</option>
-                {faculty.map(f => (<option key={f.id} value={f.id}>{f.name}</option>))}
+                {faculty.map(f => (<option key={f.id} value={f.uid || ''}>{f.name}{!f.uid ? ' (Missing Auth UID)' : ''}</option>))}
               </select>
             </div>
           </div>
@@ -932,7 +936,7 @@ export function TimetableView(){
           <div style={{flex: "1 1 110px", minWidth: "110px"}}>
             <select value={state.selectedFaculty} className="form-control" style={{fontSize: "0.85rem", fontWeight: "600", width: "100%"}} data-action="TimetableView.handleFilterChange" onChange={event => { handleFilterChange('selectedFaculty', event.currentTarget.value) }}>
               <option value="ALL">Faculty: All</option>
-              {faculty.map(f => (<option key={f.id} value={f.id}>{f.name}</option>))}
+              {faculty.map(f => (<option key={f.id} value={f.uid || f.id}>{f.name}</option>))}
             </select>
           </div>
 
@@ -1029,7 +1033,7 @@ export function TimetableView(){
               <tbody>
                 {data.items.map((t:DocumentFields) => {
                   const sub = subjects.find(s => s.id === t.subjectId);
-                  const fac = faculty.find(f => f.id === t.facultyId);
+                  const fac = faculty.find(f => f.uid === t.facultyId || f.id === t.facultyId);
                   const cls = classes.find(c => c.id === t.sectionId || c.id === t.classId);
                   const dept = departments.find(d => d.id === t.departmentId || d.code === t.departmentId);
 
@@ -1280,7 +1284,7 @@ export function TimetableView(){
             <label className="form-label">Faculty Instructor *</label>
             <select id="add-tt-faculty" defaultValue="" className="form-select" required>
               <option value="" disabled>Select Faculty ▼</option>
-              {faculty.map(f => (<option key={f.id} value={f.id}>{f.name}</option>))}
+              {faculty.map(f => (<option key={f.id} value={f.uid || ''}>{f.name}{!f.uid ? ' (Missing Auth UID)' : ''}</option>))}
             </select>
           </div>
         </div>
@@ -1373,8 +1377,8 @@ export function TimetableView(){
           </div>
           <div className="form-group">
             <label className="form-label">Faculty Instructor *</label>
-            <select id="edit-tt-faculty" defaultValue={entry.facultyId} className="form-select" required>
-              {faculty.map(f => (<option key={f.id} value={f.id}>{f.name}</option>))}
+            <select id="edit-tt-faculty" defaultValue={(faculty.find(f => f.uid === entry.facultyId || f.id === entry.facultyId)?.uid) || entry.facultyId} className="form-select" required>
+              {faculty.map(f => (<option key={f.id} value={f.uid || ''}>{f.name}{!f.uid ? ' (Missing Auth UID)' : ''}</option>))}
             </select>
           </div>
         </div>
@@ -1424,6 +1428,10 @@ export function TimetableView(){
     const facultyId = field(`${formType}-tt-faculty`);
     const room = field(`${formType}-tt-room`);
     const status = field(`${formType}-tt-status`);
+    if (!facultyId) {
+      UIService.showToast("Selected faculty lacks a verified Firebase UID mapping. Provision or reconcile the faculty profile first.", "danger");
+      return;
+    }
 
     const user = authService.getCurrentUser();
     const role = user ? user.role : 'ADMIN';

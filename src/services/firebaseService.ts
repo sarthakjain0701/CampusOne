@@ -21,9 +21,12 @@ const FirebaseService = {
       return this._authReadyPromise;
     }
 
-    const { promise, resolve } = Promise.withResolvers<SessionUser | null>();
-    this._authReadyPromise = promise;
-    this._authReadyResolve = resolve;
+    let resolveAuthReady: (user: SessionUser | null) => void = () => {};
+    const authReadyPromise = new Promise<SessionUser | null>((resolve) => {
+      resolveAuthReady = resolve;
+    });
+    this._authReadyPromise = authReadyPromise;
+    this._authReadyResolve = resolveAuthReady;
 
     try {
       if (!this.isInitialized) {
