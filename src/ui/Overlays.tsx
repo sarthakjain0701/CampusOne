@@ -75,8 +75,8 @@ function ToastMessage({toast}: {toast: Toast}) {
   },[toast])
   const icon = toast.type === 'success' ? 'check-circle' : toast.type === 'danger' ? 'alert-circle'
     : toast.type === 'warning' ? 'alert-triangle' : 'info'
-  return <div className={'toast '+toast.type}
-    style={leaving ? {opacity:0,transform:'translateX(100%)',transition:'all 0.3s ease'} : undefined}>
+  return <div className={'toast '+toast.type} role={toast.type === 'danger' || toast.type === 'warning' ? 'alert' : 'status'} aria-live={toast.type === 'danger' ? 'assertive' : 'polite'}
+    style={leaving ? {opacity:0,transform:'translateX(100%)',transition:'opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1)'} : undefined}>
     <Icon name={icon} /><span>{toast.message}</span>
   </div>
 }

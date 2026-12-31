@@ -1,0 +1,17 @@
+# Dedicated STAGING Worker template — DO NOT point at production Firebase!
+# Authenticate first with `wrangler login`, copy to git-ignored wrangler.staging.toml, and set secrets via `wrangler secret put`.
+name = "campusone-scheduler-staging"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Leave cron triggers commented out until staging isolation is verified and disable after UAT to preserve free-tier quota.
+# [triggers]
+# crons = ["*/10 * * * *"]
+
+# [vars]
+# ALLOWED_ORIGIN = "https://<campusone-staging-preview-domain>"
+# FIREBASE_PROJECT_ID = "<campusone-staging-project-id>"
+
+# Required STAGING-ONLY secrets (never reuse production service account):
+# - FIREBASE_CLIENT_EMAIL
+# - FIREBASE_PRIVATE_KEY

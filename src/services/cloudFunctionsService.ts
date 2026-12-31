@@ -146,6 +146,12 @@ const CloudFunctionsService = {
           }
           secondaryAuth.useEmulator(emuUrl, { disableWarnings: true });
         } else {
+          if (window.PAMS_CONFIG && window.PAMS_CONFIG.ENVIRONMENT === 'staging') {
+            const stgPid = String((firebaseConfig && firebaseConfig.projectId) || '').trim();
+            if (!stgPid || stgPid === 'poornima-attendance-syst-aa3f1' || stgPid.startsWith('demo-')) {
+              throw new Error(`Staging isolation error: disallowed secondary Auth projectId "${stgPid || '(missing)'}".`);
+            }
+          }
           secondaryApp = window.firebase.initializeApp(firebaseConfig, secondaryAppName);
           secondaryAuth = secondaryApp.auth();
         }

@@ -48,10 +48,10 @@ export function LibrarianDashboard({screen,data}: DashboardProps & {data:Librari
 
     return (<><div className="lib-dash-header">
         <div>
-          <h1 className="lib-dash-title">Welcome, {user.name}! 📚</h1>
+          <h1 className="lib-dash-title">Welcome, {user.name}</h1>
           <p className="lib-dash-subtitle">Library Management Dashboard — Live statistics and quick operations.</p>
         </div>
-        {data.stats && s.totalBooks === 0 ? (<><button className="btn-primary" id="seed-demo-btn" disabled={data.seeding} onClick={() => { data.seedDemoData() }} style={{background: "#8B5CF6", borderColor: "#7C3AED"}}>
+        {data.stats && s.totalBooks === 0 ? (<><button type="button" className="btn-primary" id="seed-demo-btn" disabled={data.seeding} onClick={() => { data.seedDemoData() }} style={{background: "#047857", borderColor: "#065F46"}}>
             {data.seeding ? <><span className="loading-dots">...</span> Seeding...</> : <><Icon name="database" /> Seed Library Demo Data</>}
           </button></>) : ''}
       </div>

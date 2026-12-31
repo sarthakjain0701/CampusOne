@@ -30,6 +30,24 @@ const FirebaseService = {
 
     try {
       if (!this.isInitialized) {
+        if (window.PAMS_CONFIG && window.PAMS_CONFIG.ENVIRONMENT === 'staging') {
+          const stgCfg = window.PAMS_CONFIG.FIREBASE_CONFIG;
+          const stgPid = String((stgCfg && stgCfg.projectId) || '').trim();
+          if (!stgCfg || !stgCfg.apiKey || !stgCfg.authDomain || !stgCfg.appId || !stgPid) {
+            throw new Error('Staging isolation error: incomplete staging FIREBASE_CONFIG.');
+          }
+          if (stgPid === 'poornima-attendance-syst-aa3f1' || stgPid.startsWith('demo-')) {
+            throw new Error(`Staging isolation error: disallowed projectId "${stgPid}".`);
+          }
+          if (window.PAMS_CONFIG.LOCAL_UAT_MODE === true) {
+            throw new Error('Staging isolation error: LOCAL_UAT_MODE must be false in staging.');
+          }
+          for (const wk of [window.PAMS_CONFIG.QUIZ_WORKER_URL, window.PAMS_CONFIG.LEAVE_WORKER_URL]) {
+            if (wk && (!/^https:\/\//i.test(String(wk)) || /poornima-attendance-syst-aa3f1|127\.0\.0\.1|localhost/i.test(String(wk)))) {
+              throw new Error(`Staging isolation error: invalid staging Worker URL "${wk}".`);
+            }
+          }
+        }
         if (window.firebase && window.firebase.apps && window.firebase.apps.length === 0) {
           window.firebase.initializeApp(window.PAMS_CONFIG.FIREBASE_CONFIG);
         }

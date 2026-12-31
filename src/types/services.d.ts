@@ -37,6 +37,7 @@ interface CampusConfig {
   ROLES: { [R in 'ADMIN' | 'FACULTY' | 'STUDENT' | 'LAB_ASSISTANT' | 'LIBRARIAN']: R }
   ATTENDANCE_THRESHOLDS: { GOOD: number; WARNING: number }
   ACADEMIC_YEAR: string; FIREBASE_CONFIG: Record<string,string>; LOCAL_UAT_MODE?: boolean
+  ENVIRONMENT?: 'local' | 'staging' | 'production'
   AUTH_EMULATOR_URL?: string; FIRESTORE_EMULATOR_HOST?: string; FIRESTORE_EMULATOR_PORT?: number
   QUIZ_WORKER_URL: string | null; LEAVE_WORKER_URL?: string | null; FCM_VAPID_PUBLIC_KEY: string | null
 }

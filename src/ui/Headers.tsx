@@ -85,10 +85,10 @@ export function AdminHeader({user, unreadCount, badgeText}: HeaderProps) {
                   {unreadCount > 0 ? (<><span className="admin-notif-badge">{badgeText}</span></>) : ''}
                 </button>
 
-                <div id="pams-notif-dropdown" style={{display: router.menu.notifications ? "block" : "none", position: "absolute", right: "0", top: "50px", width: "360px", maxWidth: "90vw", background: "white", borderRadius: "14px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.15), 0 10px 10px -5px rgba(0,0,0,0.04)", border: "1px solid var(--color-border)", zIndex: "1000", overflow: "hidden"}}>
+                <div id="pams-notif-dropdown" style={{display: router.menu.notifications ? "block" : "none", position: "absolute", right: "0", top: "calc(100% + 10px)", width: "360px", maxWidth: "90vw", background: "white", borderRadius: "14px", boxShadow: "var(--shadow-3)", border: "1px solid var(--color-border)", zIndex: "1000", overflow: "hidden"}}>
                   <div style={{padding: "1rem 1.25rem", background: "var(--color-navy-dark)", color: "white", display: "flex", justifyContent: "space-between", alignItems: "center"}}>
                     <div style={{fontWeight: "800", fontSize: "0.95rem"}}>Notifications ({unreadCount} unread)</div>
-                    <a href="#/notifications" onClick={event => { router.navigateTo('notifications'); router.closeNotificationDropdown(); event.preventDefault() }} style={{color: "#60A5FA", fontSize: "0.8rem", fontWeight: "700", textDecoration: "none"}}>View All</a>
+                    <a href="#/notifications" onClick={event => { router.navigateTo('notifications'); router.closeNotificationDropdown(); event.preventDefault() }} style={{color: "#93C5FD", fontSize: "0.8rem", fontWeight: "700", textDecoration: "none"}}>View All</a>
                   </div>
                   <div style={{maxHeight: "360px", overflowY: "auto", padding: "0.5rem 0"}}>
                     {<NotificationItems user={user} />}
@@ -266,10 +266,10 @@ export function StudentHeader({user, ws, unreadCount, badgeText}: HeaderProps & 
                   {unreadCount > 0 ? (<><span className="stu-notif-badge">{badgeText}</span></>) : ''}
                 </button>
 
-                <div id="pams-notif-dropdown" style={{display: router.menu.notifications ? "block" : "none", position: "absolute", right: "0", top: "50px", width: "360px", maxWidth: "90vw", background: "white", borderRadius: "14px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.15), 0 10px 10px -5px rgba(0,0,0,0.04)", border: "1px solid var(--color-border)", zIndex: "1150", overflow: "hidden"}}>
+                <div id="pams-notif-dropdown" style={{display: router.menu.notifications ? "block" : "none", position: "absolute", right: "0", top: "calc(100% + 10px)", width: "360px", maxWidth: "90vw", background: "white", borderRadius: "14px", boxShadow: "var(--shadow-3)", border: "1px solid var(--color-border)", zIndex: "1150", overflow: "hidden"}}>
                   <div style={{padding: "1rem 1.25rem", background: "var(--color-navy-dark)", color: "white", display: "flex", justifyContent: "space-between", alignItems: "center"}}>
                     <div style={{fontWeight: "800", fontSize: "0.95rem"}}>Notifications ({unreadCount} unread)</div>
-                    <a href="#/notifications" onClick={event => { router.navigateTo('notifications'); router.closeNotificationDropdown(); event.preventDefault() }} style={{color: "#60A5FA", fontSize: "0.8rem", fontWeight: "700", textDecoration: "none"}}>View All</a>
+                    <a href="#/notifications" onClick={event => { router.navigateTo('notifications'); router.closeNotificationDropdown(); event.preventDefault() }} style={{color: "#93C5FD", fontSize: "0.8rem", fontWeight: "700", textDecoration: "none"}}>View All</a>
                   </div>
                   <div style={{maxHeight: "360px", overflowY: "auto", padding: "0.5rem 0"}}>
                     {<NotificationItems user={user} />}
@@ -338,6 +338,7 @@ export function StaffHeader({user, unreadCount, badgeText}: HeaderProps) {
 
               <div className="navbar-right">
               <div className="search-box" role="search" style={{position: "relative"}}>
+                <label htmlFor="staff-global-search-input" className="sr-only">Search modules, books, records</label>
                 <Icon name="search" aria-hidden="true" />
                 <input
                   type="search"
@@ -367,10 +368,10 @@ export function StaffHeader({user, unreadCount, badgeText}: HeaderProps) {
                 </button>
 
 
-                <div id="pams-notif-dropdown" style={{display: router.menu.notifications ? "block" : "none", position: "absolute", right: "0", top: "54px", width: "360px", maxWidth: "90vw", background: "white", borderRadius: "14px", boxShadow: "0 20px 25px -5px rgba(0,0,0,0.15), 0 10px 10px -5px rgba(0,0,0,0.04)", border: "1px solid var(--color-border)", zIndex: "1000", overflow: "hidden", animation: "fadeIn 0.15s ease-out"}}>
+                <div id="pams-notif-dropdown" style={{display: router.menu.notifications ? "block" : "none", position: "absolute", right: "0", top: "calc(100% + 10px)", width: "360px", maxWidth: "90vw", background: "white", borderRadius: "14px", boxShadow: "var(--shadow-3)", border: "1px solid var(--color-border)", zIndex: "1000", overflow: "hidden", animation: "fadeIn 0.15s ease-out"}}>
                   <div style={{padding: "1rem 1.25rem", background: "var(--color-navy-dark)", color: "white", display: "flex", justifyContent: "space-between", alignItems: "center"}}>
                     <div style={{fontWeight: "800", fontSize: "0.95rem"}}>Notifications ({unreadCount} unread)</div>
-                    <a href="#" onClick={event => { router.navigateTo('notifications'); router.closeNotificationDropdown(); event.preventDefault() }} style={{color: "#60A5FA", fontSize: "0.8rem", fontWeight: "700", textDecoration: "none"}}>View All</a>
+                    <a href="#" onClick={event => { router.navigateTo('notifications'); router.closeNotificationDropdown(); event.preventDefault() }} style={{color: "#93C5FD", fontSize: "0.8rem", fontWeight: "700", textDecoration: "none"}}>View All</a>
                   </div>
 
                   <div style={{maxHeight: "360px", overflowY: "auto", padding: "0.5rem 0"}}>
@@ -409,21 +410,21 @@ export function NotificationItems({user}: Pick<HeaderProps,'user'>) {
         priorityBadge = (<><span style={{fontSize: "0.65rem", fontWeight: "800", color: "#D97706", background: "#FFFBEB", padding: "0.1rem 0.4rem", borderRadius: "10px"}}>MEDIUM</span></>);
       }
 
-      return (<div key={n.id} onClick={() => { router.handleNotificationClick(n.id, n.relatedModule || '') }} style={{padding: "0.75rem 1.25rem", borderBottom: "1px solid var(--color-border-light)", cursor: "pointer", background: !n.isRead ? '#F8FAFC' : 'white', transition: "var(--transition-fast)"}} onMouseOver={event => { event.currentTarget.style.background='#F1F5F9' }} onMouseOut={event => { event.currentTarget.style.background=!n.isRead ? '#F8FAFC' : 'white' }}>
-          <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.2rem"}}>
-            <div style={{display: "flex", alignItems: "center", gap: "0.4rem"}}>
-              {!n.isRead ? (<><span style={{width: "7px", height: "7px", background: "#2563EB", borderRadius: "50%", display: "inline-block"}}></span></>) : ''}
+      return (<button key={n.id} type="button" className={'notif-dropdown-item' + (!n.isRead ? ' notif-dropdown-item--unread' : '')} onClick={() => { router.handleNotificationClick(n.id, n.relatedModule || '') }}>
+          <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem", marginBottom: "0.2rem"}}>
+            <div style={{display: "flex", alignItems: "center", gap: "0.4rem", minWidth: 0}}>
+              {!n.isRead ? (<><span style={{width: "7px", height: "7px", background: "#1D4ED8", borderRadius: "50%", display: "inline-block", flexShrink: 0}}></span></>) : ''}
               <strong style={{fontSize: "0.85rem", color: "var(--color-navy-dark)"}}>{n.title}</strong>
             </div>
             {priorityBadge}
           </div>
-          <div style={{fontSize: "0.78rem", color: "var(--color-text-muted)", lineHeight: "1.4", display: "-webkit-box", WebkitLineClamp: "2", WebkitBoxOrient: "vertical", overflow: "hidden"}}>
+          <div style={{fontSize: "0.78rem", color: "var(--text-secondary)", lineHeight: "1.4", display: "-webkit-box", WebkitLineClamp: "2", WebkitBoxOrient: "vertical", overflow: "hidden"}}>
             {n.message}
           </div>
           <div style={{fontSize: "0.7rem", color: "var(--color-text-light)", marginTop: "0.3rem"}}>
             {n.createdAt || 'Just now'}
           </div>
-        </div>);
+        </button>);
     });
   }
 

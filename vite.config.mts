@@ -69,6 +69,55 @@ async function shellBundle(development: boolean) {
 async function frontendFile(file: string, development = false) {
   if (!files.has(file)) throw Error('Unexpected frontend file')
   if (file === shell) return shellBundle(development)
+  if (file === 'js/config.js' && process.env.CAMPUSONE_ENV === 'staging') {
+    const cfgPath = process.env.CAMPUSONE_STAGING_CONFIG_FILE
+    if (!cfgPath) throw Error('Staging build failed: CAMPUSONE_STAGING_CONFIG_FILE is required.')
+    const raw = JSON.parse(readFileSync(cfgPath, 'utf8'))
+    const fb = raw.FIREBASE_CONFIG
+    const pid = String(fb?.projectId || '').trim()
+    if (!fb?.apiKey || !fb?.authDomain || !fb?.appId || !pid) {
+      throw Error('Staging build failed: FIREBASE_CONFIG requires apiKey, authDomain, projectId, and appId.')
+    }
+    if (pid === 'poornima-attendance-syst-aa3f1' || pid.startsWith('demo-')) {
+      throw Error(`Staging build failed: disallowed projectId "${pid}".`)
+    }
+    if (raw.LOCAL_UAT_MODE === true) throw Error('Staging build failed: LOCAL_UAT_MODE must not be true.')
+    for (const wk of [raw.QUIZ_WORKER_URL, raw.LEAVE_WORKER_URL]) {
+      if (wk && (!/^https:\/\//i.test(String(wk)) || /poornima-attendance-syst-aa3f1|127\.0\.0\.1|localhost/i.test(String(wk)))) {
+        throw Error(`Staging build failed: invalid staging Worker URL "${wk}".`)
+      }
+    }
+    const stagingConfig = {
+      INSTITUTE_NAME: 'Poornima Group of College',
+      APP_NAME: 'CampusOne',
+      APP_SHORT_NAME: 'CampusOne',
+      APP_FULL_NAME: 'CampusOne — One Campus, One Platform',
+      TAGLINE: 'One Campus, One Platform',
+      ACADEMIC_YEAR: String(raw.ACADEMIC_YEAR || '2025–26'),
+      ROLES: {
+        ADMIN: 'ADMIN',
+        FACULTY: 'FACULTY',
+        LAB_ASSISTANT: 'LAB_ASSISTANT',
+        LIBRARIAN: 'LIBRARIAN',
+        STUDENT: 'STUDENT',
+      },
+      ATTENDANCE_THRESHOLDS: { GOOD: 75, WARNING: 65 },
+      ENVIRONMENT: 'staging',
+      LOCAL_UAT_MODE: false,
+      FCM_VAPID_PUBLIC_KEY: raw.FCM_VAPID_PUBLIC_KEY ?? null,
+      QUIZ_WORKER_URL: raw.QUIZ_WORKER_URL ?? null,
+      LEAVE_WORKER_URL: raw.LEAVE_WORKER_URL ?? null,
+      FIREBASE_CONFIG: {
+        apiKey: String(fb.apiKey),
+        authDomain: String(fb.authDomain),
+        projectId: pid,
+        ...(fb.storageBucket ? { storageBucket: String(fb.storageBucket) } : {}),
+        ...(fb.messagingSenderId ? { messagingSenderId: String(fb.messagingSenderId) } : {}),
+        appId: String(fb.appId),
+      },
+    }
+    return `window.PAMS_CONFIG = ${JSON.stringify(stagingConfig)};\n`
+  }
   const service = file.startsWith('js/services/')
   if (!file.startsWith('js/')) return readFileSync(join(root, file))
   const input = dataScripts.get(file)

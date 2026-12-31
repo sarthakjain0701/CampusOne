@@ -30,14 +30,16 @@ export function StaffSidebar({user}: Pick<HeaderProps,'user'>) {
               </a>))}
           </nav>
 
-          <div className="sidebar-footer" style={{padding: "1rem", borderTop: "1px solid rgba(255, 255, 255, 0.08)", background: "rgba(0,0,0,0.15)", cursor: "pointer"}} onClick={() => { router.navigateTo('profile') }}>
-            <div style={{display: "flex", alignItems: "center", gap: "0.75rem"}}>
-              <div className="avatar" style={{width: "38px", height: "38px"}}>{user.name ? user.name.charAt(0) : 'U'}</div>
-              <div style={{flex: "1", overflow: "hidden"}}>
-                <div style={{fontSize: "0.85rem", fontWeight: "600", color: "#FFF", whiteSpace: "nowrap", textOverflow: "ellipsis"}}>{user.name || 'User'}</div>
-                <div style={{fontSize: "0.7rem", color: "rgba(255,255,255,0.75)"}}>{roleDisplayName}</div>
-              </div>
-              <button type="button" aria-label="Logout" title="Logout" onClick={event => { event.stopPropagation(); router.logout(); }} style={{background: "transparent", border: "none", padding: "6px", borderRadius: "6px", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#FCA5A5"}}>
+          <div className="sidebar-footer" style={{padding: "0.75rem 0.85rem", borderTop: "1px solid rgba(255, 255, 255, 0.12)", background: "rgba(0,0,0,0.16)"}}>
+            <div style={{display: "flex", alignItems: "center", gap: "0.5rem"}}>
+              <button type="button" className="staff-sidebar-footer-btn" onClick={() => { router.navigateTo('profile') }} aria-label={`Open profile for ${user.name || 'User'}`}>
+                <div className="avatar" style={{width: "36px", height: "36px", flexShrink: 0}}>{user.name ? user.name.charAt(0) : 'U'}</div>
+                <div style={{flex: "1", minWidth: 0, overflow: "hidden"}}>
+                  <div style={{fontSize: "0.85rem", fontWeight: "600", color: "#FFF", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"}}>{user.name || 'User'}</div>
+                  <div style={{fontSize: "0.72rem", color: "rgba(255,255,255,0.82)"}}>{roleDisplayName}</div>
+                </div>
+              </button>
+              <button type="button" className="staff-logout-btn" aria-label="Logout" title="Logout" onClick={event => { event.stopPropagation(); router.logout(); }}>
                 <Icon name="log-out" style={{color: "inherit", width: "18px", height: "18px"}} aria-hidden="true" />
               </button>
             </div>

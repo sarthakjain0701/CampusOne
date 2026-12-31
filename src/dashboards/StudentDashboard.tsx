@@ -593,7 +593,10 @@ function LearningDashboard({user,data}: Props) {
           </section>
 
 
-          {<TimetablePanel data={data} />}
         </div>
+      </div>
+
+      <div className="stu-timetable-full">
+        {<TimetablePanel data={data} />}
       </div></>);
 }

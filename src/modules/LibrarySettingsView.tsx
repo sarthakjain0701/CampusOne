@@ -223,7 +223,7 @@ function createPage({refresh}:PageActions) {
                 <div style={{width: "32px", height: "32px", borderRadius: "8px", background: "#EFF6FF", color: "#2563EB", display: "flex", alignItems: "center", justifyContent: "center"}}>
                   <Icon name="book-open" style={{width: "18px", height: "18px"}} />
                 </div>
-                <h3 style={{margin: "0", fontSize: "1.15rem", fontWeight: "800", color: "var(--color-navy-dark)"}}>📚 Circulation Rules</h3>
+                <h3 style={{margin: "0", fontSize: "1.1rem", fontWeight: "800", color: "var(--color-navy-dark)"}}>Circulation Rules</h3>
               </div>
               <p style={{color: "var(--color-text-muted)", fontSize: "0.85rem", marginBottom: "1.5rem"}}>
                 Configure how books are issued, returned, and renewed across the institution.
@@ -293,7 +293,7 @@ function createPage({refresh}:PageActions) {
                 <div style={{width: "32px", height: "32px", borderRadius: "8px", background: "#FEF3C7", color: "#D97706", display: "flex", alignItems: "center", justifyContent: "center"}}>
                   <Icon name="bell" style={{width: "18px", height: "18px"}} />
                 </div>
-                <h3 style={{margin: "0", fontSize: "1.15rem", fontWeight: "800", color: "var(--color-navy-dark)"}}>🔔 Return & Reissue Reminders</h3>
+                <h3 style={{margin: "0", fontSize: "1.1rem", fontWeight: "800", color: "var(--color-navy-dark)"}}>Return &amp; Reissue Reminders</h3>
               </div>
               <p style={{color: "var(--color-text-muted)", fontSize: "0.85rem", marginBottom: "1.5rem"}}>
                 Notify students when their issued books are approaching the due date.
@@ -359,7 +359,7 @@ function createPage({refresh}:PageActions) {
                 <div style={{width: "32px", height: "32px", borderRadius: "8px", background: "#ECFDF5", color: "#059669", display: "flex", alignItems: "center", justifyContent: "center"}}>
                   <Icon name="book-plus" style={{width: "18px", height: "18px"}} />
                 </div>
-                <h3 style={{margin: "0", fontSize: "1.15rem", fontWeight: "800", color: "var(--color-navy-dark)"}}>📖 New Book Notifications</h3>
+                <h3 style={{margin: "0", fontSize: "1.1rem", fontWeight: "800", color: "var(--color-navy-dark)"}}>New Book Notifications</h3>
               </div>
               <p style={{color: "var(--color-text-muted)", fontSize: "0.85rem", marginBottom: "1.5rem"}}>
                 Notify students whenever a new book is added to the library collection.
@@ -403,7 +403,7 @@ function createPage({refresh}:PageActions) {
                 <div style={{width: "32px", height: "32px", borderRadius: "8px", background: "#F3E8FF", color: "#7E22CE", display: "flex", alignItems: "center", justifyContent: "center"}}>
                   <Icon name="rotate-cw" style={{width: "18px", height: "18px"}} />
                 </div>
-                <h3 style={{margin: "0", fontSize: "1.15rem", fontWeight: "800", color: "var(--color-navy-dark)"}}>🔄 Reissue Policy Details</h3>
+                <h3 style={{margin: "0", fontSize: "1.1rem", fontWeight: "800", color: "var(--color-navy-dark)"}}>Reissue Policy Details</h3>
               </div>
               <p style={{color: "var(--color-text-muted)", fontSize: "0.85rem", marginBottom: "1.5rem"}}>
                 A successful book reissue starts a fresh 15-day lending period.

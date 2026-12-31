@@ -94,35 +94,35 @@ export function FacultyDashboard({screen,data}: DashboardProps & {data: FacultyD
   const myFacultyUid = 'uid' in myFaculty ? String(myFaculty.uid || '') : '';
   const assignments = data.assignments.filter(a => myFaculty && (a.facultyId === myFaculty.id || (myFacultyUid && a.facultyId === myFacultyUid) || a.facultyId === user.uid));
 
-    return (<><div className="page-header" style={{marginBottom: "2rem"}}>
-        <h1 style={{fontSize: "1.85rem", fontWeight: "800", color: "var(--color-navy-dark)", marginBottom: "0.25rem"}}>
-          Welcome, {myFaculty.name}! 👋
+    return (<><div className="page-header" style={{marginBottom: "1.75rem"}}>
+        <h1 style={{fontSize: "1.75rem", fontWeight: "800", color: "var(--color-navy-dark)", marginBottom: "0.25rem"}}>
+          Welcome, {myFaculty.name}
         </h1>
-        <p style={{color: "var(--color-text-muted)", fontSize: "1rem"}}>
+        <p style={{color: "var(--text-secondary)", fontSize: "0.95rem"}}>
           {roleTitle} Portal — Manage your assigned classes, lectures, and student attendance.
         </p>
       </div>
 
 
-      <div style={{display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "1.5rem", marginBottom: "2rem"}}>
-        <button className="glass-card" onClick={() => { router.navigateTo('mark-attendance') }} style={{display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", border: "none", cursor: "pointer", background: "linear-gradient(135deg, var(--color-primary), var(--color-secondary))", color: "#FFF"}}>
-          <Icon name="check-square" style={{width: "24px", height: "24px"}} />
-          <span style={{fontSize: "1.05rem", fontWeight: "700"}}>Mark Attendance</span>
+      <div style={{display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "1rem", marginBottom: "1.75rem"}}>
+        <button type="button" className="glass-card" onClick={() => { router.navigateTo('mark-attendance') }} style={{display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", border: "1px solid #163A8A", cursor: "pointer", background: "linear-gradient(135deg, #163A8A, #1D4ED8)", color: "#FFF"}}>
+          <Icon name="check-square" style={{width: "22px", height: "22px", flexShrink: 0}} />
+          <span style={{fontSize: "0.95rem", fontWeight: "700"}}>Mark Attendance</span>
         </button>
 
-        <button className="glass-card" onClick={() => { router.navigateTo('attendance-history') }} style={{display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", border: "none", cursor: "pointer"}}>
-          <Icon name="history" style={{width: "24px", height: "24px", color: "var(--color-accent)"}} />
-          <span style={{fontSize: "1.05rem", fontWeight: "700", color: "var(--color-navy-dark)"}}>Attendance History</span>
+        <button type="button" className="glass-card" onClick={() => { router.navigateTo('attendance-history') }} style={{display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", cursor: "pointer"}}>
+          <Icon name="history" style={{width: "22px", height: "22px", color: "#0F766E", flexShrink: 0}} />
+          <span style={{fontSize: "0.95rem", fontWeight: "700", color: "var(--color-navy-dark)"}}>Attendance History</span>
         </button>
 
-        <button className="glass-card" onClick={() => { router.navigateTo('timetable') }} style={{display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", border: "none", cursor: "pointer"}}>
-          <Icon name="calendar" style={{width: "24px", height: "24px", color: "var(--color-warning)"}} />
-          <span style={{fontSize: "1.05rem", fontWeight: "700", color: "var(--color-navy-dark)"}}>My Timetable</span>
+        <button type="button" className="glass-card" onClick={() => { router.navigateTo('timetable') }} style={{display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", cursor: "pointer"}}>
+          <Icon name="calendar" style={{width: "22px", height: "22px", color: "#92400E", flexShrink: 0}} />
+          <span style={{fontSize: "0.95rem", fontWeight: "700", color: "var(--color-navy-dark)"}}>My Timetable</span>
         </button>
 
-        <button className="glass-card" onClick={() => { router.navigateTo('digital-learning') }} style={{display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", border: "none", cursor: "pointer"}}>
-          <Icon name="book-open" style={{width: "24px", height: "24px", color: "var(--color-success)"}} />
-          <span style={{fontSize: "1.05rem", fontWeight: "700", color: "var(--color-navy-dark)"}}>Assignments & Learning</span>
+        <button type="button" className="glass-card" onClick={() => { router.navigateTo('digital-learning') }} style={{display: "flex", alignItems: "center", justifyContent: "center", gap: "0.75rem", cursor: "pointer"}}>
+          <Icon name="book-open" style={{width: "22px", height: "22px", color: "#047857", flexShrink: 0}} />
+          <span style={{fontSize: "0.95rem", fontWeight: "700", color: "var(--color-navy-dark)"}}>Assignments &amp; Learning</span>
         </button>
       </div>
 

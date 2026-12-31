@@ -94,26 +94,26 @@ export function LoginView() {
         <div className="login-panel-wrapper">
           <div className="login-card">
             <div className="login-header" style={{textAlign: 'left'}}>
-              <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.35rem', marginBottom: '1.75rem'}}>
-                <img src="assets/logo/CampusOne_Wordmark.png" alt="CampusOne Logo" style={{height: '64px', width: 'auto', maxWidth: '100%', objectFit: 'contain'}} onError={fallback} />
-                <span style={{fontSize: '0.72rem', fontWeight: '700', color: '#1E40AF', letterSpacing: '0.05em', textTransform: 'uppercase'}}>One Campus, One Platform &bull; Poornima Group of College</span>
+              <div style={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.4rem', marginBottom: '1.5rem'}}>
+                <img src="assets/logo/CampusOne_Wordmark.png" alt="CampusOne Logo" style={{height: '62px', width: 'auto', maxWidth: '100%', objectFit: 'contain'}} onError={fallback} />
+                <span style={{fontSize: '0.68rem', fontWeight: '700', color: '#163A8A', letterSpacing: '0.04em', textTransform: 'uppercase', textAlign: 'center', lineHeight: '1.4'}}>One Campus, One Platform &bull; Poornima Group of College</span>
               </div>
-              <h1 style={{textAlign: 'left', marginBottom: '0.5rem', color: '#1E3A8A', fontSize: '1.75rem'}}>Welcome Back!</h1>
-              <p style={{textAlign: 'left', color: '#64748B', fontSize: '0.9rem', lineHeight: '1.4', marginBottom: '2rem'}}>Sign in to access your dashboard and continue your learning journey.</p>
+              <h1 style={{textAlign: 'left', marginBottom: '0.4rem', color: '#071D49', fontSize: '1.65rem', letterSpacing: '-0.02em'}}>Welcome Back!</h1>
+              <p style={{textAlign: 'left', color: '#475569', fontSize: '0.9rem', lineHeight: '1.5', marginBottom: '1.75rem'}}>Sign in to access your dashboard and continue your learning journey.</p>
             </div>
             <form id="login-form" onSubmit={submit}>
               <div className="form-group" style={{marginBottom: '1.25rem'}}>
                 <label className="form-label login-label" htmlFor="login-email" style={{textAlign: 'left', display: 'block', marginBottom: '0.5rem', color: '#1E3A8A'}}>Email Address</label>
                 <div className="input-container" style={{position: 'relative'}}>
                   <Icon name="mail" className="input-icon" style={{position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#3B82F6'}} />
-                  <input type="email" id="login-email" className="form-input login-input" placeholder="name@poornima.org" required ref={email} defaultValue="" style={{width: '100%', paddingLeft: '2.75rem', paddingRight: '1rem', height: '48px', borderRadius: '8px', border: '1px solid #E2E8F0'}} />
+                  <input type="email" id="login-email" autoComplete="username" className="form-input login-input" placeholder="name@poornima.org" required ref={email} defaultValue="" style={{width: '100%', paddingLeft: '2.75rem', paddingRight: '1rem', height: '46px', borderRadius: '10px', border: '1px solid #CBD5E1'}} />
                 </div>
               </div>
               <div className="form-group" id="password-group" style={{marginBottom: '1.5rem'}}>
                 <label className="form-label login-label" htmlFor="login-password" style={{textAlign: 'left', display: 'block', marginBottom: '0.5rem', color: '#1E3A8A'}}>Password</label>
                 <div className="input-container" style={{position: 'relative'}}>
                   <Icon name="lock" className="input-icon" style={{position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#3B82F6'}} />
-                  <input ref={password} type={visible ? 'text' : 'password'} id="login-password" className="form-input login-input" placeholder="••••••••" required style={{width: '100%', paddingLeft: '2.75rem', paddingRight: '3rem', height: '48px', borderRadius: '8px', border: '1px solid #E2E8F0'}} />
+                  <input ref={password} type={visible ? 'text' : 'password'} id="login-password" autoComplete="current-password" className="form-input login-input" placeholder="••••••••" required style={{width: '100%', paddingLeft: '2.75rem', paddingRight: '3rem', height: '46px', borderRadius: '10px', border: '1px solid #CBD5E1'}} />
                   <button type="button" id="toggle-pw-btn" className="toggle-password login-toggle-pw" onClick={() => setVisible(value => !value)} aria-label={visible ? 'Hide password' : 'Show password'} style={{position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#3B82F6', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', padding: '0 0.25rem'}}>
                     <Icon name={visible ? 'eye-off' : 'eye'} id="toggle-pw-icon" />
                   </button>
@@ -123,12 +123,12 @@ export function LoginView() {
                 {status === 'pending' ? <><Icon name="loader" className="spin" /> LOGGING IN...</>
                   : status === 'failed' ? 'LOG IN' : <>LOG IN <Icon name="arrow-right" style={{width: '18px', height: '18px'}} /></>}
               </button>
-              <div style={{textAlign: 'center', marginBottom: '1.5rem'}}>
-                <a href="#" onClick={reset} style={{color: '#3B82F6', fontSize: '0.9rem', fontWeight: '500', textDecoration: 'none'}}>Forgot Password?</a>
+              <div style={{textAlign: 'center', marginBottom: '1.25rem'}}>
+                <a href="#" onClick={reset} style={{color: '#1D4ED8', fontSize: '0.9rem', fontWeight: '600', textDecoration: 'none'}}>Forgot Password?</a>
               </div>
             </form>
-            <div style={{borderTop: '1px solid #E2E8F0', paddingTop: '1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', color: '#64748B', fontSize: '0.75rem', fontWeight: '500'}}>
-              <Icon name="shield-check" style={{width: '14px', height: '14px', color: '#3B82F6'}} />
+            <div style={{borderTop: '1px solid #DCE5F0', paddingTop: '1.1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', color: '#475569', fontSize: '0.78rem', fontWeight: '500'}}>
+              <Icon name="shield-check" style={{width: '14px', height: '14px', color: '#1D4ED8'}} />
               <span>Secure &bull; Trusted &bull; Always</span>
             </div>
           </div>

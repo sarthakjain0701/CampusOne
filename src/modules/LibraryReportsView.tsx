@@ -3,8 +3,9 @@ import { usePage, message } from './usePage'
 import type { PageActions } from './usePage'
 
 function escapeCsvCell(value: unknown) {
-  const s = String(value ?? '')
-  return `"${s.replace(/"/g, '""')}"`
+  const raw = String(value ?? '')
+  const safe = /^[\s\t\r]*[=+\-@\t\r]/.test(raw) || /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+  return `"${safe.replace(/"/g, '""')}"`
 }
 
 function downloadCsv(filename: string, headers: string[], rows: unknown[][]) {

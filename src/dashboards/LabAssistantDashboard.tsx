@@ -35,17 +35,17 @@ export function LabAssistantDashboard({screen,data}: DashboardProps & {data:LabA
 
     const recentReports = data.myReports.slice(0, 5);
 
-    return (<><div className="page-header" style={{marginBottom: "2rem", display: "flex", justifyContent: "space-between", alignItems: "flex-end"}}>
+    return (<><div className="page-header" style={{marginBottom: "1.75rem", display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "1rem"}}>
         <div>
-          <h1 style={{fontSize: "1.85rem", fontWeight: "800", color: "var(--color-navy-dark)", marginBottom: "0.25rem"}}>
-            Welcome, {user.name}! 👋
+          <h1 style={{fontSize: "1.75rem", fontWeight: "800", color: "var(--color-navy-dark)", marginBottom: "0.25rem"}}>
+            Welcome, {user.name}
           </h1>
-          <p style={{color: "var(--color-text-muted)", fontSize: "1rem"}}>
-            Lab Assistant Portal
+          <p style={{color: "var(--text-secondary)", fontSize: "0.95rem"}}>
+            Lab Assistant Portal — Monitor laboratories, equipment status, and issue reports.
           </p>
         </div>
         <div>
-          <button className="btn-primary" onClick={() => { router.navigateTo('lab-problem-report') }} style={{display: "flex", alignItems: "center", gap: "0.5rem", background: "var(--poornima-blue)"}}>
+          <button type="button" className="btn-primary" onClick={() => { router.navigateTo('lab-problem-report') }} style={{display: "flex", alignItems: "center", gap: "0.5rem"}}>
             <Icon name="plus-circle" style={{width: "18px", height: "18px"}} />
             Report Problem
           </button>
@@ -89,7 +89,7 @@ export function LabAssistantDashboard({screen,data}: DashboardProps & {data:LabA
                 const dateObj = new Date(report.createdAt);
                 const dateStr = dateObj.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
-                return (<tr key={report.id} style={{borderBottom: "1px solid var(--color-border-light)", transition: "background 0.2s"}} onMouseOver={event => { event.currentTarget.style.background='#F8FAFC' }} onMouseOut={event => { event.currentTarget.style.background='transparent' }}>
+                return (<tr key={report.id} style={{borderBottom: "1px solid var(--color-border-light)"}}>
                     <td style={{padding: "1rem", fontSize: "0.9rem", fontWeight: "600", color: "var(--color-navy-dark)"}}>{report.title}</td>
                     <td style={{padding: "1rem", fontSize: "0.85rem", color: "var(--color-text-regular)"}}>{LabProblemService.getCategoryLabel(report.category)}</td>
                     <td style={{padding: "1rem", fontSize: "0.85rem", color: "var(--color-text-regular)"}}>{report.laboratoryName}</td>

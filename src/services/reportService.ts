@@ -74,8 +74,9 @@ const ReportService = {
   },
 
   _csvCell(val: unknown): string {
-    const s = String(val ?? '');
-    return `"${s.replace(/"/g, '""')}"`;
+    const raw = String(val ?? '');
+    const safe = /^[\s\t\r]*[=+\-@\t\r]/.test(raw) || /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return `"${safe.replace(/"/g, '""')}"`;
   },
 
   /* -----------------------------------------------------------------------
@@ -438,23 +439,37 @@ const ReportService = {
   exportReportCSV(reportData: DocumentFields, meta: DocumentFields) {
     if (!reportData || !reportData.rows) return;
     const { rows, summary } = reportData;
-    let csv = `PAMS Attendance Report\n`;
+    const lines: string[] = [this._csvCell('PAMS Attendance Report')];
     if (meta) {
-      if (meta.subjectName) csv += `Subject: ${meta.subjectName}\n`;
-      if (meta.dateFrom || meta.dateTo) csv += `Period: ${meta.dateFrom || 'Start'} to ${meta.dateTo || 'Today'}\n`;
+      if (meta.subjectName) lines.push(`${this._csvCell('Subject')},${this._csvCell(meta.subjectName)}`);
+      if (meta.dateFrom || meta.dateTo) lines.push(`${this._csvCell('Period')},${this._csvCell(`${meta.dateFrom || 'Start'} to ${meta.dateTo || 'Today'}`)}`);
     }
-    csv += `Generated: ${new Date().toLocaleString('en-IN')}\n\n`;
-    csv += `Registration No.,Student Name,Department,Section,Semester,Present,Absent,Total Classes,Attendance %,Status\n`;
+    lines.push(`${this._csvCell('Generated')},${this._csvCell(new Date().toLocaleString('en-IN'))}`);
+    lines.push('');
+    lines.push(['Registration No.', 'Student Name', 'Department', 'Section', 'Semester', 'Present', 'Absent', 'Total Classes', 'Attendance %', 'Status'].map(h => this._csvCell(h)).join(','));
     rows.forEach((r: DocumentFields) => {
-      csv += `${this._csvCell(r.regNo)},${this._csvCell(r.name)},${this._csvCell(r.department)},${this._csvCell(r.section)},${r.semester || ''},${r.present},${r.absent},${r.total},${r.percentage}%,${this._csvCell(r.status)}\n`;
+      lines.push([
+        this._csvCell(r.regNo),
+        this._csvCell(r.name),
+        this._csvCell(r.department),
+        this._csvCell(r.section),
+        this._csvCell(r.semester ?? ''),
+        Number(r.present) || 0,
+        Number(r.absent) || 0,
+        Number(r.total) || 0,
+        this._csvCell(r.status === 'NO_DATA' ? '—' : `${r.percentage}%`),
+        this._csvCell(r.status)
+      ].join(','));
     });
     if (summary) {
-      csv += `\nSummary,,,,,,,,\n`;
-      csv += `Total Students,${summary.totalStudents}\n`;
-      csv += `Average Attendance,${summary.avgPercentage}%\n`;
-      csv += `Low Attendance (<75%),${summary.lowCount}\n`;
+      lines.push('');
+      lines.push('Summary,,,,,,,,');
+      lines.push(`${this._csvCell('Total Students')},${Number(summary.totalStudents) || 0}`);
+      lines.push(`${this._csvCell('Average Attendance')},${this._csvCell(`${summary.avgPercentage}%`)}`);
+      lines.push(`${this._csvCell('Low Attendance (<75%)')},${Number(summary.lowCount) || 0}`);
     }
-    const blob = new Blob([csv], { type: 'text/csv' });
+    const csv = '\uFEFF' + lines.join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

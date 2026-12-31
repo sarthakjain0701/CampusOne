@@ -43,7 +43,7 @@
   --workspace-gold: #D4AF37;
   --workspace-surface-tint: #EFF6FF;
   --workspace-background: linear-gradient(135deg, #F8FBFF 0%, #EFF6FF 55%, #E0F2FE 100%);
-  --workspace-sidebar-gradient: linear-gradient(180deg, #102E75 0%, #1746A2 55%, #2563EB 100%);
+  --workspace-sidebar-gradient: linear-gradient(180deg, #071D49 0%, #163A8A 56%, #1D4ED8 100%);
   --workspace-card-background: #FFFFFF;
   --workspace-border: #DCE5F0;
   --workspace-hover: rgba(29, 78, 216, 0.08);
@@ -63,7 +63,7 @@
   --workspace-gold: #D4AF37;
   --workspace-surface-tint: #F0FDFA;
   --workspace-background: linear-gradient(135deg, #F8FAFC 0%, #F0FDFA 55%, #E0F2FE 100%);
-  --workspace-sidebar-gradient: linear-gradient(180deg, #064E59 0%, #087F8C 60%, #0D9488 100%);
+  --workspace-sidebar-gradient: linear-gradient(180deg, #043B42 0%, #0F766E 58%, #0D9488 100%);
   --workspace-card-background: #FFFFFF;
   --workspace-border: #CCFBF1;
   --workspace-hover: rgba(13, 148, 136, 0.09);
@@ -369,14 +369,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
   border: 1px solid var(--workspace-border);
   background: #FFFFFF;
   color: var(--workspace-navy);
   cursor: pointer;
-  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 160ms var(--ease-out);
 }
 
 #app[data-role="STUDENT"] .stu-notif-badge {
@@ -594,8 +596,8 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 5px 10px;
+  min-height: 40px;
+  padding: 6px 10px;
   border: 0;
   border-radius: 10px;
   background: transparent;
@@ -604,7 +606,7 @@
   font-weight: 800;
   letter-spacing: 0.02em;
   cursor: pointer;
-  transition: background 200ms ease, color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+  transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out), box-shadow 180ms var(--ease-out), transform 180ms var(--ease-out);
 }
 
 #app[data-role="STUDENT"] .stu-ws-btn[aria-pressed="false"]:hover {
@@ -679,20 +681,20 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 38px;
-  padding: 7px 10px;
+  min-height: 42px;
+  padding: 8px 10px;
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.9) !important;
-  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.92) !important;
+  font-size: 0.86rem;
   font-weight: 600;
   text-decoration: none;
   text-align: left;
   cursor: pointer;
   box-sizing: border-box;
   margin: 0 !important;
-  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
 }
 
 #app[data-role="STUDENT"] .sidebar.stu-sidebar .stu-nav-link:hover,
@@ -1104,13 +1106,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 30px;
+  min-height: 36px;
   margin-top: 2px;
-  padding: 4px 0;
+  padding: 6px 0;
   border: 0;
   background: transparent;
   color: var(--stu-stat-accent, var(--workspace-primary));
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
   text-align: left;
@@ -1175,6 +1177,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 36px;
   padding: 6px 12px;
   border-radius: 9px;
   border: 1px solid var(--workspace-border);
@@ -1183,7 +1186,7 @@
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease;
+  transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out);
 }
 
 /* Examination Compact Action Cards */
@@ -1309,8 +1312,12 @@
 /* LMS Courses & Material Cards */
 #app[data-role="STUDENT"] .stu-courses-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: 12px;
+}
+
+#app[data-role="STUDENT"] .stu-timetable-full {
+  margin-bottom: 16px;
 }
 
 #app[data-role="STUDENT"] .stu-course-card {
@@ -1402,10 +1409,27 @@
 
 #app[data-role="STUDENT"] .stu-lms-progress {
   inline-size: 100%;
-  block-size: 9px;
-  accent-color: #0F766E;
+  block-size: 10px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
   border-radius: 999px;
+  background-color: #E2E8F0;
+  overflow: hidden;
+  accent-color: #0F766E;
   display: block;
+}
+#app[data-role="STUDENT"] .stu-lms-progress::-webkit-progress-bar {
+  background-color: #E2E8F0;
+  border-radius: 999px;
+}
+#app[data-role="STUDENT"] .stu-lms-progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #0F766E, #0D9488);
+  border-radius: 999px;
+}
+#app[data-role="STUDENT"] .stu-lms-progress::-moz-progress-bar {
+  background: linear-gradient(90deg, #0F766E, #0D9488);
+  border-radius: 999px;
 }
 
 #app[data-role="STUDENT"] .stu-lms-filter-bar {
