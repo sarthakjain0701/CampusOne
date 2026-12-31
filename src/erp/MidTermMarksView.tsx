@@ -32,7 +32,9 @@ export function MidTermMarksView(){
   subjects: [] as DocumentFields[],
   students: [] as DocumentFields[],
   marksData: [] as DocumentFields[],
-    myStudent:null as DocumentFields|null,allowed:new Set<string>(),query:0,reset:0,saving:false,
+  myStudent:null as DocumentFields|null,allowed:new Set<string>(),query:0,reset:0,saving:false,
+  studentIdentityError: null as string|null,
+  studentLoadError: null as string|null,
   }))
   useLayoutEffect(()=>{
     // The original router renders this search-first page without invoking
@@ -68,51 +70,97 @@ export function MidTermMarksView(){
   async function fetchData() {
     try {
       const user = authService.getCurrentUser();
-    if(!user)return;
+      if(!user)return;
+
+      if (user.role === 'STUDENT') {
+        state.loading = true;
+        state.myStudent = null;
+        state.marksData = [];
+        state.studentIdentityError = null;
+        state.studentLoadError = null;
+        if(state.active)refresh();
+
+        const userEmail = String(user.email || '').trim().toLowerCase();
+        const userUid = String(user.uid || '').trim();
+        if (!userEmail && !userUid) {
+          state.studentIdentityError = 'Your account identity could not be verified. Please sign out and sign in again.';
+          state.loading = false;
+          if(state.active)refresh();
+          return;
+        }
+
+        let student: DocumentFields | null = null;
+        if (typeof studentService !== 'undefined' && studentService.resolveStudentProfile) {
+          student = await studentService.resolveStudentProfile(user);
+        }
+        if (!student && typeof studentService !== 'undefined' && studentService.getStudentsFromFirestore) {
+          const loadedStudents = await studentService.getStudentsFromFirestore();
+          state.students = Array.isArray(loadedStudents) ? loadedStudents : [];
+          const matches = state.students.filter(s =>
+            (userEmail && String(s.email || '').trim().toLowerCase() === userEmail) ||
+            (userUid && (String(s.userId || s.uid || '').trim() === userUid || String(s.id || '').trim() === userUid))
+          );
+          if (matches.length === 1) {
+            student = matches[0];
+          } else if (matches.length > 1) {
+            state.studentIdentityError = 'Multiple student profiles matched your account. Please contact administration to resolve this conflict.';
+          }
+        }
+
+        if (!student) {
+          if (!state.studentIdentityError) {
+            state.studentIdentityError = 'Your student profile could not be resolved. Marks are unavailable until your profile is verified.';
+          }
+          state.myStudent = null;
+          state.marksData = [];
+          state.loading = false;
+          if(state.active)refresh();
+          return;
+        }
+
+        state.myStudent = student;
+        if (state.selectedStudentSemester === null) {
+          state.selectedStudentSemester = String((student.currentSemester || student.semester) || 'ALL');
+        }
+        state.marksData = await midTermMarksService.getMarksForStudent(student.id);
+        state.loading = false;
+        if(state.active)refresh();
+        return;
+      }
 
       if (typeof departmentService !== 'undefined' && departmentService.getDepartmentsFromFirestore) {
         state.departments = await departmentService.getDepartmentsFromFirestore();
       } else {
-        state.departments = DataStore.get('DEPARTMENTS') || [];
+        state.departments = [];
       }
 
       if (typeof classService !== 'undefined' && classService.getClassesFromFirestore) {
         state.classes = await classService.getClassesFromFirestore();
       } else {
-        state.classes = DataStore.get('CLASSES') || [];
+        state.classes = [];
       }
 
       if (typeof subjectService !== 'undefined' && subjectService.getSubjectsFromFirestore) {
         state.subjects = await subjectService.getSubjectsFromFirestore();
       } else {
-        state.subjects = DataStore.get('SUBJECTS') || [];
+        state.subjects = [];
       }
 
       if (typeof studentService !== 'undefined' && studentService.getStudentsFromFirestore) {
         state.students = await studentService.getStudentsFromFirestore();
       } else {
-        state.students = DataStore.get('STUDENTS') || [];
-      }
-
-      if (user && user.role === 'STUDENT') {
-        let student = null;
-        if (typeof studentService !== 'undefined' && studentService.resolveStudentProfile) {
-          student = await studentService.resolveStudentProfile(user);
-        }
-        if (!student) {
-          student = state.students.find(s => s.email === user.email || s.userId === user.uid || s.id === user.id) || state.students[0];
-        }
-        state.myStudent = student;
-        if (state.selectedStudentSemester === null) {
-          state.selectedStudentSemester = String((student && (student.currentSemester || student.semester)) || 'ALL');
-        }
-        state.marksData = await midTermMarksService.getMarksForStudent(student ? student.id : user.id);
+        state.students = [];
       }
 
       state.loading = false;
       if(state.active)refresh();
     } catch (err) {
       console.error(err);
+      if (authService.getCurrentUser()?.role === 'STUDENT') {
+        state.myStudent = null;
+        state.marksData = [];
+        state.studentLoadError = 'Unable to load your mid-term marks right now. Please try again.';
+      }
       state.loading = false;
       if(state.active)refresh();
     }
@@ -127,8 +175,31 @@ export function MidTermMarksView(){
   // STUDENT ROLE VIEW (READ ONLY SELF MARKS)
   // =========================================================================
   function renderStudentSelfView(user:SessionUser & {id?:string}) {
-    const students = state.students || [];
-    const student = state.myStudent || students.find(s => s.email === user.email || s.userId === user.uid || s.id === user.id) || students[0];
+    if (state.loading) {
+      return (<><div className="page-header">
+          <div>
+            <h1 style={{fontSize: "1.75rem", fontWeight: "800", color: "var(--color-navy-dark)", margin: "0"}}>Mid-Term Marks</h1>
+            <p style={{color: "var(--color-text-muted)", margin: "0"}}>Loading your mid-term examination performance...</p>
+          </div>
+        </div></>);
+    }
+
+    const student = state.myStudent;
+    if (state.studentIdentityError || state.studentLoadError || !student) {
+      const msg = state.studentIdentityError || state.studentLoadError || 'Your student profile could not be verified. Marks are unavailable.';
+      return (<><div className="page-header">
+          <div>
+            <h1 style={{fontSize: "1.75rem", fontWeight: "800", color: "var(--color-navy-dark)", margin: "0"}}>Mid-Term Marks</h1>
+            <p style={{color: "var(--color-text-muted)", margin: "0"}}>View your mid-term examination performance.</p>
+          </div>
+        </div>
+        <div className="card" role="alert" style={{textAlign: "center", padding: "3rem 2rem", marginTop: "1rem", borderColor: "#FECACA"}}>
+          <Icon name="alert-circle" style={{width: "44px", height: "44px", color: "var(--color-danger)", marginBottom: "0.75rem"}} />
+          <h3 style={{fontSize: "1.2rem", fontWeight: "700", color: "#991B1B", marginBottom: "0.5rem"}}>Mid-Term Marks Unavailable</h3>
+          <p style={{color: "var(--color-text-muted)", fontSize: "0.9rem", maxWidth: "460px", margin: "0 auto 1.25rem"}}>{msg}</p>
+          <button type="button" className="btn-primary" onClick={() => { void fetchData() }}>Retry</button>
+        </div></>);
+    }
 
     const marks = state.marksData || [];
     const allPublished = marks.filter(m => m.status === 'PUBLISHED');
@@ -192,7 +263,7 @@ export function MidTermMarksView(){
         <div>
           <h1 style={{fontSize: "1.75rem", fontWeight: "800", color: "var(--color-navy-dark)", margin: "0 0 0.25rem 0"}}>MID-TERM MARKS</h1>
           <p style={{color: "var(--color-text-muted)", fontSize: "0.9rem", margin: "0"}}>
-            Academic Session: <strong>{student ? student.academicYear || student.academicSession || '2025–26' : '2025–26'}</strong> | Viewing: <strong>{selSem === 'ALL' ? 'All Semesters' : (selSem === 'LEGACY' ? 'Legacy Records' : `Semester ${selSem}`)}</strong>
+            Academic Session: <strong>{student ? (student.academicYear || student.academicSession || (window.PAMS_CONFIG && window.PAMS_CONFIG.ACADEMIC_YEAR) || '—') : ((window.PAMS_CONFIG && window.PAMS_CONFIG.ACADEMIC_YEAR) || '—')}</strong> | Viewing: <strong>{selSem === 'ALL' ? 'All Semesters' : (selSem === 'LEGACY' ? 'Legacy Records' : `Semester ${selSem}`)}</strong>
             {isHistorical ? (<><span className="status-badge active" style={{marginLeft: "6px"}}>Historical (Read-Only)</span></>) : ''}
           </p>
         </div>
@@ -237,8 +308,8 @@ export function MidTermMarksView(){
   // FACULTY & ADMIN HYBRID MANAGEMENT VIEW (LAZY-LOADING & IMMEDIATE RENDER)
   // =========================================================================
   function renderHybridManagementView(user:SessionUser) {
-    const departments = typeof departmentService !== 'undefined' ? departmentService.getDepartments() : DataStore.get('DEPARTMENTS') || [];
-    const subjects:DocumentFields[] = DataStore.get('SUBJECTS') || [];
+    const departments = state.departments.length > 0 ? state.departments : (typeof departmentService !== 'undefined' ? departmentService.getDepartments() : []);
+    const subjects:DocumentFields[] = state.subjects.length > 0 ? state.subjects : (typeof subjectService !== 'undefined' && subjectService.getSubjects ? subjectService.getSubjects() : []);
 
     // Distinct Enrollment Years / Batches
     const enrollmentYears = ['2025', '2026', '2024'];
@@ -904,8 +975,12 @@ export function MidTermMarksView(){
 
         input.style.borderColor = ''; // Reset
 
-        const student = (DataStore.get('STUDENTS') || []).find(s => s.id === studentId);
-        if (!student) continue;
+        const filteredItems = Array.isArray(state.filterStudentsResult?.items) ? (state.filterStudentsResult.items as DocumentFields[]) : [];
+        const student = state.students.find(s => s.id === studentId) || filteredItems.find(s => s.id === studentId);
+        if (!student) {
+          errorCount++;
+          continue;
+        }
 
         await midTermMarksService.addMarkRecord({
           studentId: student.id,
@@ -944,7 +1019,7 @@ export function MidTermMarksView(){
     if (!state.selectedStudentForMarks) return;
     const student = state.selectedStudentForMarks;
     if(!student)return
-    const subjects:DocumentFields[] = DataStore.get('SUBJECTS') || [];
+    const subjects:DocumentFields[] = state.subjects.length > 0 ? state.subjects : (typeof subjectService !== 'undefined' && subjectService.getSubjects ? subjectService.getSubjects() : []);
 
     const modalHtml = (<><form id="add-mtm-form" onSubmit={event => { event.preventDefault() }}>
         <div style={{background: "#F8FAFC", padding: "0.85rem", borderRadius: "8px", border: "1px solid #E2E8F0", marginBottom: "1rem", fontSize: "0.85rem"}}>

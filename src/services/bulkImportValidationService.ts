@@ -185,13 +185,45 @@ const BulkImportValidationService = {
 
     if (db) {
       try {
+        const docIdField = (window.firebase && window.firebase.firestore && window.firebase.firestore.FieldPath && typeof window.firebase.firestore.FieldPath.documentId === 'function')
+          ? window.firebase.firestore.FieldPath.documentId()
+          : '__name__';
+        const fetchAllPaged = async (colName: string, pageSize = 250, maxPages = 40) => {
+          const docs: QueryDocument[] = [];
+          const baseCol = db.collection(colName);
+          const supportsCursor = typeof baseCol.orderBy === 'function' && typeof baseCol.startAfter === 'function' && typeof baseCol.limit === 'function';
+          let lastDoc: QueryDocument | null = null;
+          let truncated = false;
+          for (let page = 0; page < maxPages; page++) {
+            let query: CompatQuery = baseCol;
+            if (supportsCursor) {
+              query = query.orderBy(docIdField);
+              if (lastDoc) query = query.startAfter(lastDoc);
+              query = query.limit(pageSize);
+            }
+            const snap = await query.get();
+            const pageDocs = (snap && Array.isArray(snap.docs)) ? snap.docs : [];
+            docs.push(...pageDocs);
+            if (!supportsCursor || pageDocs.length < pageSize) {
+              return { docs, truncated: false };
+            }
+            lastDoc = pageDocs[pageDocs.length - 1];
+            if (page === maxPages - 1) truncated = true;
+          }
+          return { docs, truncated };
+        };
+
         const [stuSnap, privSnap, facSnap, admSnap, deptSnap] = await Promise.all([
-          db.collection('authorizedUsers').get().catch(() => ({ docs: [] })),
-          db.collection('studentPrivateProfiles').get().catch(() => ({ docs: [] })),
-          db.collection('faculties').get().catch(() => ({ docs: [] })),
-          db.collection('admins').get().catch(() => ({ docs: [] })),
-          db.collection('departments').get().catch(() => ({ docs: [] }))
+          fetchAllPaged('authorizedUsers').catch(() => ({ docs: [] as QueryDocument[], truncated: false })),
+          fetchAllPaged('studentPrivateProfiles').catch(() => ({ docs: [] as QueryDocument[], truncated: false })),
+          fetchAllPaged('faculties').catch(() => ({ docs: [] as QueryDocument[], truncated: false })),
+          fetchAllPaged('admins').catch(() => ({ docs: [] as QueryDocument[], truncated: false })),
+          fetchAllPaged('departments', 250, 10).catch(() => ({ docs: [] as QueryDocument[], truncated: false }))
         ]);
+
+        if (stuSnap.truncated || privSnap.truncated || facSnap.truncated || admSnap.truncated || deptSnap.truncated) {
+          console.warn('[BulkImportValidationService] Live duplicate-check pagination reached safety cap; verify large collections.');
+        }
 
         stuSnap.docs.forEach(doc => {
           const s = doc.data() || {};

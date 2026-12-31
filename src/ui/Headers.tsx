@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { adminDashboard } from '../dashboards/AdminDashboard'
 import { studentDashboard } from '../dashboards/StudentData'
 import { router, type Screen } from '../routing/router'
+import { AcademicYear } from '../utils/academicYear'
 import { Icon, logoFallback } from './Icon'
 import {
   filterLocalSearchItems,
@@ -388,7 +389,10 @@ export function StaffHeader({user, unreadCount, badgeText}: HeaderProps) {
 
 
               <div style={{display: "flex", flexDirection: "column", alignItems: "flex-end", justifyContent: "center", marginLeft: "0.5rem"}}>
-                <div style={{fontSize: "0.75rem", fontWeight: "700", color: "var(--color-text-muted)", textTransform: "uppercase"}}>Academic Year 25-26</div>
+                {(() => {
+                  const ay = AcademicYear.resolve()
+                  return ay ? <div style={{fontSize: "0.75rem", fontWeight: "700", color: "var(--color-text-muted)", textTransform: "uppercase"}}>Academic Year {ay}</div> : null
+                })()}
                 <div style={{fontSize: "0.85rem", fontWeight: "600", color: "var(--color-navy-dark)"}}>{new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</div>
               </div>
             </div></>)

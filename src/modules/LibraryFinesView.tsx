@@ -62,9 +62,16 @@ function createPage({ refresh, showDialog, closeDialog }: PageActions) {
     },
 
     openPaymentModal(fine: DocumentFields) {
-      const total = Number(fine.amount || 0)
-      const paid = Number(fine.amountPaid || 0)
-      const remaining = fine.remainingBalance !== undefined ? Number(fine.remainingBalance) : Math.max(0, total - paid)
+      const totalP = Number.isInteger(fine.amountPaise) && Number(fine.amountPaise) >= 0 ? Number(fine.amountPaise) : Math.round(Number(fine.amount || 0) * 100)
+      const paidP = Number.isInteger(fine.paidPaise) && Number(fine.paidPaise) >= 0 ? Math.min(totalP, Number(fine.paidPaise)) : Math.max(0, Math.min(totalP, Math.round(Number(fine.amountPaid ?? fine.paidAmount ?? 0) * 100)))
+      const remainingP = Number.isInteger(fine.remainingPaise) && Number(fine.remainingPaise) >= 0
+        ? Math.min(totalP, Number(fine.remainingPaise))
+        : (fine.remainingBalance !== undefined && fine.remainingBalance !== null && fine.remainingBalance !== '' && Number.isFinite(Number(fine.remainingBalance))
+          ? Math.max(0, Math.min(totalP, Math.round(Number(fine.remainingBalance) * 100)))
+          : Math.max(0, totalP - paidP))
+      const total = totalP / 100
+      const paid = paidP / 100
+      const remaining = remainingP / 100
       showDialog(
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.75)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999, padding: '1rem' }}>
           <div style={{ background: 'white', borderRadius: '16px', width: '480px', maxWidth: '100%', overflow: 'hidden', boxShadow: '0 20px 40px rgba(0,0,0,0.3)' }}>
@@ -255,13 +262,33 @@ function createPage({ refresh, showDialog, closeDialog }: PageActions) {
         })
         .filter(t => Number(t.accruedFine || 0) > 0)
 
-      const pendingTotal = this.fines
+      const toP = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) : 0 }
+      const pendingPaise = this.fines
         .filter(f => {
           const st = String(f.status || 'PENDING').toUpperCase()
           return st === 'PENDING' || st === 'PARTIAL'
         })
-        .reduce((s, f) => s + (f.remainingBalance !== undefined ? Number(f.remainingBalance) : Math.max(0, Number(f.amount || 0) - Number(f.amountPaid || 0))), 0)
-      const collectedTotal = this.fines.reduce((s, f) => s + Number(f.amountPaid || (String(f.status).toUpperCase() === 'PAID' ? f.amount : 0) || 0), 0)
+        .reduce((s, f) => {
+          const totalP = Number.isInteger(f.amountPaise) && Number(f.amountPaise) >= 0 ? Number(f.amountPaise) : Math.max(0, toP(f.amount || 0))
+          const paidP = Number.isInteger(f.paidPaise) && Number(f.paidPaise) >= 0 ? Math.min(totalP, Number(f.paidPaise)) : Math.max(0, Math.min(totalP, toP(f.amountPaid ?? f.paidAmount ?? 0)))
+          const remP = Number.isInteger(f.remainingPaise) && Number(f.remainingPaise) >= 0
+            ? Math.min(totalP, Number(f.remainingPaise))
+            : (f.remainingBalance !== undefined && f.remainingBalance !== null && f.remainingBalance !== '' && Number.isFinite(Number(f.remainingBalance))
+              ? Math.max(0, Math.min(totalP, toP(f.remainingBalance)))
+              : Math.max(0, totalP - paidP))
+          return s + remP
+        }, 0)
+      const pendingTotal = Math.round(pendingPaise) / 100
+      const collectedPaise = this.fines.reduce((s, f) => {
+        const st = String(f.status || 'PENDING').toUpperCase()
+        const totalP = Number.isInteger(f.amountPaise) && Number(f.amountPaise) >= 0 ? Number(f.amountPaise) : Math.max(0, toP(f.amount || 0))
+        const paidRaw = f.amountPaid !== undefined ? f.amountPaid : f.paidAmount
+        const paidP = Number.isInteger(f.paidPaise) && Number(f.paidPaise) >= 0
+          ? Math.min(totalP, Number(f.paidPaise))
+          : (st === 'PAID' && paidRaw === undefined ? totalP : Math.max(0, Math.min(totalP, toP(paidRaw || 0))))
+        return s + paidP
+      }, 0)
+      const collectedTotal = Math.round(collectedPaise) / 100
       const isAdmin = String(user.role || '').toUpperCase() === 'ADMIN'
       const accruedTotal = accruedLoans.reduce((s, t) => s + Number(t.accruedFine || 0), 0)
       const filtered = this.getFilteredFines()
@@ -338,14 +365,22 @@ function createPage({ refresh, showDialog, closeDialog }: PageActions) {
                       const st = String(f.status || 'PENDING').toUpperCase()
                       const paid = st === 'PAID'
                       const waived = st === 'WAIVED'
-                      const bal = f.remainingBalance !== undefined ? Number(f.remainingBalance) : Math.max(0, Number(f.amount || 0) - Number(f.amountPaid || 0))
+                      const totalP = Number.isInteger(f.amountPaise) && Number(f.amountPaise) >= 0 ? Number(f.amountPaise) : Math.round(Number(f.amount || 0) * 100)
+                      const paidP = Number.isInteger(f.paidPaise) && Number(f.paidPaise) >= 0 ? Math.min(totalP, Number(f.paidPaise)) : Math.max(0, Math.min(totalP, Math.round(Number(f.amountPaid ?? f.paidAmount ?? 0) * 100)))
+                      const bal = (paid || waived)
+                        ? 0
+                        : ((Number.isInteger(f.remainingPaise) && Number(f.remainingPaise) >= 0
+                          ? Math.min(totalP, Number(f.remainingPaise))
+                          : (f.remainingBalance !== undefined && f.remainingBalance !== null && f.remainingBalance !== '' && Number.isFinite(Number(f.remainingBalance))
+                            ? Math.max(0, Math.min(totalP, Math.round(Number(f.remainingBalance) * 100)))
+                            : Math.max(0, totalP - paidP))) / 100)
                       return (
                         <tr key={String(f.id)}>
                           <td>{String(f.memberEmail || f.userId)}</td>
                           <td><strong>{String(f.bookTitle || '—')}</strong></td>
                           <td>
-                            <strong>₹{Number(f.amount || 0)}</strong>
-                            {st === 'PARTIAL' ? <><br /><small style={{ color: '#D97706' }}>Paid ₹{Number(f.amountPaid || 0)} · Due ₹{bal}</small></> : null}
+                            <strong>₹{totalP / 100}</strong>
+                            {st === 'PARTIAL' ? <><br /><small style={{ color: '#92400E' }}>Paid ₹{paidP / 100} · Due ₹{bal}</small></> : null}
                           </td>
                           <td><span className={`status-badge ${paid ? 'present' : waived ? 'active' : st === 'PARTIAL' ? 'warning' : 'danger'}`}>{st}</span></td>
                           <td>{paid || st === 'PARTIAL' ? `${String(f.paymentMethod || '')} · ${String(f.receiptNo || '')}` : waived ? `Waived: ${String(f.waiverReason || '')}` : '—'}</td>

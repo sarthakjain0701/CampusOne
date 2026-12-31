@@ -374,27 +374,23 @@ export class Router {
 
     if (role === 'LAB_ASSISTANT') {
       return [
-        { id: 'dashboard', label: 'Dashboard', roles: ['LAB_ASSISTANT'] },
-        { id: 'laboratory', label: 'Laboratory', roles: ['LAB_ASSISTANT'] },
-        { id: 'digital-learning', label: 'Digital Learning', roles: ['LAB_ASSISTANT'] },
-        { id: 'lab-problem-report', label: 'Report Problem', roles: ['LAB_ASSISTANT'] },
-        { id: 'my-lab-reports', label: 'My Reports', roles: ['LAB_ASSISTANT'] },
-        { id: 'notifications', label: 'Notifications', roles: ['LAB_ASSISTANT'] },
-        { id: 'profile', label: 'Profile', roles: ['LAB_ASSISTANT'] }
+        { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', roles: ['LAB_ASSISTANT'] },
+        { id: 'laboratory', label: 'Laboratory', icon: 'flask-conical', roles: ['LAB_ASSISTANT'] },
+        { id: 'digital-learning', label: 'Digital Learning', icon: 'book-open', roles: ['LAB_ASSISTANT'] },
+        { id: 'lab-problem-report', label: 'Report Problem', icon: 'alert-triangle', roles: ['LAB_ASSISTANT'] },
+        { id: 'my-lab-reports', label: 'My Reports', icon: 'file-text', roles: ['LAB_ASSISTANT'] },
+        { id: 'notifications', label: 'Notifications', icon: 'bell', roles: ['LAB_ASSISTANT'] },
+        { id: 'profile', label: 'Profile', icon: 'user', roles: ['LAB_ASSISTANT'] }
       ];
     }
 
     const allItems = [
-      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', roles: ['ADMIN', 'FACULTY', 'LAB_ASSISTANT', 'STUDENT'] },
+      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', roles: ['ADMIN', 'FACULTY', 'STUDENT'] },
       { id: 'mark-attendance', label: 'Attendance', icon: 'check-square', roles: ['ADMIN', 'FACULTY'] },
       { id: 'attendance-history', label: 'Attendance History', icon: 'history', roles: ['ADMIN', 'FACULTY', 'STUDENT'] },
-
-      // Lab Assistant specifics
-      { id: 'lab-problem-report', label: 'Report Problem', icon: 'alert-triangle', roles: ['LAB_ASSISTANT'] },
-      { id: 'my-lab-reports', label: 'My Reports', icon: 'file-text', roles: ['LAB_ASSISTANT'] },
       { id: 'admin-lab-reports', label: 'Lab Problem Reports', icon: 'wrench', roles: ['ADMIN'] },
 
-      { id: 'digital-learning', label: 'Digital Learning', icon: 'book-open', roles: ['ADMIN', 'FACULTY', 'LAB_ASSISTANT', 'STUDENT'] },
+      { id: 'digital-learning', label: 'Digital Learning', icon: 'book-open', roles: ['ADMIN', 'FACULTY', 'STUDENT'] },
       { id: 'quizzes', label: 'Quizzes', icon: 'help-circle', roles: ['ADMIN', 'FACULTY', 'STUDENT'] },
       { id: 'leave-management', label: 'Leave Management', icon: 'calendar-minus', roles: ['FACULTY'] },
       { id: 'leave-approvals', label: 'Leave Approvals', icon: 'check-circle', roles: ['FACULTY'] },
@@ -403,10 +399,10 @@ export class Router {
       { id: 'exam-results', label: 'Exam Results', icon: 'award', roles: ['ADMIN', 'STUDENT'] },
       { id: 'mid-term-marks', label: 'Mid-Term Marks', icon: 'file-spreadsheet', roles: ['ADMIN', 'FACULTY', 'STUDENT'] },
       { id: 'hall-ticket', label: 'Hall Ticket', icon: 'ticket', roles: ['STUDENT'] },
-      { id: 'holiday-calendar', label: 'Holiday Calendar', icon: 'calendar-days', roles: ['ADMIN', 'FACULTY', 'LAB_ASSISTANT', 'STUDENT'] },
+      { id: 'holiday-calendar', label: 'Holiday Calendar', icon: 'calendar-days', roles: ['ADMIN', 'FACULTY', 'STUDENT'] },
       { id: 'library', label: 'Library Portal', icon: 'book', roles: ['STUDENT'] },
       { id: 'exam-form', label: 'Exam Form', icon: 'file-text', roles: ['STUDENT'] },
-      { id: 'digital-id', label: 'Digital ID Card', icon: 'id-card', roles: ['ADMIN', 'FACULTY', 'LAB_ASSISTANT', 'STUDENT'] },
+      { id: 'digital-id', label: 'Digital ID Card', icon: 'id-card', roles: ['ADMIN', 'FACULTY', 'STUDENT'] },
       { id: 'exam-form-management', label: 'Exam Form Management', icon: 'check-square', roles: ['ADMIN'] },
       { id: 'students', label: 'Students', icon: 'graduation-cap', roles: ['ADMIN'] },
       { id: 'faculty', label: 'Staff Management', icon: 'users', roles: ['ADMIN'] },
@@ -416,8 +412,8 @@ export class Router {
       { id: 'classes', label: 'Classes', icon: 'layers', roles: ['ADMIN'] },
       { id: 'assignments', label: 'Faculty Assignment', icon: 'briefcase', roles: ['ADMIN'] },
       { id: 'reports', label: 'Reports & Analytics', icon: 'pie-chart', roles: ['ADMIN'] },
-      { id: 'notifications', label: 'Notifications', icon: 'bell', roles: ['ADMIN', 'FACULTY', 'LAB_ASSISTANT', 'STUDENT'] },
-      { id: 'profile', label: 'User Profile', icon: 'user', roles: ['ADMIN', 'FACULTY', 'LAB_ASSISTANT', 'STUDENT'] },
+      { id: 'notifications', label: 'Notifications', icon: 'bell', roles: ['ADMIN', 'FACULTY', 'STUDENT'] },
+      { id: 'profile', label: 'User Profile', icon: 'user', roles: ['ADMIN', 'FACULTY', 'STUDENT'] },
       { id: 'settings', label: 'System Settings', icon: 'settings', roles: ['ADMIN'] }
     ];
 

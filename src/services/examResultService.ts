@@ -214,6 +214,7 @@ const ExamResultService = {
       type: 'SUCCESS',
       priority: 'HIGH',
       category: 'EXAM_RESULTS_PUBLISHED',
+      ...(resultDoc.subjectId ? { subjectId: resultDoc.subjectId } : {}),
       relatedModule: 'exam-results'
     });
   },

@@ -217,12 +217,12 @@ exports.check=async ({page,role,log,seed,capture})=>{
         const chart=Chart.getChart('facultyAttendanceChart')
         return [chart.config.type,chart.data.labels,chart.data.datasets[0].data,chart.width>0,Object.keys(Chart.instances).length]
       })
-      assert.deepEqual(await chart(),['bar',['Subject A','Subject B','Subject C'],[88,76,92],true,1])
-      await page.evaluate(()=>{window.firstChart=Chart.getChart('facultyAttendanceChart')})
+      await visible(view.locator('text=No attendance records recorded for your assigned subjects yet.'))
+      assert.equal(await page.evaluate(()=>Chart.getChart('facultyAttendanceChart')),undefined)
       await page.setViewportSize({width:1024,height:768})
-      await page.waitForTimeout(450)
+      await page.waitForTimeout(250)
       await page.evaluate(()=>App.renderCurrentView())
-      assert.ok(await page.evaluate(()=>firstChart===Chart.getChart('facultyAttendanceChart') && firstChart.width>0))
+      await visible(view.locator('text=No attendance records recorded for your assigned subjects yet.'))
       await page.setViewportSize({width:1440,height:900})
       for(let i=0;i<3;i++){
         await view.getByText('Attendance History',{exact:true}).click()
@@ -230,10 +230,10 @@ exports.check=async ({page,role,log,seed,capture})=>{
         assert.equal(await page.evaluate(()=>Object.keys(Chart.instances).length),0)
         await page.locator('.nav-item[href="#/dashboard"]').click()
         await wait(home)
-        await page.waitForFunction(()=>Chart.getChart('facultyAttendanceChart'))
-        assert.equal((await chart()).at(-1),1)
+        await visible(view.locator('text=No attendance records recorded for your assigned subjects yet.'))
+        assert.equal(await page.evaluate(()=>Object.keys(Chart.instances).length),0)
       }
-      pass('chart values, identity after resize, cleanup and three remounts')
+      pass('empty authoritative attendance state, no hardcoded mock chart, cleanup across three remounts')
     }
     if(role==='LAB_ASSISTANT'){
       assert.equal(await view.locator('.stat-card').count(),4)

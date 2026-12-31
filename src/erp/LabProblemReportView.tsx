@@ -26,7 +26,7 @@ export function LabProblemReportView() {
       if (typeof uiService !== 'undefined') {
         uiService.showToast('Please fill out all required fields.', 'error');
       } else {
-        alert('Please fill out all required fields.');
+        UIService.showToast('Please fill out all required fields.', 'danger');
       }
       return;
     }
@@ -42,7 +42,7 @@ export function LabProblemReportView() {
       if (typeof uiService !== 'undefined') {
         uiService.showToast('Problem report submitted successfully.', 'success');
       } else {
-        alert('Problem report submitted successfully.');
+        UIService.showToast('Problem report submitted successfully.', 'success');
       }
       
       router.navigateTo('my-lab-reports');
@@ -51,7 +51,7 @@ export function LabProblemReportView() {
       if (typeof uiService !== 'undefined') {
         uiService.showToast((err instanceof Error ? err.message : String(err)) || 'Failed to submit report.', 'error');
       } else {
-        alert((err instanceof Error ? err.message : String(err)) || 'Failed to submit report.');
+        UIService.showToast((err instanceof Error ? err.message : String(err)) || 'Failed to submit report.', 'danger');
       }
 
     } finally {

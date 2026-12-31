@@ -13,6 +13,8 @@ export class FacultyData extends DashboardData {
   subjects: DocumentFields[] = []
   todaySchedule: Awaited<ReturnType<typeof MasterTimetableService.getFacultyScheduleForDate>> = []
   timetablesMap: Record<string,DocumentFields> = {}
+  subjectAttendance: Array<{subjectId: string; label: string; present: number; total: number; percentage: number}> = []
+  attendanceError: string | null = null
 
   async load(user:User) {
     if (this.started) return
@@ -69,6 +71,50 @@ export class FacultyData extends DashboardData {
         const allTts = await TimetableService.getAllTimetables();
         for (const tt of allTts) {
           this.timetablesMap[tt.id] = tt;
+        }
+      }
+
+      if (this.retired) return
+      this.subjectAttendance = []
+      this.attendanceError = null
+      if (typeof attendanceService !== 'undefined' && typeof attendanceService.getAttendance === 'function') {
+        try {
+          const myFacUid = 'uid' in myFaculty ? String(myFaculty.uid || '') : ''
+          const authorizedSubIds = new Set(
+            this.assignments
+              .filter(a => a.facultyId === myFaculty.id || (myFacUid && a.facultyId === myFacUid) || a.facultyId === user.uid)
+              .map(a => String(a.subjectId || ''))
+              .filter(Boolean)
+          )
+          const attRecords = await attendanceService.getAttendance(user)
+          if (this.retired) return
+          const buckets = new Map<string, {present: number; total: number}>()
+          for (const rec of (Array.isArray(attRecords) ? attRecords : [])) {
+            const subId = String(rec.subjectId || '')
+            if (!subId) continue
+            if (authorizedSubIds.size > 0 && !authorizedSubIds.has(subId)) continue
+            const cur = buckets.get(subId) || { present: 0, total: 0 }
+            cur.total += 1
+            if (String(rec.status || '').toUpperCase() === 'PRESENT') cur.present += 1
+            buckets.set(subId, cur)
+          }
+          this.subjectAttendance = Array.from(buckets.entries())
+            .map(([subjectId, c]) => {
+              const sub = this.subjects.find(s => s.id === subjectId)
+              const label = sub ? String(sub.code || sub.name || subjectId) : subjectId
+              return {
+                subjectId,
+                label,
+                present: c.present,
+                total: c.total,
+                percentage: c.total > 0 ? Math.round((c.present / c.total) * 100) : 0
+              }
+            })
+            .toSorted((a, b) => a.label.localeCompare(b.label))
+        } catch (attErr) {
+          console.error('Failed to aggregate faculty subject attendance:', attErr)
+          this.attendanceError = 'Unable to load subject attendance metrics.'
+          this.subjectAttendance = []
         }
       }
 
@@ -212,7 +258,19 @@ export function FacultyDashboard({screen,data}: DashboardProps & {data: FacultyD
               <Icon name="bar-chart-2" style={{color: "var(--color-accent)"}} /> Subject Attendance
             </h3>
             <div style={{height: "220px", position: "relative"}}>
-              <AttendanceChart />
+              {data.attendanceError ? (
+                <div role="alert" style={{height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", color: "var(--color-danger)", fontSize: "0.88rem", padding: "1rem"}}>
+                  <Icon name="alert-circle" style={{width: "24px", height: "24px", marginBottom: "0.4rem"}} />
+                  <span>{data.attendanceError}</span>
+                </div>
+              ) : data.subjectAttendance.length === 0 ? (
+                <div style={{height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", color: "var(--color-text-muted)", fontSize: "0.88rem", padding: "1rem"}}>
+                  <Icon name="bar-chart-2" style={{width: "26px", height: "26px", color: "var(--color-text-light)", marginBottom: "0.4rem"}} />
+                  <span>No attendance records recorded for your assigned subjects yet.</span>
+                </div>
+              ) : (
+                <AttendanceChart items={data.subjectAttendance} />
+              )}
             </div>
           </div>
 
@@ -220,23 +278,27 @@ export function FacultyDashboard({screen,data}: DashboardProps & {data: FacultyD
       </div></>);
 }
 
-function AttendanceChart() {
+function AttendanceChart({items}: {items: FacultyData['subjectAttendance']}) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
     const ctx = canvas.current
-    if (!ctx || !window.Chart) return
+    if (!ctx || !window.Chart || items.length === 0) return
     let chart: {destroy(): void} | undefined
     let cancelled = false
+    const palette = ['#3B82F6', '#1E3A8A', '#60A5FA']
+    const labels = items.map(i => i.label)
+    const values = items.map(i => i.percentage)
+    const colors = items.map((_, idx) => palette[idx % palette.length])
     queueMicrotask(() => {
       if (cancelled || !window.Chart) return
       chart = new window.Chart(ctx, {
         type: 'bar',
         data: {
-          labels: ['Subject A', 'Subject B', 'Subject C'],
+          labels,
           datasets: [{
             label: 'Avg. Attendance (%)',
-            data: [88, 76, 92],
-            backgroundColor: ['#3B82F6', '#1E3A8A', '#60A5FA'],
+            data: values,
+            backgroundColor: colors,
             borderRadius: 6
           }]
         },
@@ -245,7 +307,7 @@ function AttendanceChart() {
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
-            y: { min: 50, max: 100, grid: { color: 'rgba(0,0,0,0.05)' } },
+            y: { min: 0, max: 100, grid: { color: 'rgba(0,0,0,0.05)' } },
             x: { grid: { display: false } }
           }
         }
@@ -256,6 +318,6 @@ function AttendanceChart() {
       cancelled = true
       chart?.destroy()
     }
-  }, [])
+  }, [items])
   return <canvas ref={canvas} id="facultyAttendanceChart" />
 }

@@ -85,15 +85,43 @@ function SharedModal({modal}: {modal: Modal}) {
   useEffect(() => {
     if (!modal.active) return
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const backdrop = document.getElementById('global-modal-backdrop')
+    const focusables = () => Array.from(
+      backdrop?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      ) || []
+    ).filter(el => el.offsetParent !== null)
+    const initial = focusables()
+    const firstInput = initial.find(el => el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA')
+    if (firstInput) firstInput.focus()
+    else if (initial.length > 0 && !backdrop?.contains(document.activeElement)) initial[0].focus()
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) {
         event.preventDefault()
         closeModal()
-        if (opener && opener.isConnected) opener.focus()
+        return
+      }
+      if (event.key === 'Tab') {
+        const list = focusables()
+        if (list.length === 0) return
+        const first = list[0]
+        const last = list[list.length - 1]
+        const current = document.activeElement
+        if (event.shiftKey && (current === first || !backdrop?.contains(current))) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && (current === last || !backdrop?.contains(current))) {
+          event.preventDefault()
+          first.focus()
+        }
       }
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      if (opener && opener.isConnected) opener.focus()
+    }
   }, [modal.active, modal.id])
 
   return <div id="global-modal-backdrop" className={'modal-backdrop'+(modal.active ? ' active' : '')} role={modal.active ? 'dialog' : undefined} aria-modal={modal.active ? 'true' : undefined} aria-labelledby="modal-title">

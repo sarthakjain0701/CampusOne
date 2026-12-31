@@ -36,6 +36,16 @@
       ]
     },
     {
+      "collectionGroup": "authorizedUsers",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "department", "order": "ASCENDING" },
+        { "fieldPath": "semester", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "email", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "quizSubmissions",
       "queryScope": "COLLECTION",
       "fields": [
@@ -148,6 +158,14 @@
       "fields": [
         { "fieldPath": "memberEmail", "order": "ASCENDING" },
         { "fieldPath": "status", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "libraryReservations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "readyExpiresAt", "order": "ASCENDING" }
       ]
     },
     {

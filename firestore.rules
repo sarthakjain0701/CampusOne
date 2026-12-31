@@ -124,11 +124,23 @@ service cloud.firestore {
              subjectId is string &&
              subjectId.size() > 0 &&
              (
-               exists(/databases/$(database)/documents/facultySubjectAssignments/$(request.auth.uid + '_' + subjectId)) ||
+               (exists(/databases/$(database)/documents/facultySubjectAssignments/$(request.auth.uid + '_' + subjectId)) &&
+                get(/databases/$(database)/documents/facultySubjectAssignments/$(request.auth.uid + '_' + subjectId)).data.get('status', 'ACTIVE') == 'ACTIVE') ||
                (getFacultyProfile().keys().hasAny(['assignedSubjects']) &&
                 getFacultyProfile().assignedSubjects is list &&
                 subjectId in getFacultyProfile().assignedSubjects)
              );
+    }
+
+    function isCurrentFacultyIdentifier(facId) {
+      return facId == null ||
+             facId == '' ||
+             facId == request.auth.uid ||
+             facId == getUserEmail() ||
+             (getFacultyProfile().keys().hasAny(['employeeId']) &&
+              getFacultyProfile().employeeId is string &&
+              getFacultyProfile().employeeId != '' &&
+              facId == getFacultyProfile().employeeId);
     }
 
     function isStudentDataEligibleForQuiz(stuData, quizData) {
@@ -254,6 +266,7 @@ service cloud.firestore {
       allow update: if isAdmin() ||
                     (isAuthenticated() &&
                      email == getUserEmail() &&
+                     resource.data.status == 'ACTIVE' &&
                      !request.resource.data.diff(resource.data)
                        .affectedKeys()
                        .hasAny([
@@ -261,7 +274,10 @@ service cloud.firestore {
                          'status',
                          'uid',
                          'employeeId',
-                         'email'
+                         'email',
+                         'assignedSubjects',
+                         'assignedClasses',
+                         'subjectIds'
                        ]));
     }
 
@@ -278,7 +294,7 @@ service cloud.firestore {
       allow create, delete: if isAdmin();
 
       allow update: if isAdmin() ||
-                    (isAuthenticated() &&
+                    (isStudent() &&
                      email == getUserEmail() &&
                      !request.resource.data.diff(resource.data)
                        .affectedKeys()
@@ -301,6 +317,7 @@ service cloud.firestore {
                          'academicYear',
                          'enrollmentYear',
                          'batch',
+                         'enrolledSubjects',
                          'academicHold',
                          'academicHoldReason',
                          'promotionHistory',
@@ -436,11 +453,55 @@ service cloud.firestore {
                     resource.data.userId == request.auth.uid));
 
       allow create, delete: if isAdmin() || isLibrarian();
-      // Waiving fines requires ADMIN role only; librarians may record payments (PARTIAL/PAID).
+      // Waiving fines requires ADMIN role only; librarians may record valid PARTIAL/PAID payments
+      // without mutating principal amounts, identity, or protected ledger/waiver fields.
       allow update: if isAdmin() ||
                     (isLibrarian() &&
-                     request.resource.data.status != 'WAIVED' &&
-                     resource.data.status != 'WAIVED');
+                     resource.data.status in ['PENDING', 'PARTIAL'] &&
+                     request.resource.data.status in ['PARTIAL', 'PAID'] &&
+                     resource.data.amount is number &&
+                     resource.data.amount > 0 &&
+                     request.resource.data.diff(resource.data)
+                       .affectedKeys()
+                       .hasOnly([
+                         'status',
+                         'amountPaid',
+                         'paidPaise',
+                         'remainingBalance',
+                         'remainingPaise',
+                         'paymentMethod',
+                         'paymentReference',
+                         'receiptNo',
+                         'lastPaymentAmount',
+                         'paymentHistory',
+                         'paidAt',
+                         'paidBy',
+                         'notes',
+                         'updatedAt'
+                       ]) &&
+                     (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['amountPaid']) ||
+                      (request.resource.data.amountPaid is number &&
+                       request.resource.data.amountPaid >= resource.data.get('amountPaid', 0) &&
+                       request.resource.data.amountPaid <= resource.data.amount)) &&
+                     (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['paidPaise']) ||
+                      (request.resource.data.paidPaise is int &&
+                       request.resource.data.paidPaise >= resource.data.get('paidPaise', 0) &&
+                       request.resource.data.paidPaise <= resource.data.get('amountPaise', int(resource.data.amount * 100)))) &&
+                     (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['remainingBalance']) ||
+                      (request.resource.data.remainingBalance is number &&
+                       request.resource.data.remainingBalance >= 0 &&
+                       request.resource.data.remainingBalance <= resource.data.get('remainingBalance', resource.data.amount) &&
+                       (!request.resource.data.keys().hasAny(['amountPaid']) ||
+                        (request.resource.data.amountPaid + request.resource.data.remainingBalance - resource.data.amount >= -0.01 &&
+                         request.resource.data.amountPaid + request.resource.data.remainingBalance - resource.data.amount <= 0.01)))) &&
+                     (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['remainingPaise']) ||
+                      (request.resource.data.remainingPaise is int &&
+                       request.resource.data.remainingPaise >= 0 &&
+                       request.resource.data.remainingPaise <= resource.data.get('remainingPaise', int(resource.data.amount * 100)))) &&
+                     (request.resource.data.status != 'PAID' ||
+                      (request.resource.data.get('amountPaid', 0) >= resource.data.amount - 0.01 &&
+                       request.resource.data.get('remainingBalance', 0) <= 0.01 &&
+                       (!request.resource.data.keys().hasAny(['remainingPaise']) || request.resource.data.remainingPaise == 0))));
     }
 
     match /libraryFineLedger/{ledgerId} {
@@ -525,11 +586,34 @@ service cloud.firestore {
                     resource.data.studentEmail == getUserEmail() ||
                     resource.data.studentId == request.auth.uid));
 
-      allow create, update: if (isAdmin() || isFaculty()) &&
-                            request.resource.data.status in ['PRESENT', 'ABSENT'] &&
-                            request.resource.data.studentId is string &&
-                            request.resource.data.subjectId is string &&
-                            request.resource.data.date is string;
+      allow create: if (isAdmin() ||
+                        (isFaculty() &&
+                         isFacultyAssignedToSubject(request.resource.data.subjectId) &&
+                         (!request.resource.data.keys().hasAny(['facultyId']) ||
+                          isCurrentFacultyIdentifier(request.resource.data.facultyId)))) &&
+                    request.resource.data.status in ['PRESENT', 'ABSENT'] &&
+                    request.resource.data.studentId is string &&
+                    request.resource.data.subjectId is string &&
+                    request.resource.data.date is string;
+
+      allow update: if (isAdmin() ||
+                        (isFaculty() &&
+                         isFacultyAssignedToSubject(resource.data.subjectId) &&
+                         request.resource.data.subjectId == resource.data.subjectId &&
+                         request.resource.data.studentId == resource.data.studentId &&
+                         request.resource.data.date == resource.data.date &&
+                         (!resource.data.keys().hasAny(['classId']) ||
+                          request.resource.data.classId == resource.data.classId) &&
+                         (!resource.data.keys().hasAny(['facultyId']) ||
+                          isCurrentFacultyIdentifier(resource.data.facultyId)) &&
+                         (!request.resource.data.keys().hasAny(['facultyId']) ||
+                          request.resource.data.facultyId == resource.data.get('facultyId', request.resource.data.facultyId) ||
+                          (resource.data.get('facultyId', '') == '' &&
+                           isCurrentFacultyIdentifier(request.resource.data.facultyId))))) &&
+                    request.resource.data.status in ['PRESENT', 'ABSENT'] &&
+                    request.resource.data.studentId is string &&
+                    request.resource.data.subjectId is string &&
+                    request.resource.data.date is string;
 
       allow delete: if isAdmin();
     }
@@ -652,7 +736,31 @@ service cloud.firestore {
                     resource.data.studentEmail == getUserEmail() ||
                     resource.data.studentId == request.auth.uid));
 
-      allow create, update: if isAdmin() || isFaculty();
+      allow create: if isAdmin() ||
+                    (isFaculty() &&
+                     request.resource.data.studentId is string &&
+                     request.resource.data.subjectId is string &&
+                     isFacultyAssignedToSubject(request.resource.data.subjectId) &&
+                     (!request.resource.data.keys().hasAll(['obtainedMarks', 'maxMarks']) ||
+                      !(request.resource.data.obtainedMarks is number) ||
+                      !(request.resource.data.maxMarks is number) ||
+                      (request.resource.data.maxMarks > 0 &&
+                       request.resource.data.obtainedMarks >= 0 &&
+                       request.resource.data.obtainedMarks <= request.resource.data.maxMarks)));
+
+      allow update: if isAdmin() ||
+                    (isFaculty() &&
+                     isFacultyAssignedToSubject(resource.data.subjectId) &&
+                     request.resource.data.subjectId == resource.data.subjectId &&
+                     request.resource.data.studentId == resource.data.studentId &&
+                     (!resource.data.keys().hasAny(['classId']) ||
+                      request.resource.data.classId == resource.data.classId) &&
+                     (!request.resource.data.keys().hasAll(['obtainedMarks', 'maxMarks']) ||
+                      !(request.resource.data.obtainedMarks is number) ||
+                      !(request.resource.data.maxMarks is number) ||
+                      (request.resource.data.maxMarks > 0 &&
+                       request.resource.data.obtainedMarks >= 0 &&
+                       request.resource.data.obtainedMarks <= request.resource.data.maxMarks)));
       allow delete: if isAdmin();
     }
 
@@ -665,7 +773,31 @@ service cloud.firestore {
                     resource.data.studentEmail == getUserEmail() ||
                     resource.data.studentId == request.auth.uid));
 
-      allow create, update: if isAdmin() || isFaculty();
+      allow create: if isAdmin() ||
+                    (isFaculty() &&
+                     request.resource.data.studentId is string &&
+                     request.resource.data.subjectId is string &&
+                     isFacultyAssignedToSubject(request.resource.data.subjectId) &&
+                     (!request.resource.data.keys().hasAll(['marks', 'maxMarks']) ||
+                      !(request.resource.data.marks is number) ||
+                      !(request.resource.data.maxMarks is number) ||
+                      (request.resource.data.maxMarks > 0 &&
+                       request.resource.data.marks >= 0 &&
+                       request.resource.data.marks <= request.resource.data.maxMarks)));
+
+      allow update: if isAdmin() ||
+                    (isFaculty() &&
+                     isFacultyAssignedToSubject(resource.data.subjectId) &&
+                     request.resource.data.subjectId == resource.data.subjectId &&
+                     request.resource.data.studentId == resource.data.studentId &&
+                     (!resource.data.keys().hasAny(['sectionId']) ||
+                      request.resource.data.sectionId == resource.data.sectionId) &&
+                     (!request.resource.data.keys().hasAll(['marks', 'maxMarks']) ||
+                      !(request.resource.data.marks is number) ||
+                      !(request.resource.data.maxMarks is number) ||
+                      (request.resource.data.maxMarks > 0 &&
+                       request.resource.data.marks >= 0 &&
+                       request.resource.data.marks <= request.resource.data.maxMarks)));
       allow delete: if isAdmin();
     }
 
@@ -690,7 +822,17 @@ service cloud.firestore {
 
       allow create: if isAdmin() ||
                     (isFaculty() &&
-                     request.resource.data.category in ['ATTENDANCE_SHORTAGE', 'EXAM_RESULTS_PUBLISHED', 'TIMETABLE_CHANGE', 'ATTENDANCE', 'RESULT', 'TIMETABLE']) ||
+                     request.resource.data.category in ['ATTENDANCE_SHORTAGE', 'EXAM_RESULTS_PUBLISHED', 'ATTENDANCE', 'RESULT'] &&
+                     request.resource.data.recipientId is string &&
+                     request.resource.data.recipientId != 'ALL' &&
+                     request.resource.data.recipientRole == 'STUDENT' &&
+                     request.resource.data.subjectId is string &&
+                     isFacultyAssignedToSubject(request.resource.data.subjectId)) ||
+                    (isFaculty() &&
+                     request.resource.data.category in ['TIMETABLE_CHANGE', 'TIMETABLE'] &&
+                     request.resource.data.recipientRole == 'STUDENT' &&
+                     request.resource.data.subjectId is string &&
+                     isFacultyAssignedToSubject(request.resource.data.subjectId)) ||
                     (isFaculty() &&
                      request.resource.data.category == 'QUIZ_PUBLISHED' &&
                      request.resource.data.recipientId != 'ALL' &&
@@ -723,7 +865,15 @@ service cloud.firestore {
       allow update: if isAdmin() ||
                     (isFaculty() &&
                      resource.data.category in ['ATTENDANCE_SHORTAGE', 'ATTENDANCE'] &&
-                     request.resource.data.category == resource.data.category) ||
+                     request.resource.data.category == resource.data.category &&
+                     resource.data.keys().hasAny(['subjectId']) &&
+                     resource.data.subjectId is string &&
+                     isFacultyAssignedToSubject(resource.data.subjectId) &&
+                     request.resource.data.subjectId == resource.data.subjectId &&
+                     request.resource.data.recipientId == resource.data.recipientId &&
+                     request.resource.data.get('recipientEmail', '') == resource.data.get('recipientEmail', '') &&
+                     request.resource.data.get('recipientUid', '') == resource.data.get('recipientUid', '') &&
+                     request.resource.data.get('recipientRole', '') == resource.data.get('recipientRole', '')) ||
                     (isAuthenticated() &&
                      resource.data.recipientId != 'ALL' &&
                      (resource.data.recipientUid == request.auth.uid ||
@@ -1087,12 +1237,18 @@ service cloud.firestore {
                      get(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)).data.studentUid == request.auth.uid);
 
         allow create: if isStudent() &&
-                      exists(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)) &&
-                      get(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)).data.studentUid == request.auth.uid &&
+                      existsAfter(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)) &&
+                      getAfter(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)).data.studentUid == request.auth.uid &&
+                      getAfter(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)).data.studentEmail == getUserEmail() &&
+                      getAfter(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)).data.status in ['SUBMITTED', 'REOPENED'] &&
+                      (!exists(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)) ||
+                       get(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)).data.status in ['SUBMITTED', 'REOPENED']) &&
                       request.resource.data.studentUid == request.auth.uid &&
                       request.resource.data.studentEmail == getUserEmail() &&
                       request.resource.data.versionNumber is int &&
                       request.resource.data.versionNumber >= 1 &&
+                      request.resource.data.versionNumber == getAfter(/databases/$(database)/documents/assignmentSubmissions/$(submissionId)).data.currentVersion &&
+                      versionId == ('v' + string(request.resource.data.versionNumber)) &&
                       request.resource.data.submittedAt == request.time &&
                       !request.resource.data.keys().hasAny(['marks', 'feedback', 'fileContent', 'base64', 'blobData']);
 
@@ -1208,7 +1364,12 @@ service cloud.firestore {
                     request.resource.data.dayMode in ['FULL_DAY', 'FIRST_HALF', 'SECOND_HALF'] &&
                     request.resource.data.status == 'PENDING_HOD_APPROVAL' &&
                     request.resource.data.balanceDeducted == false &&
-                    request.resource.data.finalApproverRole == 'ADMIN' &&
+                    request.resource.data.finalApproverRole == (
+                      exists(/databases/$(database)/documents/leaveWorkflowConfig/default) &&
+                      get(/databases/$(database)/documents/leaveWorkflowConfig/default).data.finalApproverRole in ['ADMIN', 'FINANCE_OFFICER']
+                        ? get(/databases/$(database)/documents/leaveWorkflowConfig/default).data.finalApproverRole
+                        : 'ADMIN'
+                    ) &&
                     request.resource.data.submittedAt == request.time &&
                     request.resource.data.updatedAt == request.time &&
                     !request.resource.data.keys().hasAny([

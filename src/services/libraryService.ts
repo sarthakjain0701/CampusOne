@@ -279,7 +279,24 @@ const LibraryService = {
       const s = String(d.data().status || '').toUpperCase();
       return s === 'PENDING' || s === 'READY';
     }).length;
-    const pendingFines = fineSnap.docs.filter(d => String(d.data().status || '').toUpperCase() === 'PENDING').length;
+    const toPaiseVal = (v: unknown) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.round(n * 100) : 0;
+    };
+    const pendingFines = fineSnap.docs.filter(d => {
+      const f = d.data();
+      const s = String(f.status || 'PENDING').toUpperCase();
+      if (s !== 'PENDING' && s !== 'PARTIAL') return false;
+      const totalP = Number.isInteger(f.amountPaise) && Number(f.amountPaise) >= 0 ? Number(f.amountPaise) : toPaiseVal(f.amount || 0);
+      const paidRaw = f.amountPaid !== undefined ? f.amountPaid : f.paidAmount;
+      const paidP = Number.isInteger(f.paidPaise) && Number(f.paidPaise) >= 0 ? Number(f.paidPaise) : Math.max(0, toPaiseVal(paidRaw || 0));
+      const remP = Number.isInteger(f.remainingPaise) && Number(f.remainingPaise) >= 0
+        ? Number(f.remainingPaise)
+        : (f.remainingBalance !== undefined && f.remainingBalance !== null && f.remainingBalance !== '' && Number.isFinite(Number(f.remainingBalance))
+          ? Math.max(0, toPaiseVal(f.remainingBalance))
+          : Math.max(0, totalP - paidP));
+      return remP > 0;
+    }).length;
     return {
       activeTransactions,
       totalTransactions,
@@ -327,7 +344,7 @@ const LibraryService = {
       db.collection('authorizedUsers').limit(limitPerRole).get(),
       db.collection('faculties').limit(limitPerRole).get(),
       db.collection('libraryTransactions').where('status', 'in', ['ISSUED', 'OVERDUE']).limit(500).get(),
-      db.collection('libraryFines').where('status', '==', 'PENDING').limit(300).get()
+      db.collection('libraryFines').where('status', 'in', ['PENDING', 'PARTIAL']).limit(300).get()
     ]);
 
     const activeByKey = new Map<string, number>();
@@ -344,15 +361,31 @@ const LibraryService = {
       else if (uidKey) bumpMap(activeByKey, uidKey, 1);
     });
 
-    const finesByKey = new Map<string, number>();
+    const finesPaiseByKey = new Map<string, number>();
+    const toMemberPaise = (v: unknown) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.round(n * 100) : 0;
+    };
     fineSnap.docs.forEach(d => {
       const data = d.data();
-      const amt = Number(data.amount || 0);
+      const status = String(data.status || 'PENDING').toUpperCase();
+      if (status !== 'PENDING' && status !== 'PARTIAL') return;
+      const totalP = Number.isInteger(data.amountPaise) && Number(data.amountPaise) >= 0 ? Number(data.amountPaise) : toMemberPaise(data.amount || 0);
+      const paidRaw = data.amountPaid !== undefined ? data.amountPaid : data.paidAmount;
+      const paidP = Number.isInteger(data.paidPaise) && Number(data.paidPaise) >= 0 ? Number(data.paidPaise) : Math.max(0, toMemberPaise(paidRaw || 0));
+      const remP = Number.isInteger(data.remainingPaise) && Number(data.remainingPaise) >= 0
+        ? Math.min(totalP, Number(data.remainingPaise))
+        : (data.remainingBalance !== undefined && data.remainingBalance !== null && data.remainingBalance !== '' && Number.isFinite(Number(data.remainingBalance))
+          ? Math.max(0, Math.min(totalP, toMemberPaise(data.remainingBalance)))
+          : Math.max(0, totalP - paidP));
+      if (remP <= 0) return;
       const emailKey = String(data.memberEmail || '').toLowerCase().trim();
       const uidKey = String(data.userId || '').toLowerCase().trim();
-      if (emailKey) bumpMap(finesByKey, emailKey, amt);
-      else if (uidKey) bumpMap(finesByKey, uidKey, amt);
+      if (emailKey) bumpMap(finesPaiseByKey, emailKey, remP);
+      else if (uidKey) bumpMap(finesPaiseByKey, uidKey, remP);
     });
+    const finesByKey = new Map<string, number>();
+    finesPaiseByKey.forEach((p, k) => finesByKey.set(k, Math.round(p) / 100));
 
     const maxBooks = LibraryPolicy.MAX_BOOKS_PER_STUDENT;
     const toMember = (doc: QueryDocument, fallbackRole: string): DocumentFields => {
@@ -501,22 +534,34 @@ const LibraryService = {
         throw new Error("This fine has been waived and cannot accept payments.");
       }
 
-      const totalPaise = toPaise(Number(fData.amount || 0));
+      const totalPaise = Number.isInteger(fData.amountPaise) && Number(fData.amountPaise) > 0
+        ? Number(fData.amountPaise)
+        : toPaise(Number(fData.amount || 0));
       if (!Number.isFinite(totalPaise) || totalPaise <= 0) {
         throw new Error("Invalid fine amount on record.");
       }
-      const alreadyPaidPaise = toPaise(Number(fData.amountPaid || 0));
-      const remainingBeforePaise = Math.max(0, totalPaise - alreadyPaidPaise);
+      const rawPaid = fData.amountPaid !== undefined ? fData.amountPaid : fData.paidAmount;
+      const alreadyPaidPaise = Number.isInteger(fData.paidPaise) && Number(fData.paidPaise) >= 0
+        ? Math.min(totalPaise, Number(fData.paidPaise))
+        : Math.max(0, Math.min(totalPaise, toPaise(Number(rawPaid || 0))));
+      const remainingBeforePaise = Number.isInteger(fData.remainingPaise) && Number(fData.remainingPaise) >= 0
+        ? Math.min(totalPaise, Number(fData.remainingPaise))
+        : (fData.remainingBalance !== undefined && fData.remainingBalance !== null && fData.remainingBalance !== '' && Number.isFinite(Number(fData.remainingBalance))
+          ? Math.max(0, Math.min(totalPaise, toPaise(Number(fData.remainingBalance))))
+          : Math.max(0, totalPaise - alreadyPaidPaise));
       if (remainingBeforePaise <= 0) {
         throw new Error("This fine has already been paid. Duplicate payment prevented.");
       }
 
       const payPaise = requestedAmount !== null ? toPaise(requestedAmount) : remainingBeforePaise;
+      if (payPaise <= 0) {
+        throw new Error("Payment amount must be greater than zero.");
+      }
       if (payPaise > remainingBeforePaise) {
         throw new Error(`Payment amount (₹${fromPaise(payPaise)}) exceeds remaining balance (₹${fromPaise(remainingBeforePaise)}).`);
       }
 
-      const newPaidPaise = alreadyPaidPaise + payPaise;
+      const newPaidPaise = Math.min(totalPaise, alreadyPaidPaise + payPaise);
       const newRemainingPaise = remainingBeforePaise - payPaise;
       const newStatus = newRemainingPaise === 0 ? 'PAID' : 'PARTIAL';
 
@@ -539,7 +584,9 @@ const LibraryService = {
       const updatePayload: DocumentFields = {
         status: newStatus,
         amountPaid: fromPaise(newPaidPaise),
+        paidPaise: newPaidPaise,
         remainingBalance: fromPaise(newRemainingPaise),
+        remainingPaise: newRemainingPaise,
         paymentMethod: method,
         paymentReference: paymentRef,
         receiptNo,
@@ -615,9 +662,19 @@ const LibraryService = {
       if (curStatus === 'PAID') throw new Error("Paid fines cannot be waived.");
       if (curStatus === 'WAIVED') throw new Error("This fine is already waived.");
 
-      const totalPaise = Math.round(Number(fData.amount || 0) * 100);
-      const paidPaise = Math.round(Number(fData.amountPaid || 0) * 100);
-      const waivedAmount = Math.max(0, totalPaise - paidPaise) / 100;
+      const totalPaise = Number.isInteger(fData.amountPaise) && Number(fData.amountPaise) >= 0
+        ? Number(fData.amountPaise)
+        : Math.round(Number(fData.amount || 0) * 100);
+      const rawPaid = fData.amountPaid !== undefined ? fData.amountPaid : fData.paidAmount;
+      const paidPaise = Number.isInteger(fData.paidPaise) && Number(fData.paidPaise) >= 0
+        ? Math.min(totalPaise, Number(fData.paidPaise))
+        : Math.max(0, Math.min(totalPaise, Math.round(Number(rawPaid || 0) * 100)));
+      const waivedPaise = Number.isInteger(fData.remainingPaise) && Number(fData.remainingPaise) >= 0
+        ? Math.min(totalPaise, Number(fData.remainingPaise))
+        : (fData.remainingBalance !== undefined && fData.remainingBalance !== null && fData.remainingBalance !== '' && Number.isFinite(Number(fData.remainingBalance))
+          ? Math.max(0, Math.min(totalPaise, Math.round(Number(fData.remainingBalance) * 100)))
+          : Math.max(0, totalPaise - paidPaise));
+      const waivedAmount = waivedPaise / 100;
       const nowIso = new Date().toISOString();
       const existingAdj = Array.isArray(fData.adjustments) ? fData.adjustments : [];
       const adjEntry: DocumentFields = {
@@ -631,6 +688,7 @@ const LibraryService = {
       const patch: DocumentFields = {
         status: 'WAIVED',
         remainingBalance: 0,
+        remainingPaise: 0,
         waivedAmount,
         waiverReason: cleanReason,
         waivedBy,
@@ -739,19 +797,57 @@ const LibraryService = {
     });
 
     let pendingFinesCount = 0;
-    let pendingFinesTotal = 0;
+    let pendingFinesPaise = 0;
     let collectedFinesCount = 0;
-    let collectedFinesTotal = 0;
+    let collectedFinesPaise = 0;
+    let waivedFinesCount = 0;
+    let waivedFinesPaise = 0;
+    const toReportPaise = (v: unknown) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.round(n * 100) : 0;
+    };
     fines.forEach(f => {
-      const amt = Number(f.amount || 0);
-      if (String(f.status || '').toUpperCase() === 'PAID') {
+      const st = String(f.status || 'PENDING').toUpperCase();
+      const totalP = Number.isInteger(f.amountPaise) && Number(f.amountPaise) >= 0 ? Number(f.amountPaise) : Math.max(0, toReportPaise(f.amount || 0));
+      const paidRaw = f.amountPaid !== undefined ? f.amountPaid : f.paidAmount;
+      const paidP = Number.isInteger(f.paidPaise) && Number(f.paidPaise) >= 0
+        ? Math.min(totalP, Number(f.paidPaise))
+        : (st === 'PAID' && paidRaw === undefined ? totalP : Math.max(0, Math.min(totalP, toReportPaise(paidRaw || 0))));
+      const remP = (st === 'PAID' || st === 'WAIVED')
+        ? 0
+        : (Number.isInteger(f.remainingPaise) && Number(f.remainingPaise) >= 0
+          ? Math.min(totalP, Number(f.remainingPaise))
+          : (f.remainingBalance !== undefined && f.remainingBalance !== null && f.remainingBalance !== '' && Number.isFinite(Number(f.remainingBalance))
+            ? Math.max(0, Math.min(totalP, toReportPaise(f.remainingBalance)))
+            : Math.max(0, totalP - paidP)));
+      if (st === 'PAID') {
         collectedFinesCount++;
-        collectedFinesTotal += Number(f.amountPaid || amt);
-      } else {
+        collectedFinesPaise += paidP;
+      } else if (st === 'PARTIAL') {
+        if (paidP > 0) {
+          collectedFinesCount++;
+          collectedFinesPaise += paidP;
+        }
+        if (remP > 0) {
+          pendingFinesCount++;
+          pendingFinesPaise += remP;
+        }
+      } else if (st === 'WAIVED') {
+        waivedFinesCount++;
+        if (paidP > 0) {
+          collectedFinesCount++;
+          collectedFinesPaise += paidP;
+        }
+        const waivedP = f.waivedAmount !== undefined ? Math.max(0, toReportPaise(f.waivedAmount)) : Math.max(0, totalP - paidP);
+        waivedFinesPaise += waivedP;
+      } else if (remP > 0) {
         pendingFinesCount++;
-        pendingFinesTotal += amt;
+        pendingFinesPaise += remP;
       }
     });
+    const pendingFinesTotal = Math.round(pendingFinesPaise) / 100;
+    const collectedFinesTotal = Math.round(collectedFinesPaise) / 100;
+    const waivedFinesTotal = Math.round(waivedFinesPaise) / 100;
 
     const reservationsByStatus: Record<string, number> = { PENDING: 0, READY: 0, FULFILLED: 0, CANCELLED: 0 };
     reservations.forEach(r => {
@@ -771,9 +867,11 @@ const LibraryService = {
         overdueLoans,
         returnedLoans,
         pendingFinesCount,
-        pendingFinesTotal: Math.round(pendingFinesTotal * 100) / 100,
+        pendingFinesTotal,
         collectedFinesCount,
-        collectedFinesTotal: Math.round(collectedFinesTotal * 100) / 100,
+        collectedFinesTotal,
+        waivedFinesCount,
+        waivedFinesTotal,
         reservationsByStatus
       },
       categoryBreakdown: Array.from(categoryMap.values()).toSorted((a, b) => b.totalCopies - a.totalCopies),
@@ -1403,7 +1501,7 @@ const LibraryService = {
       // Parallelize independent collection queries
       const [booksSnap, finesSnap, overdueSnap] = await Promise.all([
         db.collection('libraryBooks').limit(200).get(),
-        db.collection('libraryFines').where('status', '==', 'PENDING').limit(100).get(),
+        db.collection('libraryFines').where('status', 'in', ['PENDING', 'PARTIAL']).limit(200).get(),
         db.collection('libraryTransactions')
           .where('status', 'in', ['ISSUED', 'OVERDUE'])
           .where('dueDate', '<', todayStr)
@@ -1420,10 +1518,27 @@ const LibraryService = {
         stats.issuedCopies   += (data.issuedCopies   || 0);
       });
 
-      // Process Fines Aggregation
+      // Process Fines Aggregation (integer paise; includes PARTIAL remaining balances, respects 0)
+      let pendingPaise = 0;
+      const toDashPaise = (v: unknown) => {
+        const n = Number(v);
+        return Number.isFinite(n) ? Math.round(n * 100) : 0;
+      };
       finesSnap.forEach(doc => {
-        stats.pendingFinesTotal += (doc.data().amount || 0);
+        const f = doc.data();
+        const st = String(f.status || 'PENDING').toUpperCase();
+        if (st !== 'PENDING' && st !== 'PARTIAL') return;
+        const totalP = Number.isInteger(f.amountPaise) && Number(f.amountPaise) >= 0 ? Number(f.amountPaise) : Math.max(0, toDashPaise(f.amount || 0));
+        const paidRaw = f.amountPaid !== undefined ? f.amountPaid : f.paidAmount;
+        const paidP = Number.isInteger(f.paidPaise) && Number(f.paidPaise) >= 0 ? Math.min(totalP, Number(f.paidPaise)) : Math.max(0, Math.min(totalP, toDashPaise(paidRaw || 0)));
+        const remP = Number.isInteger(f.remainingPaise) && Number(f.remainingPaise) >= 0
+          ? Math.min(totalP, Number(f.remainingPaise))
+          : (f.remainingBalance !== undefined && f.remainingBalance !== null && f.remainingBalance !== '' && Number.isFinite(Number(f.remainingBalance))
+            ? Math.max(0, Math.min(totalP, toDashPaise(f.remainingBalance)))
+            : Math.max(0, totalP - paidP));
+        pendingPaise += remP;
       });
+      stats.pendingFinesTotal = Math.round(pendingPaise) / 100;
 
       // Process Overdue Aggregation
       stats.overdueCount = overdueSnap.size || 0;

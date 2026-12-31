@@ -469,6 +469,35 @@ export function createFirestoreRestStore({ projectId, accessToken, fetchImpl = f
     if (!res.ok) throw new Error(`Firestore PATCH ${docPath} failed: HTTP ${res.status}`);
   }
 
+  async function getDocWithMeta(docPath) {
+    const res = await fetchImpl(`${baseUrl}/${docPath}`, { method: 'GET', headers: authHeaders });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`Firestore GET ${docPath} failed: HTTP ${res.status}`);
+    const payload = await res.json();
+    return {
+      id: docPath.split('/').pop(),
+      data: fromFsFields(payload.fields || {}),
+      updateTime: payload.updateTime || null
+    };
+  }
+
+  async function runStructuredQueryWithMeta(structuredQuery) {
+    const res = await fetchImpl(`${baseUrl}:runQuery`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ structuredQuery })
+    });
+    if (!res.ok) throw new Error(`Firestore runQuery failed: HTTP ${res.status}`);
+    const rows = await res.json();
+    return (Array.isArray(rows) ? rows : [])
+      .filter(r => r && r.document)
+      .map(r => ({
+        id: r.document.name.split('/').pop(),
+        data: fromFsFields(r.document.fields || {}),
+        updateTime: r.document.updateTime || null
+      }));
+  }
+
   return {
     getQuiz: (quizId) => getDoc(`quizzes/${quizId}`),
     getQuizAnswerKey: (quizId) => getDoc(`quizAnswerKeys/${quizId}`),
@@ -542,6 +571,78 @@ export function createFirestoreRestStore({ projectId, accessToken, fetchImpl = f
         },
         limit
       }),
+    queryReadyReservations: ({ pageSize = 50, startAfterDocId = null } = {}) => {
+      const q = {
+        from: [{ collectionId: 'libraryReservations' }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: 'status' },
+            op: 'EQUAL',
+            value: toFsValue('READY')
+          }
+        },
+        orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
+        limit: pageSize
+      };
+      if (startAfterDocId) {
+        q.startAt = { values: [{ referenceValue: `${root}/libraryReservations/${startAfterDocId}` }], before: false };
+      }
+      return runStructuredQueryWithMeta(q);
+    },
+    expireReadyReservationAtomic: async ({ reservationId, nowMs = Date.now(), reason = '48-hour collection window elapsed' }) => {
+      const resMeta = await getDocWithMeta(`libraryReservations/${reservationId}`);
+      if (!resMeta) return { outcome: 'skipped_missing' };
+      const rData = resMeta.data || {};
+      if (String(rData.status || '').toUpperCase() !== 'READY') {
+        return { outcome: 'skipped_status' };
+      }
+      const rawExp = rData.readyExpiresAt;
+      const expMs = (typeof rawExp === 'number' && Number.isFinite(rawExp))
+        ? rawExp
+        : (typeof rawExp === 'string' && rawExp.trim() ? Date.parse(rawExp) : NaN);
+      if (!Number.isFinite(expMs)) return { outcome: 'skipped_malformed' };
+      if (nowMs < expMs) return { outcome: 'skipped_unexpired' };
+
+      const nowIso = new Date(nowMs).toISOString();
+      const writes = [{
+        update: {
+          name: `${root}/libraryReservations/${reservationId}`,
+          ...toFsDoc({
+            status: 'EXPIRED',
+            expiredAt: nowIso,
+            expiryReason: reason,
+            updatedAt: nowIso
+          })
+        },
+        updateMask: { fieldPaths: ['status', 'expiredAt', 'expiryReason', 'updatedAt'] },
+        currentDocument: resMeta.updateTime ? { updateTime: resMeta.updateTime } : { exists: true }
+      }];
+
+      const bookId = typeof rData.bookId === 'string' ? rData.bookId.trim() : '';
+      if (bookId) {
+        const bookMeta = await getDocWithMeta(`libraryBooks/${bookId}`);
+        if (bookMeta) {
+          const curReserved = Number(bookMeta.data.reservedCopies || 0);
+          const nextReserved = Number.isFinite(curReserved) ? Math.max(0, curReserved - 1) : 0;
+          writes.push({
+            update: {
+              name: `${root}/libraryBooks/${bookId}`,
+              ...toFsDoc({ reservedCopies: nextReserved, updatedAt: nowIso })
+            },
+            updateMask: { fieldPaths: ['reservedCopies', 'updatedAt'] },
+            currentDocument: bookMeta.updateTime ? { updateTime: bookMeta.updateTime } : { exists: true }
+          });
+        }
+      }
+
+      const res = await commitWrites(writes);
+      if (res.ok) return { outcome: 'expired' };
+      const errText = typeof res.data === 'string' ? res.data : JSON.stringify(res.data || '');
+      if (res.status === 409 || /FAILED_PRECONDITION|ABORTED|ALREADY_EXISTS/i.test(errText)) {
+        return { outcome: 'conflict' };
+      }
+      throw new Error(`expireReadyReservationAtomic failed: HTTP ${res.status}`);
+    },
     updateNotificationPushStatus: (notifId, patch) => patchFields(`notifications/${notifId}`, patch),
     cancelRemindersForStudentQuiz: (quizId, uid, nowIso) =>
       patchFields(`quizReminderStates/${quizId}_${uid}`, {
@@ -1435,6 +1536,117 @@ export async function processLibraryReturnReminders({ store, nowMs = Date.now(),
  * Grades valid pre-deadline SUBMITTED_PENDING_GRADE submissions even after deadline,
  * while strictly preserving the original authoritative submittedAt timestamp.
  */
+/**
+ * Server-compatible, bounded, deterministically paginated, atomic & idempotent
+ * reconciliation of expired 48-hour READY library reservations (P64A-011).
+ * Never imports client services; isolates malformed docs so queues cannot starve.
+ */
+export async function reconcileExpiredReservations({
+  store,
+  nowMs = Date.now(),
+  pageSize = 50,
+  maxPages = 10,
+  maxRetries = 3
+}) {
+  const safePageSize = Math.max(1, Math.min(100, Math.floor(Number(pageSize) || 50)));
+  const safeMaxPages = Math.max(1, Math.min(20, Math.floor(Number(maxPages) || 10)));
+  const safeRetries = Math.max(1, Math.min(5, Math.floor(Number(maxRetries) || 3)));
+  const stats = {
+    scanned: 0,
+    expired: 0,
+    skippedUnexpired: 0,
+    skippedMalformed: 0,
+    skippedConflict: 0,
+    failed: 0,
+    pagesScanned: 0,
+    truncated: false
+  };
+  if (!store || typeof store.queryReadyReservations !== 'function' || typeof store.expireReadyReservationAtomic !== 'function') {
+    return stats;
+  }
+
+  let cursorId = null;
+  for (let page = 0; page < safeMaxPages; page++) {
+    const rows = await store.queryReadyReservations({ pageSize: safePageSize, startAfterDocId: cursorId });
+    stats.pagesScanned++;
+    if (!Array.isArray(rows) || rows.length === 0) break;
+
+    for (const row of rows) {
+      stats.scanned++;
+      const resId = row && (row.id || '');
+      const data = row && row.data ? row.data : row;
+      if (!resId || !data || typeof data !== 'object') {
+        stats.skippedMalformed++;
+        continue;
+      }
+      const status = String(data.status || '').toUpperCase();
+      if (status !== 'READY') continue;
+
+      const rawExp = data.readyExpiresAt;
+      const expMs = (typeof rawExp === 'number' && Number.isFinite(rawExp))
+        ? rawExp
+        : (typeof rawExp === 'string' && rawExp.trim() ? Date.parse(rawExp) : NaN);
+      if (!Number.isFinite(expMs)) {
+        stats.skippedMalformed++;
+        continue;
+      }
+      if (nowMs < expMs) {
+        stats.skippedUnexpired++;
+        continue;
+      }
+
+      let settled = false;
+      for (let attempt = 0; attempt < safeRetries; attempt++) {
+        try {
+          const outcome = await store.expireReadyReservationAtomic({
+            reservationId: resId,
+            nowMs,
+            reason: '48-hour collection window elapsed'
+          });
+          const code = outcome && outcome.outcome ? outcome.outcome : 'failed';
+          if (code === 'expired') {
+            stats.expired++;
+            settled = true;
+            break;
+          }
+          if (code === 'skipped_unexpired') {
+            stats.skippedUnexpired++;
+            settled = true;
+            break;
+          }
+          if (code === 'skipped_malformed') {
+            stats.skippedMalformed++;
+            settled = true;
+            break;
+          }
+          if (code === 'skipped_status' || code === 'skipped_missing') {
+            settled = true;
+            break;
+          }
+          if (code !== 'conflict') {
+            stats.failed++;
+            settled = true;
+            break;
+          }
+        } catch (err) {
+          console.warn('[CampusOne Scheduler] Reservation expiry error:', err && err.message ? err.message : 'unknown');
+          stats.failed++;
+          settled = true;
+          break;
+        }
+      }
+      if (!settled) stats.skippedConflict++;
+    }
+
+    if (rows.length < safePageSize) break;
+    cursorId = rows[rows.length - 1].id || null;
+    if (!cursorId) break;
+    if (page === safeMaxPages - 1) stats.truncated = true;
+  }
+
+  return stats;
+}
+
 export async function processPendingSubmissions({ store, nowMs = Date.now(), pageSize = 50 }) {
   const stats = { scanned: 0, graded: 0, errored: 0, rejectedLate: 0 };
   const pending = await store.queryPendingSubmissions({ pageSize });
@@ -2211,19 +2423,23 @@ export default {
 
     if (cron === '30 18 * * *') {
       const istDate = getIstDateKey(nowMs);
-      const libStats = await processLibraryReturnReminders({ store, nowMs });
-      console.log(`[CampusOne Scheduler] Daily 00:00 IST (${istDate}) library reminders:`, JSON.stringify(libStats));
+      const [libStats, reservationExpiryStats] = await Promise.all([
+        processLibraryReturnReminders({ store, nowMs }),
+        reconcileExpiredReservations({ store, nowMs })
+      ]);
+      console.log(`[CampusOne Scheduler] Daily 00:00 IST (${istDate}) library maintenance:`, JSON.stringify({ libStats, reservationExpiryStats }));
       // Automatic semester promotion remains ON HOLD pending official ATKT/backlog policy.
       return;
     }
 
-    const [reminderStats, pushStats, recoveryStats, expiredAttemptStats] = await Promise.all([
+    const [reminderStats, pushStats, recoveryStats, expiredAttemptStats, reservationExpiryStats] = await Promise.all([
       processQuizDeadlineReminders({ store, fcmSender: null, nowMs }), // Decoupled batched in-app creation
       processQueuedQuizPushes({ store, fcmSender, nowMs }),             // Resumable FCM HTTP v1 queue
       processPendingSubmissions({ store, nowMs }),
-      finalizeExpiredQuizAttempts({ store, nowMs })                     // Auto-finalize expired saved drafts
+      finalizeExpiredQuizAttempts({ store, nowMs }),                    // Auto-finalize expired saved drafts
+      reconcileExpiredReservations({ store, nowMs })                    // Reconcile expired 48h READY library holds
     ]);
-    console.log('[CampusOne Scheduler] Quiz cycle complete:', JSON.stringify({ reminderStats, pushStats, recoveryStats, expiredAttemptStats }));
+    console.log('[CampusOne Scheduler] Cycle complete:', JSON.stringify({ reminderStats, pushStats, recoveryStats, expiredAttemptStats, reservationExpiryStats }));
   },
 
   async fetch(request, env) {

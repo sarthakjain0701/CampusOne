@@ -354,12 +354,32 @@ const adminService = {
   async getAdmins() {
     const db = await this._ensureDb();
     try {
-      const snapshot = await db.collection('admins').get();
+      const baseCol = db.collection('admins');
+      const docIdField = (window.firebase && window.firebase.firestore && window.firebase.firestore.FieldPath && typeof window.firebase.firestore.FieldPath.documentId === 'function')
+        ? window.firebase.firestore.FieldPath.documentId()
+        : '__name__';
+      const supportsCursor = typeof baseCol.orderBy === 'function' && typeof baseCol.startAfter === 'function' && typeof baseCol.limit === 'function';
+      const pageSize = 200;
+      const maxPages = 20;
       const admins: DocumentFields[] = [];
-      snapshot.forEach(doc => {
-        admins.push({ id: doc.id, email: doc.id, ...doc.data() });
-      });
-      return admins;
+      let lastDoc: QueryDocument | null = null;
+      for (let page = 0; page < maxPages; page++) {
+        let query: CompatQuery = baseCol;
+        if (supportsCursor) {
+          query = query.orderBy(docIdField);
+          if (lastDoc) query = query.startAfter(lastDoc);
+          query = query.limit(pageSize);
+        }
+        const snapshot = await query.get();
+        const docs: QueryDocument[] = [];
+        snapshot.forEach(doc => docs.push(doc));
+        docs.forEach(doc => admins.push({ id: doc.id, email: doc.id, ...doc.data() }));
+        if (!supportsCursor || docs.length < pageSize) {
+          return admins;
+        }
+        lastDoc = docs[docs.length - 1];
+      }
+      throw new Error("Administrator dataset exceeded safe pagination cap.");
     } catch (err) {
       console.error("Failed to fetch admins from Firestore", err);
       throw new Error("Unable to load administrator records. Please try again.");

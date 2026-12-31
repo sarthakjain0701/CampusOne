@@ -8,10 +8,31 @@ function escapeCsvCell(value: unknown) {
   return `"${safe.replace(/"/g, '""')}"`
 }
 
+function finePaiseSummary(f: DocumentFields) {
+  const toP = (v: unknown) => {
+    const n = Number(v)
+    return Number.isFinite(n) ? Math.round(n * 100) : 0
+  }
+  const status = String(f.status || 'PENDING').toUpperCase()
+  const totalPaise = Number.isInteger(f.amountPaise) && Number(f.amountPaise) >= 0 ? Number(f.amountPaise) : Math.max(0, toP(f.amount || 0))
+  const paidRaw = f.amountPaid !== undefined ? f.amountPaid : f.paidAmount
+  const paidPaise = Number.isInteger(f.paidPaise) && Number(f.paidPaise) >= 0
+    ? Math.min(totalPaise, Number(f.paidPaise))
+    : (status === 'PAID' && paidRaw === undefined ? totalPaise : Math.max(0, Math.min(totalPaise, toP(paidRaw || 0))))
+  const remainingPaise = (status === 'PAID' || status === 'WAIVED')
+    ? 0
+    : (Number.isInteger(f.remainingPaise) && Number(f.remainingPaise) >= 0
+      ? Math.min(totalPaise, Number(f.remainingPaise))
+      : (f.remainingBalance !== undefined && f.remainingBalance !== null && f.remainingBalance !== '' && Number.isFinite(Number(f.remainingBalance))
+        ? Math.max(0, Math.min(totalPaise, toP(f.remainingBalance)))
+        : Math.max(0, totalPaise - paidPaise)))
+  return { status, total: totalPaise / 100, paid: paidPaise / 100, remaining: remainingPaise / 100 }
+}
+
 function downloadCsv(filename: string, headers: string[], rows: unknown[][]) {
   const lines = [headers.map(escapeCsvCell).join(',')]
   rows.forEach(r => lines.push(r.map(escapeCsvCell).join(',')))
-  const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' })
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
@@ -81,11 +102,14 @@ function createPage({ refresh }: PageActions) {
       if (!this.report) return
       downloadCsv(
         `campusone-library-fines-${new Date().toISOString().slice(0, 10)}.csv`,
-        ['Fine ID', 'Member', 'Book Title', 'Amount (INR)', 'Status', 'Payment Method', 'Receipt No', 'Paid At', 'Created At'],
-        this.report.fines.map(f => [
-          f.id, f.memberEmail || f.userId, f.bookTitle, f.amount || 0, f.status,
-          f.paymentMethod || '', f.receiptNo || '', f.paidAt || '', f.createdAt || ''
-        ])
+        ['Fine ID', 'Member', 'Book Title', 'Amount (INR)', 'Paid (INR)', 'Remaining (INR)', 'Status', 'Payment Method', 'Receipt No', 'Paid At', 'Created At'],
+        this.report.fines.map(f => {
+          const calc = finePaiseSummary(f)
+          return [
+            f.id, f.memberEmail || f.userId, f.bookTitle, calc.total, calc.paid, calc.remaining, calc.status,
+            f.paymentMethod || '', f.receiptNo || '', f.paidAt || '', f.createdAt || ''
+          ]
+        })
       )
       UIService.showToast('Fines CSV exported.', 'success')
     },
@@ -260,14 +284,20 @@ function createPage({ refresh }: PageActions) {
                   <table className="data-table">
                     <thead><tr><th>Member</th><th>Book</th><th>Amount</th><th>Status</th></tr></thead>
                     <tbody>
-                      {fines.slice(0, 20).map(f => (
-                        <tr key={String(f.id)}>
-                          <td>{String(f.memberEmail || f.userId)}</td>
-                          <td>{String(f.bookTitle || '—')}</td>
-                          <td><strong>₹{Number(f.amount || 0)}</strong></td>
-                          <td><span className={`status-badge ${f.status === 'PAID' ? 'present' : 'danger'}`}>{String(f.status)}</span></td>
-                        </tr>
-                      ))}
+                      {fines.slice(0, 20).map(f => {
+                        const calc = finePaiseSummary(f)
+                        return (
+                          <tr key={String(f.id)}>
+                            <td>{String(f.memberEmail || f.userId)}</td>
+                            <td>{String(f.bookTitle || '—')}</td>
+                            <td>
+                              <strong>₹{calc.total}</strong>
+                              {calc.status === 'PARTIAL' ? <><br /><small style={{ color: '#92400E' }}>Paid ₹{calc.paid} · Due ₹{calc.remaining}</small></> : null}
+                            </td>
+                            <td><span className={`status-badge ${calc.status === 'PAID' ? 'present' : calc.status === 'WAIVED' ? 'active' : calc.status === 'PARTIAL' ? 'warning' : 'danger'}`}>{calc.status}</span></td>
+                          </tr>
+                        )
+                      })}
                     </tbody>
                   </table>
                 </div>

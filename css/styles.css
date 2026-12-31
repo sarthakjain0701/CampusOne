@@ -1042,7 +1042,7 @@ a:hover { color: var(--color-primary-hover); }
   background: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  z-index: 1000; display: none; align-items: center; justify-content: center;
+  z-index: 1100; display: none; align-items: center; justify-content: center;
   padding: 1rem;
 }
 .modal-backdrop.active { display: flex; animation: fadeIn 0.2s ease-out; }

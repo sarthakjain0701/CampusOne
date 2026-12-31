@@ -96,8 +96,18 @@ const facultyService = {
     this.stopListening();
     try {
       const db = await this._ensureDb();
-      this._unsubscribe = db.collection(this._collection()).onSnapshot(snapshot => {
+      const docIdField = (window.firebase && window.firebase.firestore && window.firebase.firestore.FieldPath && typeof window.firebase.firestore.FieldPath.documentId === 'function')
+        ? window.firebase.firestore.FieldPath.documentId()
+        : '__name__';
+      const col = db.collection(this._collection());
+      const listenerQuery = (typeof col.orderBy === 'function' && typeof col.limit === 'function')
+        ? col.orderBy(docIdField).limit(300)
+        : (typeof col.limit === 'function' ? col.limit(300) : col);
+      this._unsubscribe = listenerQuery.onSnapshot(snapshot => {
         const facultyList = snapshot.docs.map((doc): DocumentFields => ({ id: doc.id, email: doc.id, ...doc.data() }));
+        if (snapshot.docs.length >= 300) {
+          console.warn('[facultyService] Realtime faculty listener hit bound of 300 records; use paginated fetch for full roster.');
+        }
         callback(facultyList);
       }, err => console.error("Faculty snapshot listener error:", err));
       return this._unsubscribe;

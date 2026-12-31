@@ -65,7 +65,11 @@ const correctedServices = new Set([
   'js/services/cloudFunctionsService.js',
   'js/services/attendanceService.js',
   'js/services/reportService.js',
-  'js/services/timetableService.js'
+  'js/services/timetableService.js',
+  'js/services/facultyService.js',
+  'js/services/adminService.js',
+  'js/services/bulkImportValidationService.js',
+  'js/services/laboratoryService.js'
 ])
 const verifiedCorrected = []
 for (const file of files) {
@@ -115,6 +119,18 @@ for (const file of files) {
       assert.doesNotMatch(codeOnly, /\bDataStore\.get\b/)
     } else if (file === 'js/services/timetableService.js') {
       assert.match(distSource, /f\.uid === t\.facultyId/)
+    } else if (file === 'js/services/facultyService.js') {
+      assert.match(distSource, /limit\(300\)/)
+      assert.match(distSource, /listenerQuery\.onSnapshot/)
+    } else if (file === 'js/services/adminService.js') {
+      assert.match(distSource, /startAfter\(lastDoc\)/)
+      assert.match(distSource, /safe pagination cap/)
+    } else if (file === 'js/services/bulkImportValidationService.js') {
+      assert.match(distSource, /fetchAllPaged/)
+      assert.match(distSource, /startAfter\(lastDoc\)/)
+    } else if (file === 'js/services/laboratoryService.js') {
+      assert.match(distSource, /startAfter\(lastDoc\)/)
+      assert.match(distSource, /equipment pagination|Equipment pagination/)
     }
     verifiedCorrected.push(file)
     continue

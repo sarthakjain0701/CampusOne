@@ -1,5 +1,6 @@
 import { useRef, useState, type SyntheticEvent } from 'react'
 import { Icon, logoFallback as fallback } from './ui/Icon'
+import { openReactModal } from './ui/Overlays'
 
 function showFailure(error: unknown) {
   UIService.showToast(error instanceof Error ? error.message : String(error), 'danger')
@@ -12,20 +13,62 @@ export function LoginView() {
   const [visible, setVisible] = useState(false)
   const [status, setStatus] = useState<'ready' | 'pending' | 'failed'>('ready')
 
-  async function reset(event: SyntheticEvent) {
+  function reset(event: SyntheticEvent) {
     event.preventDefault()
-    const address = prompt('Please enter your official @poornima.org email address to reset your password:')
-    if (!address) return
-    try {
+    let submitting = false
+    const handleResetSubmit = async () => {
+      if (submitting) return
+      const input = document.getElementById('reset-password-email') as HTMLInputElement | null
+      const address = String(input?.value || '').trim().toLowerCase()
+      if (!address) {
+        UIService.showToast('Please enter your official @poornima.org email address.', 'warning')
+        input?.focus()
+        return
+      }
+      if (!/^[^\s@]+@poornima\.org$/i.test(address)) {
+        UIService.showToast('Password reset is restricted to official @poornima.org email addresses.', 'danger')
+        input?.focus()
+        return
+      }
       if (!window.authService?.resetPassword) {
         UIService.showToast('Auth service is not available.', 'danger')
         return
       }
-      await authService.resetPassword(address)
-      UIService.showToast('Password reset email sent! Check your inbox.', 'success')
-    } catch (error) {
-      showFailure(error)
+      submitting = true
+      try {
+        await authService.resetPassword(address)
+        UIService.closeModal()
+        UIService.showToast('Password reset email sent! Check your inbox.', 'success')
+      } catch (error) {
+        showFailure(error)
+      } finally {
+        submitting = false
+      }
     }
+    openReactModal(
+      'Reset Password',
+      <form id="reset-password-form" onSubmit={e => { e.preventDefault(); void handleResetSubmit() }}>
+        <p style={{fontSize: '0.9rem', color: 'var(--text-secondary)', marginTop: 0, marginBottom: '0.85rem'}}>
+          Enter your official <strong>@poornima.org</strong> email address to receive a password reset link.
+        </p>
+        <div className="form-group" style={{marginBottom: 0}}>
+          <label htmlFor="reset-password-email" className="form-label">Official Email Address</label>
+          <input
+            id="reset-password-email"
+            type="email"
+            className="form-control"
+            placeholder="name@poornima.org"
+            defaultValue={email.current?.value.trim() || ''}
+            autoComplete="email"
+            required
+          />
+        </div>
+      </form>,
+      [
+        { text: 'Cancel', className: 'btn-secondary', onClick: () => UIService.closeModal() },
+        { text: 'Send Reset Link', className: 'btn-primary', onClick: () => { void handleResetSubmit() } }
+      ]
+    )
   }
 
   async function submit(event: SyntheticEvent<HTMLFormElement>) {

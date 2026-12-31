@@ -18,10 +18,33 @@ class FirebaseExamResultRepository extends ExamResultRepository {
   }
 
   async getAll() {
-    // A failed lookup cannot establish that a new result is unique.
+    // A failed or incomplete lookup cannot establish that a new result is unique.
     if (!this.db) throw new Error("Result database unavailable.");
-    const snap = await this.db.collection('examResults').get();
-    return snap.docs.map((d): DocumentFields => ({ ...d.data(), id: d.id }));
+    const baseCol = this.db.collection('examResults');
+    const docIdField = (window.firebase && window.firebase.firestore && window.firebase.firestore.FieldPath && typeof window.firebase.firestore.FieldPath.documentId === 'function')
+      ? window.firebase.firestore.FieldPath.documentId()
+      : '__name__';
+    const supportsCursor = typeof baseCol.orderBy === 'function' && typeof baseCol.startAfter === 'function' && typeof baseCol.limit === 'function';
+    const pageSize = 250;
+    const maxPages = 40;
+    const results: DocumentFields[] = [];
+    let lastDoc: QueryDocument | null = null;
+    for (let page = 0; page < maxPages; page++) {
+      let query: CompatQuery = baseCol;
+      if (supportsCursor) {
+        query = query.orderBy(docIdField);
+        if (lastDoc) query = query.startAfter(lastDoc);
+        query = query.limit(pageSize);
+      }
+      const snap = await query.get();
+      const docs = (snap && Array.isArray(snap.docs)) ? snap.docs : [];
+      docs.forEach(d => results.push({ ...d.data(), id: d.id }));
+      if (!supportsCursor || docs.length < pageSize) {
+        return results;
+      }
+      lastDoc = docs[docs.length - 1];
+    }
+    throw new Error("Result dataset exceeded safe pagination cap. Cannot guarantee uniqueness.");
   }
 
   async getById(id: string): Promise<DocumentFields | null> {

@@ -42,6 +42,7 @@ const TimetableService = {
         type: 'INFO',
         priority: 'MEDIUM',
         category: 'TIMETABLE_CHANGE',
+        ...(data.subjectId ? { subjectId: data.subjectId } : {}),
         relatedModule: 'timetable'
       }).catch(() => {});
     }
@@ -62,6 +63,7 @@ const TimetableService = {
         type: 'INFO',
         priority: 'MEDIUM',
         category: 'TIMETABLE_CHANGE',
+        ...(data.subjectId ? { subjectId: data.subjectId } : {}),
         relatedModule: 'timetable'
       }).catch(() => {});
     }

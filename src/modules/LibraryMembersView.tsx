@@ -148,14 +148,23 @@ function createPage({ refresh, showDialog, closeDialog }: PageActions) {
                       <table className="data-table">
                         <thead><tr><th>Book</th><th>Amount</th><th>Status</th><th>Receipt</th></tr></thead>
                         <tbody>
-                          {h.fines.map(f => (
-                            <tr key={String(f.id)}>
-                              <td>{String(f.bookTitle || '—')}</td>
-                              <td><strong>₹{Number(f.amount || 0)}</strong></td>
-                              <td><span className={`status-badge ${f.status === 'PAID' ? 'present' : 'danger'}`}>{String(f.status)}</span></td>
-                              <td>{String(f.receiptNo || '—')}</td>
-                            </tr>
-                          ))}
+                          {h.fines.map(f => {
+                            const st = String(f.status || 'PENDING').toUpperCase()
+                            const totalP = Number.isInteger(f.amountPaise) && Number(f.amountPaise) >= 0 ? Number(f.amountPaise) : Math.round(Number(f.amount || 0) * 100)
+                            const paidP = Number.isInteger(f.paidPaise) && Number(f.paidPaise) >= 0 ? Math.min(totalP, Number(f.paidPaise)) : Math.max(0, Math.min(totalP, Math.round(Number(f.amountPaid ?? f.paidAmount ?? 0) * 100)))
+                            const remP = (st === 'PAID' || st === 'WAIVED') ? 0 : (Number.isInteger(f.remainingPaise) && Number(f.remainingPaise) >= 0 ? Math.min(totalP, Number(f.remainingPaise)) : (f.remainingBalance !== undefined && f.remainingBalance !== null && f.remainingBalance !== '' ? Math.max(0, Math.min(totalP, Math.round(Number(f.remainingBalance) * 100))) : Math.max(0, totalP - paidP)))
+                            return (
+                              <tr key={String(f.id)}>
+                                <td>{String(f.bookTitle || '—')}</td>
+                                <td>
+                                  <strong>₹{totalP / 100}</strong>
+                                  {st === 'PARTIAL' ? <><br /><small style={{ color: '#92400E' }}>Due ₹{remP / 100}</small></> : null}
+                                </td>
+                                <td><span className={`status-badge ${st === 'PAID' ? 'present' : st === 'WAIVED' ? 'active' : st === 'PARTIAL' ? 'warning' : 'danger'}`}>{st}</span></td>
+                                <td>{String(f.receiptNo || '—')}</td>
+                              </tr>
+                            )
+                          })}
                         </tbody>
                       </table>
                     </div>

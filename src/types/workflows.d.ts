@@ -40,7 +40,7 @@ interface CampusNotification {
   title: string; message: string; recipientId?: string; recipientUid?: string | null
   recipientRole?: string; recipientEmail?: string | null; type?: string; category?: string
   relatedModule?: string; priority?: string; createdAt?: string; conditionActive?: boolean
-  forceOverwrite?: boolean
+  forceOverwrite?: boolean; subjectId?: string
 }
 interface LeaveAttachment {contentType: string; fileName: string; sizeBytes: number; storagePath?: string}
 interface LeaveRequest {

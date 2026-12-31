@@ -7,14 +7,20 @@ declare const uiService:typeof UIService|undefined
 export function AdminLabReportsView(){
   const {reports,loading,selectedReport,visible,viewDetails,closeModal,active}=useLabReports()
   const updating=useRef(false)
-  async function updateStatus(newStatus:string){
+  function updateStatus(newStatus:string){
     if (updating.current || !selectedReport) return;
-    
-    if (!confirm(`Are you sure you want to change the status to ${newStatus}?`)) return;
+    UIService.showConfirm(
+      'Confirm Status Change',
+      `Are you sure you want to change the status to ${newStatus}?`,
+      () => { void performStatusUpdate(newStatus) }
+    );
+  }
+  async function performStatusUpdate(newStatus:string){
+    if (updating.current || !selectedReport) return;
 
     updating.current = true;
     const user=authService.getCurrentUser()
-    if(!user)return
+    if(!user){ updating.current = false; return }
     
     try {
       await LabProblemService.updateReportStatus(selectedReport.id, newStatus, user.uid, user.role);
@@ -50,7 +56,7 @@ export function AdminLabReportsView(){
       if (typeof uiService !== 'undefined') {
         uiService.showToast((err instanceof Error?err.message:String(err)) || 'Failed to update status.', 'error');
       } else {
-        alert((err instanceof Error?err.message:String(err)) || 'Failed to update status.');
+        UIService.showToast((err instanceof Error?err.message:String(err)) || 'Failed to update status.', 'danger');
       }
     } finally {
       updating.current = false;

@@ -93,11 +93,11 @@ const MasterTimetableService = {
     if (!this.db) throw new Error("Database not available.");
     data.createdAt = new Date().toISOString();
     const docRef = await this.db.collection('timetableExceptions').add(data);
-    this._notifyTimetableChange(`exc-${docRef.id}`, `Schedule update on ${data.date || 'upcoming date'} for section ${data.sectionId || ''}.`).catch(() => {});
+    this._notifyTimetableChange(`exc-${docRef.id}`, `Schedule update on ${data.date || 'upcoming date'} for section ${data.sectionId || ''}.`, data.subjectId || '').catch(() => {});
     return { id: docRef.id, ...data };
   },
 
-  async _notifyTimetableChange(key: string, message: string) {
+  async _notifyTimetableChange(key: string, message: string, subjectId = '') {
     if (!window.notificationService || !window.notificationService.createDeterministicNotification) return;
     const istDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     await window.notificationService.createDeterministicNotification(`tt-change-${key}-${istDate}`, {
@@ -108,6 +108,7 @@ const MasterTimetableService = {
       type: 'INFO',
       priority: 'MEDIUM',
       category: 'TIMETABLE_CHANGE',
+      ...(subjectId ? { subjectId } : {}),
       relatedModule: 'timetable'
     });
   },

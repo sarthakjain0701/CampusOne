@@ -23,21 +23,36 @@ export function SettingsView(){
 
         if (result.status === 'SUCCESS' && result.report) {
           const r = result.report;
-          const details = `
-            Subjects: ${r.subjects.created} created, ${r.subjects.existing} existing, ${r.subjects.errors} errors.\n
-            Classes: ${r.classes.created} created, ${r.classes.existing} existing, ${r.classes.errors} errors.\n
-            Departments: ${r.departments.created} created, ${r.departments.existing} existing, ${r.departments.errors} errors.\n
-            Conflicts: ${r.conflicts.length}
-          `;
-          alert("Migration Completed Successfully!\n" + details);
+          openReactModal(
+            'Migration Completed Successfully',
+            <div style={{fontSize: '0.9rem', lineHeight: '1.6'}}>
+              <p style={{marginTop: 0}}>The Firestore reference data migration finished.</p>
+              <ul style={{paddingLeft: '1.25rem', margin: 0}}>
+                <li><strong>Subjects:</strong> {r.subjects.created} created, {r.subjects.existing} existing, {r.subjects.errors} errors.</li>
+                <li><strong>Classes:</strong> {r.classes.created} created, {r.classes.existing} existing, {r.classes.errors} errors.</li>
+                <li><strong>Departments:</strong> {r.departments.created} created, {r.departments.existing} existing, {r.departments.errors} errors.</li>
+                <li><strong>Conflicts:</strong> {r.conflicts.length}</li>
+              </ul>
+            </div>,
+            [{ text: 'Close', className: 'btn-primary', onClick: () => UIService.closeModal() }]
+          );
           UIService.showToast("Migration completed successfully.", "success");
         } else {
-          alert("Migration Failed:\n" + result.message);
+          openReactModal(
+            'Migration Failed',
+            <p style={{fontSize: '0.9rem', color: 'var(--color-danger)', margin: 0}}>{result.message || 'Migration did not complete.'}</p>,
+            [{ text: 'Close', className: 'btn-primary', onClick: () => UIService.closeModal() }]
+          );
           UIService.showToast("Migration failed.", "danger");
         }
       } catch (e) {
         console.error(e);
-        alert("Migration Error: " + (e instanceof Error ? e.message : String(e)));
+        const msg = e instanceof Error ? e.message : String(e);
+        openReactModal(
+          'Migration Error',
+          <p style={{fontSize: '0.9rem', color: 'var(--color-danger)', margin: 0}}>{msg}</p>,
+          [{ text: 'Close', className: 'btn-primary', onClick: () => UIService.closeModal() }]
+        );
         UIService.showToast("Migration error occurred.", "danger");
       } finally {
         setMigrating(false)

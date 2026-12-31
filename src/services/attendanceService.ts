@@ -295,6 +295,7 @@ const attendanceService = {
           type: 'WARNING',
           priority: 'HIGH',
           category: 'ATTENDANCE_SHORTAGE',
+          subjectId,
           relatedModule: 'attendance-history',
           conditionActive: true
         });
