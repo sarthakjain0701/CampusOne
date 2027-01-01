@@ -249,7 +249,7 @@ export function ProfileView({screen}:{screen:Screen}){
             {roleDetails}
           </div>
 
-          <div style={{marginTop: "2rem", paddingTop: "1.5rem", borderTop: "1px dashed var(--color-border, #E2E8F0)"}}>
+          <div style={{marginTop: "2rem", paddingTop: "1.5rem", borderTop: "1px dashed var(--color-border, #E2E8F0)", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "1rem"}}>
             <div className="info-group" style={{display: "flex", alignItems: "center", gap: "0.75rem"}}>
               <div style={{background: "rgba(16, 185, 129, 0.1)", padding: "0.75rem", borderRadius: "50%", color: "var(--color-success, #10B981)"}}>
                 <Icon name="shield-check" />
@@ -259,6 +259,18 @@ export function ProfileView({screen}:{screen:Screen}){
                 <p style={{color: "var(--color-success, #10B981)", fontSize: "0.95rem"}}>Session Active — Authenticated</p>
               </div>
             </div>
+            {['FACULTY', 'LIBRARIAN', 'LAB_ASSISTANT'].includes(user.role) ? (
+              <button
+                type="button"
+                className="btn-secondary"
+                style={{minHeight: "44px", display: "inline-flex", alignItems: "center", gap: "0.5rem"}}
+                data-action="ProfileView.changePassword"
+                onClick={() => { router.navigateTo('change-password') }}
+              >
+                <Icon name="key-round" style={{width: "16px", height: "16px"}} aria-hidden="true" />
+                <span>Update Password</span>
+              </button>
+            ) : null}
           </div>
         </div>
       </div></>);

@@ -43,13 +43,13 @@
   --workspace-gold: #D4AF37;
   --workspace-surface-tint: #EFF6FF;
   --workspace-background: linear-gradient(135deg, #F8FBFF 0%, #EFF6FF 55%, #E0F2FE 100%);
-  --workspace-sidebar-gradient: linear-gradient(180deg, #071D49 0%, #163A8A 56%, #1D4ED8 100%);
+  --workspace-sidebar-gradient: linear-gradient(180deg, #071D49 0%, #163A8A 52%, #1D4ED8 100%);
   --workspace-card-background: #FFFFFF;
-  --workspace-border: #DCE5F0;
+  --workspace-border: #DCE8F7;
   --workspace-hover: rgba(29, 78, 216, 0.08);
   --workspace-focus-ring: rgba(29, 78, 216, 0.25);
   --workspace-text-primary: #172033;
-  --workspace-text-secondary: #64748B;
+  --workspace-text-secondary: #475569;
   --role-primary: #1D4ED8;
   --role-secondary: #60A5FA;
 }
@@ -63,13 +63,13 @@
   --workspace-gold: #D4AF37;
   --workspace-surface-tint: #F0FDFA;
   --workspace-background: linear-gradient(135deg, #F8FAFC 0%, #F0FDFA 55%, #E0F2FE 100%);
-  --workspace-sidebar-gradient: linear-gradient(180deg, #043B42 0%, #0F766E 58%, #0D9488 100%);
+  --workspace-sidebar-gradient: linear-gradient(180deg, #043B42 0%, #0F766E 55%, #0D9488 100%);
   --workspace-card-background: #FFFFFF;
   --workspace-border: #CCFBF1;
   --workspace-hover: rgba(13, 148, 136, 0.09);
   --workspace-focus-ring: rgba(13, 148, 136, 0.26);
   --workspace-text-primary: #172033;
-  --workspace-text-secondary: #64748B;
+  --workspace-text-secondary: #475569;
   --role-primary: #0F766E;
   --role-secondary: #0D9488;
 }
@@ -87,7 +87,7 @@
   background: var(--workspace-background);
   color: var(--workspace-text-primary);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  transition: background 220ms ease;
+  transition: background-color 200ms var(--ease-out);
 }
 
 #app[data-role="STUDENT"] .stu-body {
@@ -106,9 +106,9 @@
   top: 0;
   z-index: 98;
   min-block-size: 68px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.90) 0%, rgba(248, 251, 255, 0.90) 100%);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.88) 0%, rgba(248, 251, 255, 0.88) 100%);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
   border-bottom: 1px solid var(--workspace-border);
   box-shadow: 0 4px 18px rgba(7, 29, 73, 0.06);
   transition: border-color 200ms ease;
@@ -146,8 +146,8 @@
   display: none;
   align-items: center;
   justify-content: center;
-  min-inline-size: 42px;
-  min-block-size: 42px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
   border-radius: 10px;
   border: 1px solid var(--workspace-border);
   background: #FFFFFF;
@@ -264,8 +264,8 @@
 
 #app[data-role="STUDENT"] .stu-search-input {
   width: 100%;
-  height: 40px;
-  min-height: 40px;
+  height: 44px;
+  min-height: 44px;
   padding: 0 14px 0 40px;
   border-radius: 11px;
   border: 1px solid var(--workspace-border);
@@ -549,7 +549,7 @@
   border-right: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 4px 0 24px rgba(7, 29, 73, 0.12);
   overflow: visible;
-  transition: background 220ms ease, transform 220ms ease;
+  transition: transform 220ms var(--ease-out);
   z-index: 90;
   padding: 0;
 }
@@ -596,7 +596,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 10px;
   border: 0;
   border-radius: 10px;
@@ -681,7 +681,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 8px 10px;
   border: 0;
   border-radius: 10px;
@@ -726,12 +726,12 @@
 
 #app[data-role="STUDENT"] .stu-subnav-list {
   list-style: none;
-  margin: 4px 0 4px 16px;
+  margin: 2px 0 2px 16px;
   padding: 0 0 0 10px;
   border-left: 1px solid rgba(255, 255, 255, 0.22);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
   animation: stuSubnavOpen 180ms ease-out;
 }
 
@@ -748,8 +748,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 33px;
-  padding: 5px 10px;
+  min-height: 44px;
+  padding: 6px 10px;
   border-radius: 9px;
   font-size: 0.81rem;
   font-weight: 500;
@@ -1013,11 +1013,11 @@
   justify-content: space-between;
   gap: 6px;
   padding: 12px 15px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: #FFFFFF;
   border: 1px solid var(--stu-stat-border, var(--workspace-border));
-  box-shadow: 0 4px 14px rgba(7, 29, 73, 0.05);
-  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+  box-shadow: 0 6px 18px rgba(7, 29, 73, 0.06);
+  transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out), border-color 180ms var(--ease-out);
 }
 
 #app[data-role="STUDENT"] .stu-stat-card--sky {
@@ -1106,8 +1106,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  margin-top: 2px;
+  min-height: 44px;
+  margin-top: 0;
   padding: 6px 0;
   border: 0;
   background: transparent;
@@ -1139,9 +1139,9 @@
 #app[data-role="STUDENT"] .stu-panel {
   background: #FFFFFF;
   border: 1px solid var(--workspace-border);
-  border-radius: 14px;
-  padding: 15px 18px;
-  box-shadow: 0 4px 16px rgba(7, 29, 73, 0.05);
+  border-radius: 16px;
+  padding: 16px 20px;
+  box-shadow: 0 6px 18px rgba(7, 29, 73, 0.06);
   min-width: 0;
 }
 
@@ -1177,7 +1177,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 12px;
   border-radius: 9px;
   border: 1px solid var(--workspace-border);
@@ -1383,7 +1383,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 12px;
   border-radius: 10px;
   font-size: 0.8rem;
@@ -1647,7 +1647,7 @@
 }
 
 #app[data-role="STUDENT"] .stu-content-area .btn-primary:not(.ht-wrap *) {
-  min-height: 42px;
+  min-height: 44px;
   border-radius: 10px !important;
   background: var(--workspace-primary) !important;
   border-color: var(--workspace-primary) !important;
@@ -1655,12 +1655,12 @@
 }
 
 #app[data-role="STUDENT"] .stu-content-area .btn-secondary:not(.ht-wrap *) {
-  min-height: 42px;
+  min-height: 44px;
   border-radius: 10px !important;
 }
 
 #app[data-role="STUDENT"] .stu-content-area :is(.btn-sm, .btn-xs) {
-  min-height: 36px;
+  min-height: 44px;
 }
 
 #app[data-role="STUDENT"] .stu-content-area :is(.table-container, .table-responsive):not(.ht-wrap *) {

@@ -87,11 +87,11 @@ function createPage({refresh, showDialog, closeDialog}:PageActions) {
       </div>
 
       <div className="card">
-        <div className="card-header" style={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
-          <h3 className="card-title"><Icon name="library" /> Book Catalog</h3>
+        <div className="card-header" style={{display: "flex", justifyContent: "space-between", alignItems: "center", gap: "1rem", flexWrap: "wrap"}}>
+          <h3 className="card-title" style={{display: "inline-flex", alignItems: "center", gap: "0.5rem", margin: 0}}><Icon name="library" aria-hidden="true" /> <span>Book Catalog</span></h3>
           <div className="search-box">
-            <Icon name="search" />
-            <input type="text" id="library-book-search" className="search-input" placeholder="Search title, author, ISBN..." onKeyUp={event => { this.filterBooks(event.currentTarget.value) }} />
+            <Icon name="search" aria-hidden="true" />
+            <input type="search" id="library-book-search" className="search-input" aria-label="Search books by title, author, or ISBN" placeholder="Search title, author, ISBN..." onKeyUp={event => { this.filterBooks(event.currentTarget.value) }} onChange={event => { this.filterBooks(event.currentTarget.value) }} />
           </div>
         </div>
 
@@ -122,24 +122,24 @@ function createPage({refresh, showDialog, closeDialog}:PageActions) {
                     <td><strong style={{color: b.availableCopies > 0 ? 'var(--color-success)' : 'var(--color-danger)'}}>{b.availableCopies}</strong></td>
                     <td><span className={`status-badge ${b.status === 'ACTIVE' ? 'present' : 'danger'}`}>{b.status}</span></td>
                     <td>
-                      <div style={{display: "flex", gap: "0.35rem", flexWrap: "wrap"}}>
-                        <button className="btn-xs btn-secondary" data-action="LibraryBooksView.openAddCopiesModal" onClick={() => { this.openAddCopiesModal(b.id) }} title="Add Physical Copies">
-                          <Icon name="plus-circle" style={{width: "14px", height: "14px"}} />
+                      <div style={{display: "inline-flex", gap: "0.35rem", flexWrap: "nowrap", alignItems: "center"}}>
+                        <button type="button" className="btn-xs btn-secondary" data-action="LibraryBooksView.openAddCopiesModal" onClick={() => { this.openAddCopiesModal(b.id) }} aria-label="Add physical copies" title="Add Physical Copies">
+                          <Icon name="plus-circle" style={{width: "14px", height: "14px"}} aria-hidden="true" />
                         </button>
-                        <button className="btn-xs btn-secondary" data-action="LibraryBooksView.openEditBookModal" onClick={() => { this.openEditBookModal(b.id) }} title="Edit Book">
-                          <Icon name="edit-2" style={{width: "14px", height: "14px"}} />
+                        <button type="button" className="btn-xs btn-secondary" data-action="LibraryBooksView.openEditBookModal" onClick={() => { this.openEditBookModal(b.id) }} aria-label="Edit book" title="Edit Book">
+                          <Icon name="edit-2" style={{width: "14px", height: "14px"}} aria-hidden="true" />
                         </button>
                         {b.status === 'ARCHIVED' ? (
-                          <button className="btn-xs btn-secondary" data-action="LibraryBooksView.restoreBook" onClick={() => { this.restoreBook(b.id) }} title="Restore Book">
-                            <Icon name="rotate-ccw" style={{width: "14px", height: "14px"}} />
+                          <button type="button" className="btn-xs btn-secondary" data-action="LibraryBooksView.restoreBook" onClick={() => { this.restoreBook(b.id) }} aria-label="Restore book" title="Restore Book">
+                            <Icon name="rotate-ccw" style={{width: "14px", height: "14px"}} aria-hidden="true" />
                           </button>
                         ) : (
-                          <button className="btn-xs btn-secondary" data-action="LibraryBooksView.archiveBook" onClick={() => { this.archiveBook(b.id) }} title="Archive Book">
-                            <Icon name="archive" style={{width: "14px", height: "14px"}} />
+                          <button type="button" className="btn-xs btn-secondary" data-action="LibraryBooksView.archiveBook" onClick={() => { this.archiveBook(b.id) }} aria-label="Archive book" title="Archive Book">
+                            <Icon name="archive" style={{width: "14px", height: "14px"}} aria-hidden="true" />
                           </button>
                         )}
-                        <button className="btn-xs btn-secondary" style={{color: "var(--color-danger)"}} data-action="LibraryBooksView.deleteBook" onClick={() => { this.deleteBook(b.id) }} title="Delete Book">
-                          <Icon name="trash-2" style={{width: "14px", height: "14px"}} />
+                        <button type="button" className="btn-xs btn-secondary" style={{color: "var(--color-danger)"}} data-action="LibraryBooksView.deleteBook" onClick={() => { this.deleteBook(b.id) }} aria-label="Delete book" title="Delete Book">
+                          <Icon name="trash-2" style={{width: "14px", height: "14px"}} aria-hidden="true" />
                         </button>
                       </div>
                     </td>

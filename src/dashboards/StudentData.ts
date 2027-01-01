@@ -451,6 +451,13 @@ export class StudentData extends DashboardData {
   }
 
   async fetchUpcomingExams() {
+    if (this.profileMissing) {
+      this.upcomingExams = [];
+      this.examPeriodCount = null;
+      this.nextExamInfo = null;
+      this.loading.exams = false;
+      return;
+    }
     try {
       const fetchPromise = (async () => {
         if (typeof ExamFormService === 'undefined' || !ExamFormService.getExamPeriods) {

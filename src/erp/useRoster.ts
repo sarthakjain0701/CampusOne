@@ -69,5 +69,5 @@ export function useRoster<C=QueryDocument>(fetchPage:(cursor:C|null,append:boole
     event.stopPropagation()
     setMenu(id)
   }
-  return {rows,setRows,cache,menu,setMenu,drawer,setDrawer,loading,more,hasMore,error,active,load,toggleActionMenu}
+  return {rows,setRows,cache,cursor,menu,setMenu,drawer,setDrawer,loading,more,hasMore,error,active,load,toggleActionMenu}
 }

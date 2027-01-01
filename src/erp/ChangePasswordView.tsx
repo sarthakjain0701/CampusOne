@@ -6,12 +6,18 @@ import { field } from './Catalog'
 export function ChangePasswordView() {
   const pending=useRef(false)
   const [saving,setSaving]=useState(false)
+  const activeSession = authService.getCurrentUser()
+  const isForced = activeSession?.mustChangePassword === true
   async function handleSubmit(event:React.SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     const newPwd = field('new-password');
     const confirmPwd = field('confirm-password');
     if (pending.current) return
 
+    if (!newPwd || newPwd.length < 6) {
+      UIService.showToast("Password must be at least 6 characters long.", "danger");
+      return;
+    }
     if (newPwd !== confirmPwd) {
       UIService.showToast("Passwords do not match.", "danger");
       return;
@@ -67,8 +73,13 @@ export function ChangePasswordView() {
       const targetRoute = currentUser.role === 'LIBRARIAN' ? 'library-dashboard' : 'dashboard';
       router.navigateTo(targetRoute);
     } catch (err) {
-      console.error(err);
-      UIService.showToast((err instanceof Error ? err.message : String(err)) || "Failed to update password.", "danger");
+      const code = (err && typeof err === 'object' && 'code' in err) ? String((err as { code?: unknown }).code || '') : ''
+      if (code === 'auth/requires-recent-login') {
+        UIService.showToast("For security, please sign out and sign back in before changing your password.", "danger");
+      } else {
+        console.error(err);
+        UIService.showToast((err instanceof Error ? err.message : String(err)) || "Failed to update password.", "danger");
+      }
     } finally {
       pending.current=false
       setSaving(false)
@@ -79,9 +90,11 @@ export function ChangePasswordView() {
         <div style={{width: "72px", height: "72px", borderRadius: "50%", background: "#FEF3C7", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "1.5rem", boxShadow: "0 4px 12px rgba(245,158,11,0.2)"}}>
           <Icon name="key" style={{width: "36px", height: "36px", color: "#D97706"}} />
         </div>
-        <h1 style={{fontSize: "1.8rem", fontWeight: "800", color: "var(--color-navy-dark)", margin: "0 0 0.75rem 0"}}>Update Password Required</h1>
+        <h1 style={{fontSize: "1.8rem", fontWeight: "800", color: "var(--color-navy-dark)", margin: "0 0 0.75rem 0"}}>{isForced ? 'Update Password Required' : 'Update Password'}</h1>
         <p style={{color: "#475569", fontSize: "0.95rem", margin: "0 auto 2rem auto", lineHeight: "1.6"}}>
-          For security reasons, you must change your default password before accessing the portal.
+          {isForced
+            ? 'For security reasons, you must change your default password before accessing the portal.'
+            : 'Choose a new password for your CampusOne account. Re-authentication may be required for older sessions.'}
         </p>
 
         <form id="change-pwd-form" data-action="ChangePasswordView.handleSubmit" onSubmit={event => { handleSubmit(event) }} style={{width: "100%", textAlign: "left"}}>
@@ -96,9 +109,16 @@ export function ChangePasswordView() {
             <input type="password" autoComplete="new-password" id="confirm-password" className="form-input" style={{paddingLeft: "1rem"}} required minLength={6} placeholder="Confirm your new password" />
           </div>
 
-          <button type="submit" id="btn-pwd-submit" disabled={saving} className="btn-primary" style={{width: "100%", justifyContent: "center"}}>
-            {saving ? <><Icon name="loader" className="spin" /> UPDATING...</> : <><Icon name="check-circle" /> Save & Continue</>}
-          </button>
+          <div style={{display: "flex", gap: "0.75rem", flexDirection: isForced ? "column" : "row", flexWrap: "wrap"}}>
+            {!isForced ? (
+              <button type="button" id="btn-pwd-cancel" disabled={saving} className="btn-secondary" style={{flex: "1 1 120px", minHeight: "44px", justifyContent: "center"}} onClick={() => { router.navigateTo('profile') }}>
+                Cancel
+              </button>
+            ) : null}
+            <button type="submit" id="btn-pwd-submit" disabled={saving} className="btn-primary" style={{flex: isForced ? "1 1 auto" : "2 1 180px", width: isForced ? "100%" : undefined, minHeight: "44px", justifyContent: "center"}}>
+              {saving ? <><Icon name="loader" className="spin" /> UPDATING...</> : <><Icon name="check-circle" /> {isForced ? 'Save & Continue' : 'Update Password'}</>}
+            </button>
+          </div>
         </form>
       </div></>);
 }

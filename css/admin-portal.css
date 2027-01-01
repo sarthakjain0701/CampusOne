@@ -73,11 +73,11 @@
   position: sticky;
   top: 0;
   z-index: 95;
-  background: linear-gradient(135deg, rgba(7, 29, 73, 0.94) 0%, rgba(22, 58, 138, 0.93) 52%, rgba(29, 78, 216, 0.92) 100%);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: 2px solid rgba(212, 175, 55, 0.78);
-  box-shadow: 0 8px 24px rgba(7, 29, 73, 0.22);
+  background: linear-gradient(135deg, rgba(7, 29, 73, 0.92) 0%, rgba(22, 58, 138, 0.91) 52%, rgba(29, 78, 216, 0.90) 100%);
+  backdrop-filter: blur(12px) saturate(125%);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
+  border-bottom: 1.5px solid rgba(212, 175, 55, 0.78);
+  box-shadow: 0 6px 20px rgba(7, 29, 73, 0.18);
   color: #FFFFFF;
 }
 @supports not (backdrop-filter: blur(1px)) {
@@ -198,7 +198,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-block-size: 40px;
+  min-block-size: 44px;
   padding: 7px 14px;
   border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.28);
@@ -243,7 +243,7 @@
 
 #app[data-role="ADMIN"] .admin-search-input {
   width: 100%;
-  min-block-size: 40px;
+  min-block-size: 44px;
   padding: 8px 14px 8px 40px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.28) !important;
@@ -268,9 +268,9 @@
   position: absolute;
   top: calc(100% + 8px);
   inset-inline: 0;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
   color: var(--admin-ink);
   border-radius: 14px;
   border: 1px solid var(--admin-border);
@@ -453,9 +453,9 @@
   top: calc(100% + 8px);
   width: 248px;
   max-width: 90vw;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
   color: var(--admin-ink);
   border-radius: 14px;
   border: 1px solid var(--admin-border);
@@ -923,11 +923,14 @@
   transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out), border-color 200ms var(--ease-out);
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   #app[data-role="ADMIN"] .admin-action-card-link:hover .admin-action-card {
     transform: translateY(-2px);
-    box-shadow: 0 12px 26px rgba(7, 29, 73, 0.11);
+    box-shadow: 0 10px 24px rgba(7, 29, 73, 0.09);
     border-color: var(--card-accent, #0284C7);
+  }
+  #app[data-role="ADMIN"] .admin-action-card-link:hover .admin-action-arrow {
+    transform: translateX(4px);
   }
 }
 
@@ -954,6 +957,7 @@
 #app[data-role="ADMIN"] .admin-action-count {
   font-size: 0.72rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   color: var(--card-accent, #0369A1);
   background: rgba(255, 255, 255, 0.85);
   border: 1px solid var(--card-border, #BAE6FD);
@@ -993,11 +997,7 @@
 #app[data-role="ADMIN"] .admin-action-arrow {
   width: 18px;
   height: 18px;
-  transition: transform 180ms ease;
-}
-
-#app[data-role="ADMIN"] .admin-action-card-link:hover .admin-action-arrow {
-  transform: translateX(4px);
+  transition: transform 180ms var(--ease-out);
 }
 
 /* 9 Pastel Card Themes */
@@ -1020,7 +1020,7 @@
   --card-icon-bg: rgba(180, 83, 9, 0.13);
 }
 #app[data-role="ADMIN"] .admin-card--mint {
-  --card-bg: linear-gradient(145deg, #ECFDF5 0%, #CCFBF1 100%);
+  --card-bg: linear-gradient(145deg, #F0FDFA 0%, #CCFBF1 100%);
   --card-border: #99F6E4;
   --card-accent: #0F766E;
   --card-icon-bg: rgba(15, 118, 110, 0.13);

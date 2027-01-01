@@ -19,14 +19,14 @@
 }
 .lib-dash-title {
   font-size: 1.85rem;
-  font-weight: 800;
-  color: #1E293B;
+  font-weight: 700;
+  color: var(--text-heading, #071D49);
   margin: 0 0 0.3rem 0;
-  letter-spacing: -0.3px;
+  letter-spacing: -0.025em;
 }
 .lib-dash-subtitle {
   font-size: 0.95rem;
-  color: #64748B;
+  color: var(--text-muted, #475569);
   margin: 0;
 }
 
@@ -147,10 +147,11 @@
   line-height: 1.2;
 }
 .lib-stat-value {
-  font-size: 2.6rem;
-  font-weight: 800;
+  font-size: 2.25rem;
+  font-weight: 700;
   line-height: 1.05;
-  letter-spacing: -1px;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
   margin: 0.1rem 0;
 }
 .lib-stat-meta {
@@ -607,15 +608,15 @@
 
 /* Header Adjustments */
 .app-header {
-  height: 76px;
+  height: 72px;
   padding: 0 2rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: linear-gradient(90deg, #EAF4FF, #F5FAFF);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--glass-border);
+  background: var(--glass-bg-nav);
+  backdrop-filter: var(--glass-blur-nav);
+  -webkit-backdrop-filter: var(--glass-blur-nav);
+  border-bottom: 1px solid var(--border-color);
   position: sticky;
   top: 0;
   z-index: 40;
@@ -710,7 +711,7 @@
    ========================================================================== */
 
 :root {
-  /* Poornima Central Variables */
+  /* Poornima Central Variables (synchronized with styles.css — AA contrast) */
   --poornima-deep-blue: #163A8A;
   --poornima-blue: #2563EB;
   --poornima-sky: #38BDF8;
@@ -718,16 +719,17 @@
   --poornima-gold: #D4A72C;
 
   --text-primary: #172033;
-  --text-secondary: #64748B;
-  --text-muted: #5B6B82;
+  --text-heading: #071D49;
+  --text-secondary: #334155;
+  --text-muted: #475569;
 
   --page-background: #EFF6FF;
   --card-background: #FFFFFF;
   --border-color: #DCE8F7;
 
-  --success: #10B981;
-  --warning: #F59E0B;
-  --danger: #EF4444;
+  --success: #047857;
+  --warning: #92400E;
+  --danger: #B91C1C;
 
   /* Default fallback */
   --role-primary: var(--poornima-blue);
@@ -742,34 +744,34 @@
   --role-primary: #1E40AF;
   --role-secondary: #2563EB;
   --role-accent: #D4A72C;
-  --role-sidebar-bg: linear-gradient(180deg, #071D49 0%, #163A8A 58%, #1E40AF 100%);
+  --role-sidebar-bg: linear-gradient(180deg, #071D49 0%, #163A8A 52%, #1D4ED8 100%);
 }
 
 [data-role="FACULTY"], body.role-faculty {
-  --role-primary: #1D4ED8;
+  --role-primary: #2563EB;
   --role-secondary: #0EA5E9;
   --role-accent: #14B8A6;
-  --role-sidebar-bg: linear-gradient(180deg, #071D49 0%, #163A8A 58%, #1D4ED8 100%);
+  --role-sidebar-bg: linear-gradient(180deg, #071D49 0%, #163A8A 55%, #1D4ED8 100%);
 }
 
 [data-role="STUDENT"], body.role-student {
   --role-primary: #1D4ED8;
-  --role-secondary: #163A8A;
+  --role-secondary: #60A5FA;
   --role-accent: #D4AF37;
 }
 
 [data-role="LIBRARIAN"], body.role-librarian {
   --role-primary: #047857;
-  --role-secondary: #059669;
-  --role-accent: #D4A72C;
-  --role-sidebar-bg: linear-gradient(180deg, #064E3B 0%, #047857 62%, #059669 100%);
+  --role-secondary: #10B981;
+  --role-accent: #2563EB;
+  --role-sidebar-bg: linear-gradient(180deg, #064E3B 0%, #047857 55%, #059669 100%);
 }
 
 [data-role="LAB_ASSISTANT"], body.role-lab-assistant {
   --role-primary: #4338CA;
   --role-secondary: #6366F1;
   --role-accent: #8B5CF6;
-  --role-sidebar-bg: linear-gradient(180deg, #1E1B4B 0%, #312E81 58%, #4338CA 100%);
+  --role-sidebar-bg: linear-gradient(180deg, #1E1B4B 0%, #312E81 55%, #4338CA 100%);
 }
 
 /* ------------------------------------------
@@ -1076,10 +1078,10 @@ input:focus, select:focus, textarea:focus, .form-control:focus {
    ------------------------------------------ */
 .header, .app-header, .top-nav, .main-wrapper > .navbar {
   background: rgba(255, 255, 255, 0.88) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
-  border-bottom: 1px solid rgba(220, 232, 247, 0.9) !important;
-  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05) !important;
+  backdrop-filter: blur(12px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(135%) !important;
+  border-bottom: 1px solid rgba(220, 232, 247, 0.92) !important;
+  box-shadow: 0 2px 12px rgba(7, 29, 73, 0.05) !important;
 }
 
 @supports not (backdrop-filter: blur(1px)) {
@@ -1090,10 +1092,10 @@ input:focus, select:focus, textarea:focus, .form-control:focus {
 
 .action-menu-dropdown,
 #pams-notif-dropdown {
-  background: rgba(255, 255, 255, 0.96) !important;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.14), 0 1px 0 rgba(255, 255, 255, 0.7) inset !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  box-shadow: 0 12px 32px rgba(7, 29, 73, 0.12), 0 1px 0 rgba(255, 255, 255, 0.68) inset !important;
 }
 
 .user-profile-icon, .avatar {
@@ -1183,10 +1185,10 @@ input:focus, select:focus, textarea:focus, .form-control:focus {
 .toggle-password {
   position: absolute !important;
   top: 50% !important;
-  right: 12px !important;
+  right: 4px !important;
   transform: translateY(-50%) !important;
-  width: 36px !important;
-  height: 36px !important;
+  width: 44px !important;
+  height: 44px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -1309,9 +1311,39 @@ input[type="password"] {
   z-index: 2;
 }
 .navbar-right .search-box .search-input {
-  height: 42px;
+  height: 44px;
   padding: 0 14px 0 38px !important;
   border-radius: 10px !important;
+}
+
+/* Calm semantic icon-action positioning for Library Book Catalog search */
+.card-header .search-box {
+  position: relative;
+  min-width: 240px;
+}
+.card-header .search-box svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  pointer-events: none;
+  z-index: 2;
+}
+.card-header .search-box .search-input {
+  padding-left: 38px;
+  min-height: 44px;
+}
+#books-table .btn-xs {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 10px;
 }
 
 /* The three lines inside light/dark headers */
